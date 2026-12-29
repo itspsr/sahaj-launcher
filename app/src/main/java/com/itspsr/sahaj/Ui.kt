@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -16,8 +15,7 @@ import android.widget.TextView
 /**
  * Sahaj design language: minimal, premium, monochrome + one accent.
  * Generous whitespace, thin type, letter-spaced small-caps labels,
- * glass surfaces (translucent + hairline border; static RenderEffect
- * blur on Android 12+ only — never per-frame blur).
+ * glass surfaces with a translucent fill and hairline border.
  */
 object Ui {
     const val BG = 0xFF0B0B0D.toInt()          // deep charcoal
@@ -31,8 +29,6 @@ object Ui {
 
     fun background(prefs: Prefs): Int = if (prefs.amoled) BG_AMOLED else BG
 
-    /** Glass surface: translucent fill + hairline border. Blur is applied
-     *  separately via [applyStaticBlur] on Android 12+ static surfaces. */
     fun glass(ctx: Context, cornerDp: Float = 20f, fillAlpha: Int = 0x1F): GradientDrawable {
         return GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
@@ -40,19 +36,6 @@ object Ui {
             setColor(Color.argb(fillAlpha, 255, 255, 255))
             setStroke(dp(ctx, 0.7f).coerceAtLeast(1), HAIRLINE)
         }
-    }
-
-    /** One-shot static blur (Android 12+). The view's own content blurs
-     *  softly; used only on dock/search surfaces, never during scroll. */
-    fun applyStaticBlur(view: View, premium: Boolean) {
-        if (!premium || Build.VERSION.SDK_INT < 31) return
-        try {
-            view.setRenderEffect(
-                android.graphics.RenderEffect.createBlurEffect(
-                    18f, 18f, android.graphics.Shader.TileMode.CLAMP
-                )
-            )
-        } catch (_: Exception) { /* translucent fallback already in place */ }
     }
 
     fun label(ctx: Context, text: String, accent: Int): TextView =

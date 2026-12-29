@@ -76,6 +76,7 @@ class MainActivity : Activity() {
     private lateinit var gridView: GridView
     private lateinit var rail: LinearLayout
     private lateinit var bubble: TextView
+    private lateinit var emptyResults: TextView
     private lateinit var adapter: AppAdapter
     private var focusChips: LinearLayout? = null
     // v0.3 Clean Home
@@ -202,21 +203,23 @@ class MainActivity : Activity() {
             (getSystemService(LAUNCHER_APPS_SERVICE) as LauncherApps)
                 .unregisterCallback(packageCallback)
         } catch (_: Exception) { }
+        handler.removeCallbacksAndMessages(null)
+        appLoader.shutdownNow()
+        iconExecutor.shutdownNow()
         super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         // Home button pressed: back to Clean Home, close the drawer.
-        if (::searchBox.isInitialized && query.isNotEmpty()) searchBox.setText("")
+        resetSearch()
         if (cleanEnabled() && drawerOpen) closeDrawer()
     }
 
     @Deprecated("Home button should stay home")
     override fun onBackPressed() {
-        if (query.isNotEmpty()) {
-            searchBox.setText("")
-            searchBox.clearFocus()
+        if (query.isNotEmpty() || searchBox.hasFocus()) {
+            resetSearch()
         } else if (cleanEnabled() && drawerOpen) {
             closeDrawer()
         }
@@ -238,13 +241,17 @@ class MainActivity : Activity() {
         prefs.drawerLabels, prefs.favLabels, prefs.labelColorMode,
         prefs.labelStyle, prefs.labelMaxLines, prefs.labelSizeSp,
         prefs.greetingOn, prefs.greetingText, prefs.weatherEffects,
-        prefs.weatherPreview
+        prefs.weatherPreview, prefs.railOnLeft, prefs.iconSizeDp, prefs.hidden
     ).joinToString("|")
 
     // ---------- UI construction (programmatic, no layout inflation cost) ----------
 
     private fun buildUi() {
-        root = FrameLayout(this)
+        weatherScene?.stop()
+        root = FrameLayout(this).apply {
+            isFocusableInTouchMode = true
+            requestFocus()
+        }
         val column = Ui.column(this).apply {
             setPadding(Ui.dp(this@MainActivity, 24f), Ui.dp(this@MainActivity, 44f),
                 Ui.dp(this@MainActivity, 24f), Ui.dp(this@MainActivity, 18f))
@@ -266,8 +273,10 @@ class MainActivity : Activity() {
                 Ui.dp(this@MainActivity, 16f), Ui.dp(this@MainActivity, 12f))
             setOnClickListener { requestDefaultHome() }
         }
-        column.addView(banner)
-        column.addView(Ui.spacer(this, 18))
+        val header = Ui.column(this)
+        column.addView(header)
+        header.addView(banner)
+        header.addView(Ui.spacer(this, 18))
 
         clockView = TextView(this).apply {
             textSize = 68f
@@ -275,7 +284,7 @@ class MainActivity : Activity() {
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             includeFontPadding = false
         }
-        column.addView(clockView)
+        header.addView(clockView)
 
         val metaRow = Ui.row(this)
         val dot = View(this).apply {
@@ -293,9 +302,9 @@ class MainActivity : Activity() {
                 .apply { marginStart = Ui.dp(this@MainActivity, 14f) }
         }
         metaRow.addView(dot); metaRow.addView(dateView); metaRow.addView(batteryView)
-        column.addView(Ui.spacer(this, 6))
-        column.addView(metaRow)
-        column.addView(Ui.spacer(this, 22))
+        header.addView(Ui.spacer(this, 6))
+        header.addView(metaRow)
+        header.addView(Ui.spacer(this, 22))
 
         searchBox = EditText(this).apply {
             hint = if (prefs.seniorMode) "Search apps" else "Search apps — try \"photo\" or 250*4"
@@ -307,26 +316,38 @@ class MainActivity : Activity() {
                 Ui.dp(this@MainActivity, 18f), Ui.dp(this@MainActivity, 13f))
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             isSingleLine = true
+            filters = arrayOf(android.text.InputFilter.LengthFilter(128))
+            setText(query)
+            setSelection(text.length)
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
                 override fun afterTextChanged(s: Editable?) {
                     query = s?.toString()?.trim().orEmpty()
+                    listView.setSelection(0)
+                    gridView.setSelection(0)
                     rebuildRows()
                 }
             })
-            setOnEditorActionListener { _, _, _ ->
-                val first = rows.filterIsInstance<Row.App>().firstOrNull()
-                if (first != null) launchApp(first.entry)
+            setOnEditorActionListener { _, _, event ->
+                if (event != null && event.action != android.view.KeyEvent.ACTION_DOWN)
+                    return@setOnEditorActionListener true
+                if (query.isNotEmpty()) when (val first = rows.firstOrNull()) {
+                    is Row.App -> launchApp(first.entry)
+                    is Row.Action -> runAction(first)
+                    else -> Unit
+                }
                 true
             }
         }
-        Ui.applyStaticBlur(searchBox, premium)
         column.addView(searchBox)
         column.addView(Ui.spacer(this, 12))
-        column.addView(buildFocusChips())
-        column.addView(Ui.spacer(this, 10))
-        column.addView(buildInfoCard())
+        val extras = Ui.column(this)
+        updateBattery()
+        column.addView(extras)
+        extras.addView(buildFocusChips())
+        extras.addView(Ui.spacer(this, 10))
+        extras.addView(buildInfoCard())
         column.addView(Ui.spacer(this, 12))
 
         // Content: list/grid + alphabet rail + letter bubble
@@ -357,7 +378,7 @@ class MainActivity : Activity() {
             dividerHeight = 0
             isVerticalScrollBarEnabled = false
             cacheColorHint = Color.TRANSPARENT
-            setAdapter(adapter)
+            setAdapter(this@MainActivity.adapter)
             onItemClickListener = itemClick
             onItemLongClickListener = itemLong
         }
@@ -366,7 +387,7 @@ class MainActivity : Activity() {
             horizontalSpacing = Ui.dp(this@MainActivity, 8f)
             verticalSpacing = Ui.dp(this@MainActivity, 18f)
             isVerticalScrollBarEnabled = false
-            setAdapter(adapter)
+            setAdapter(this@MainActivity.adapter)
             onItemClickListener = itemClick
             onItemLongClickListener = itemLong
         }
@@ -374,6 +395,11 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         content.addView(gridView, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+        // A shared AdapterView.emptyView can make both layouts visible on refresh.
+        emptyResults = Ui.label(this, "No matching apps. Try initials or a shorter name.", Ui.TEXT_DIM)
+        emptyResults.gravity = Gravity.CENTER
+        content.addView(emptyResults)
 
         rail = buildRail()
         val railParams = FrameLayout.LayoutParams(
@@ -394,7 +420,14 @@ class MainActivity : Activity() {
             Ui.dp(this, 72f), Ui.dp(this, 72f), Gravity.CENTER))
 
         column.addView(Ui.spacer(this, 12))
-        column.addView(buildDock())
+        val dock = buildDock()
+        column.addView(dock)
+        searchBox.setOnFocusChangeListener { _, focused ->
+            val show = if (focused) View.GONE else View.VISIBLE
+            header.visibility = show
+            extras.visibility = show
+            dock.visibility = show
+        }
 
         drawerView = column
         builtClean = cleanEnabled()
@@ -577,6 +610,7 @@ class MainActivity : Activity() {
         if (!prefs.hideHints && prefs.cleanHintCount < 5) {
             col.addView(TextView(this).apply {
                 text = "⌃  Swipe up for apps"
+                setOnClickListener { openDrawer() }
                 textSize = 13f
                 setTextColor(Ui.TEXT_DIM)
                 gravity = Gravity.CENTER
@@ -589,7 +623,14 @@ class MainActivity : Activity() {
 
     /** Scrollable widget stack under the clock (max 3 app widgets). */
     private fun buildWidgetArea(): View {
-        val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
+        // Leave blank space below short widgets available for home gestures.
+        val scroll = object : ScrollView(this) {
+            override fun onTouchEvent(event: MotionEvent): Boolean {
+                if (event.actionMasked == MotionEvent.ACTION_DOWN &&
+                    !canScrollVertically(1) && !canScrollVertically(-1)) return false
+                return super.onTouchEvent(event)
+            }
+        }.apply { isVerticalScrollBarEnabled = false }
         val col = Ui.column(this)
         scroll.addView(col)
         if (prefs.builtInCards) {
@@ -837,21 +878,36 @@ class MainActivity : Activity() {
                     marginEnd = Ui.dp(this@MainActivity, 14f)
                 }
             }
-            contentDescription = "Search"
-            setOnClickListener { openGoogleSearch() }
+            contentDescription = "Search apps. Long press for web search."
+            setOnClickListener { openDrawer(); focusSearch() }
+            setOnLongClickListener { openGoogleSearch(); true }
         }
         Ui.pressable(bar, premium)
         val onWhite = style == 0
         bar.addView(TextView(this).apply {
-            text = "⌕"
-            textSize = 22f
+            text = "⠿"
+            contentDescription = "All apps"
+            minimumWidth = Ui.dp(this@MainActivity, 44f)
+            gravity = Gravity.CENTER
+            setOnClickListener { openDrawer() }
+            textSize = 24f
             setTextColor(if (onWhite) 0xFF5F6368.toInt() else Ui.TEXT_DIM)
         })
         bar.addView(TextView(this).apply {
-            text = "  Search"
+            text = "Search apps"
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
             textSize = 16.5f
             setTextColor(if (onWhite) 0xFF5F6368.toInt() else Ui.TEXT_DIM)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        bar.addView(TextView(this).apply {
+            text = "Web"
+            textSize = 14f
+            setTextColor(if (onWhite) 0xFF5F6368.toInt() else Ui.TEXT)
+            gravity = Gravity.CENTER
+            minimumWidth = Ui.dp(this@MainActivity, 48f)
+            setOnClickListener { openGoogleSearch() }
         })
         bar.addView(TextView(this).apply {
             text = "🎤"
@@ -869,13 +925,20 @@ class MainActivity : Activity() {
     /**
      * Resolve the 5 home favourite slots. Stored component wins; empty
      * slot = smart default: Phone, Messages, Camera,
-     * WhatsApp (else browser), Chrome (else Velvet).
+     * Contacts or WhatsApp, and a browser or system utility.
      * Returns (label, component) — component may be AppPicker.VELVET.
      */
+    private fun visibleApps(): List<AppEntry> {
+        val hidden = prefs.hidden
+        return allApps.filter { DrawerLogic.visible(it.component, hidden) }
+    }
+
     private fun resolveFavSlots(): List<Pair<String, String>> {
-        val byComponent = allApps.associateBy { it.component }
+        val byComponent = visibleApps().associateBy { it.component }
         fun find(vararg words: String): AppEntry? =
-            allApps.firstOrNull { e -> words.any { e.label.lowercase().contains(it) } }
+            byComponent.values.firstOrNull { e ->
+                e.profileSerial == null && words.any { e.label.equals(it, true) }
+            }
         val defaults: List<Pair<String, String>> = listOf(
             find("phone", "dialer")?.let { displayLabel(it) to it.component }
                 ?: ("Phone" to ""),
@@ -883,10 +946,10 @@ class MainActivity : Activity() {
                 ?: ("Messages" to ""),
             find("camera")?.let { displayLabel(it) to it.component }
                 ?: ("Camera" to ""),
-            (find("whatsapp") ?: find("chrome", "browser"))
-                ?.let { displayLabel(it) to it.component } ?: ("WhatsApp" to ""),
-            find("chrome")?.let { displayLabel(it) to it.component }
-                ?: ("Velvet" to AppPicker.VELVET)
+            find("whatsapp", "contacts", "people")
+                ?.let { displayLabel(it) to it.component } ?: ("Add" to ""),
+            find("chrome", "browser", "files", "settings")?.let { displayLabel(it) to it.component }
+                ?: ("Add" to "")
         )
         return prefs.homeFavSlots.mapIndexed { i, stored ->
             when {
@@ -910,7 +973,7 @@ class MainActivity : Activity() {
 
     private fun fillFavDock(dock: LinearLayout) {
         dock.removeAllViews()
-        val byComponent = allApps.associateBy { it.component }
+        val byComponent = visibleApps().associateBy { it.component }
         val iconDp = if (prefs.homeLayout == 3) 56f else 50f
         resolveFavSlots().forEachIndexed { slot, (label, component) ->
             val cell = Ui.column(this).apply {
@@ -978,7 +1041,7 @@ class MainActivity : Activity() {
                     "Long-press to choose an app for this spot",
                     Toast.LENGTH_SHORT).show()
             else -> {
-                val entry = allApps.firstOrNull { it.component == component }
+                val entry = visibleApps().firstOrNull { it.component == component }
                 if (entry != null) launchApp(entry)
                 else Toast.makeText(this, "$label is not installed",
                     Toast.LENGTH_SHORT).show()
@@ -991,7 +1054,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Apps are still loading…", Toast.LENGTH_SHORT).show()
             return
         }
-        AppPicker.show(this, allApps, "Favourite ${slot + 1} of 5",
+        AppPicker.show(this, visibleApps(), "Favourite ${slot + 1} of 5",
             velvetLabel = if (prefs.isPro()) "Velvet Browser" else "Velvet Browser · PRO",
             labelOf = { displayLabel(it) }) { picked ->
             if (picked == AppPicker.VELVET && !prefs.isPro()) {
@@ -1102,7 +1165,17 @@ class MainActivity : Activity() {
         if (premium) drawerView?.let { Ui.entrance(it, true) }
     }
 
+    private fun resetSearch() {
+        if (searchBox.hasFocus()) {
+            getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                ?.hideSoftInputFromWindow(searchBox.windowToken, 0)
+            root.requestFocus()
+        }
+        if (searchBox.text.isNotEmpty()) searchBox.setText("")
+    }
+
     private fun closeDrawer() {
+        resetSearch()
         drawerOpen = false
         applyDrawerVisibility()
         updateClock()
@@ -1314,7 +1387,6 @@ class MainActivity : Activity() {
             setPadding(Ui.dp(this@MainActivity, 8f), Ui.dp(this@MainActivity, 6f),
                 Ui.dp(this@MainActivity, 8f), Ui.dp(this@MainActivity, 6f))
         }
-        Ui.applyStaticBlur(dock, premium)
         fun dockButton(text: String, accentText: Boolean, action: () -> Unit): TextView =
             TextView(this).apply {
                 this.text = text.uppercase()
@@ -1328,7 +1400,6 @@ class MainActivity : Activity() {
                 setOnClickListener { action() }
                 Ui.pressable(this, premium)
             }
-        val senior = prefs.seniorMode
         dock.addView(dockButton("Velvet", true) { openVelvet() })
         dock.addView(dockButton("Search", false) { focusSearch() })
         dock.addView(dockButton("Themes", false) {
@@ -1344,24 +1415,16 @@ class MainActivity : Activity() {
     }
 
     private fun buildRail(): LinearLayout {
-        val letters = ('A'..'Z').map { it.toString() } + "#"
+
         val railLayout = Ui.column(this).apply {
             gravity = Gravity.CENTER
-        }
-        for (letter in letters) {
-            railLayout.addView(TextView(this).apply {
-                text = letter
-                textSize = 10.5f
-                setTextColor(Ui.TEXT_DIM)
-                gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-            })
         }
         var lastLetter = ""
         railLayout.setOnTouchListener { v, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                    val letters = railPositions.keys.toList()
+                    if (letters.isEmpty()) return@setOnTouchListener false
                     val idx = ((event.y / v.height) * letters.size).toInt()
                         .coerceIn(0, letters.size - 1)
                     val letter = letters[idx]
@@ -1402,14 +1465,51 @@ class MainActivity : Activity() {
         }, 450)
     }
 
-    private fun scrollToLetter(letter: String) {
-        val pos = rows.indexOfFirst { row ->
-            row is Row.App && row.label.firstOrNull()?.uppercaseChar()?.toString() == letter
+    private var railPositions: Map<String, Int> = emptyMap()
+
+    private fun updateRail(positions: Map<String, Int>) {
+        rail.visibility = if (positions.isEmpty()) View.GONE else View.VISIBLE
+        val inset = if (positions.isEmpty()) 0 else Ui.dp(this, 32f)
+        for (view in listOf<AbsListView>(listView, gridView)) {
+            if (prefs.railOnLeft) view.setPaddingRelative(inset, 0, 0, 0)
+            else view.setPaddingRelative(0, 0, inset, 0)
         }
-        if (pos < 0) return
+        if (positions.keys == railPositions.keys && rail.childCount == positions.size) {
+            railPositions = positions
+            return
+        }
+        railPositions = positions
+        rail.removeAllViews()
+        for (letter in positions.keys) {
+            rail.addView(TextView(this).apply {
+                text = letter
+                textSize = 11f
+                includeFontPadding = false
+                setTextColor(Ui.TEXT)
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+                accessibilityDelegate = object : View.AccessibilityDelegate() {
+                    override fun performAccessibilityAction(host: View, action: Int, args: Bundle?): Boolean {
+                        if (action == android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK) {
+                            scrollToLetter(letter)
+                            return true
+                        }
+                        return super.performAccessibilityAction(host, action, args)
+                    }
+                    override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                        super.onInitializeAccessibilityNodeInfo(host, info)
+                        info.isClickable = true
+                        info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK)
+                    }
+                }
+            })
+        }
+    }
+
+    private fun scrollToLetter(letter: String) {
+        val pos = railPositions[letter] ?: return
         val target: AbsListView = if (prefs.gridMode) gridView else listView
-        if (premium) target.smoothScrollToPositionFromTop(pos, 0, 220)
-        else target.setSelection(pos)
+        target.setSelection(pos)
     }
 
     // ---------- gestures ----------
@@ -1441,14 +1541,11 @@ class MainActivity : Activity() {
                     return false
                 }
                 val list: AbsListView = if (prefs.gridMode) gridView else listView
-                if (velocityY > 1400 && list.firstVisiblePosition == 0) {
+                if (velocityY > 1400 && !list.canScrollVertically(-1)) {
                     if (cleanEnabled()) closeDrawer() else expandNotifications()
                     return true
                 }
-                if (velocityY < -1400) {
-                    focusSearch()
-                    return true
-                }
+
                 return false
             }
         })
@@ -1478,7 +1575,10 @@ class MainActivity : Activity() {
     private fun focusSearch() {
         searchBox.requestFocus()
         val imm = getSystemService(INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
-        imm.showSoftInput(searchBox, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        searchBox.post {
+            if (searchBox.hasFocus()) imm.showSoftInput(searchBox,
+                android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT)
+        }
     }
 
     /** Best-effort shade expand; silently no-ops where OEMs block it. */
@@ -1493,10 +1593,16 @@ class MainActivity : Activity() {
 
     // ---------- data ----------
 
+    private var loadRevision = 0
+    private val appLoader = java.util.concurrent.Executors.newSingleThreadExecutor()
+
     private fun loadAppsAsync() {
-        Thread {
-            val apps = AppRepository.load(this)
+        if (isDestroyed || isFinishing) return
+        val revision = ++loadRevision
+        appLoader.execute {
+            val apps = AppRepository.load(applicationContext, force = revision > 1)
             runOnUiThread {
+                if (isDestroyed || isFinishing || revision != loadRevision) return@runOnUiThread
                 allApps = apps
                 ensureDefaultFavourites()
                 refreshFavDock()
@@ -1504,14 +1610,14 @@ class MainActivity : Activity() {
                 prefetchIcons()
                 handler.postDelayed({ entrancePlayed = true }, 900)
             }
-        }.start()
+        }
     }
 
 
     /** Warm the icon cache for favourites/smart first, then the rest. */
     private fun prefetchIcons() {
         val iconPx = Ui.dp(this, (prefs.iconSizeDp + if (prefs.seniorMode) 14 else 0).toFloat())
-        val byComponent = allApps.associateBy { it.component }
+        val byComponent = visibleApps().associateBy { it.component }
         val priority = (prefs.favourites.mapNotNull { byComponent[it] } +
             allApps.take(40)).distinctBy { it.component }
         for (entry in priority) {
@@ -1540,21 +1646,24 @@ class MainActivity : Activity() {
         if (prefs.favourites.isNotEmpty() || allApps.isEmpty()) return
         val wanted = listOf("phone", "whatsapp", "chrome", "camera", "messages", "settings")
         val picked = mutableListOf<String>()
+        val personal = visibleApps().filter { it.profileSerial == null }
         for (w in wanted) {
-            allApps.firstOrNull {
-                it.label.lowercase().contains(w) && it.component !in picked
+            personal.firstOrNull {
+                it.label.equals(w, true) && it.component !in picked
             }?.let { picked.add(it.component) }
         }
         if (picked.isNotEmpty()) prefs.favourites = picked.take(6)
     }
 
     private fun displayLabel(entry: AppEntry): String =
-        prefs.renameFor(entry.component) ?: entry.label
+        (prefs.renameFor(entry.component) ?: entry.label) +
+            if (entry.profileSerial != null) " · Work" else ""
 
     private fun rebuildRows() {
         if (!::adapter.isInitialized) return
-        val hidden = prefs.hidden
-        val visible = allApps.filter { it.component !in hidden }
+        val visible = visibleApps()
+        val pinned = prefs.favourites.toSet()
+        var sections: Map<String, Int> = emptyMap()
         val senior = prefs.seniorMode
         rows = if (query.isEmpty()) {
             val byComponent = visible.associateBy { it.component }
@@ -1569,19 +1678,14 @@ class MainActivity : Activity() {
             val smart = SmartLogic.smartRank(
                 prefs.launchCounts(), SmartLogic.timeBucket(hour), limit = 4
             ).mapNotNull { byComponent[it] }
-            val folders = prefs.folders.filter { f -> f.components.any { it in byComponent } }
-            if (prefs.gridMode) {
-                val favComponents = favs.map { it.component }.toSet()
-                buildList {
-                    smart.forEach { add(Row.App(it, displayLabel(it), true)) }
-                    favs.filter { it.component !in smart.map { a -> a.component }.toSet() }
-                        .forEach { add(Row.App(it, displayLabel(it), true)) }
-                    folders.forEach { add(Row.FolderRow(it)) }
-                    visible.filter { it.component !in favComponents }
-                        .forEach { add(Row.App(it, displayLabel(it), false)) }
-                }
-            } else {
-                buildList {
+            val folders = prefs.folders.map { folder ->
+                folder.copy(components = folder.components.filter { it in byComponent })
+            }.filter { it.components.isNotEmpty() }
+            val alphabetical = visible.map { Row.App(it, displayLabel(it), it.component in pinned) }
+                .sortedWith(compareBy<Row.App> { DrawerLogic.section(it.label) }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.label })
+            buildList<Row> {
+                if (!prefs.gridMode) {
                     if (smart.isNotEmpty()) {
                         add(Row.Header(if (senior) "For Now" else "For Now · Smart"))
                         smart.forEach { add(Row.App(it, displayLabel(it), true)) }
@@ -1600,10 +1704,14 @@ class MainActivity : Activity() {
                         folders.forEach { add(Row.FolderRow(it)) }
                     }
                     add(Row.Header("All Apps"))
-                    visible.forEach {
-                        add(Row.App(it, displayLabel(it), it.component in prefs.favourites))
+                } else {
+                    (smart + favs).distinctBy { it.component }.forEach {
+                        add(Row.App(it, displayLabel(it), true))
                     }
+                    folders.forEach { add(Row.FolderRow(it)) }
                 }
+                sections = DrawerLogic.index(alphabetical.map { it.label }, size)
+                addAll(alphabetical)
             }
         } else {
             buildList {
@@ -1614,44 +1722,47 @@ class MainActivity : Activity() {
                 }
                 val q = query.lowercase()
                 when {
-                    q.startsWith("call") ->
+                    q == "call" ->
                         add(Row.Action("Call", "Open dialer", "dial", ""))
-                    "wifi" in q ->
+                    q == "wifi" || q == "wi-fi" ->
                         add(Row.Action("Wi-Fi Settings", "Open settings", "settings",
                             Settings.ACTION_WIFI_SETTINGS))
-                    "bluetooth" in q ->
+                    q == "bluetooth" ->
                         add(Row.Action("Bluetooth Settings", "Open settings", "settings",
                             Settings.ACTION_BLUETOOTH_SETTINGS))
-                    "battery" in q ->
+                    q == "battery" ->
                         add(Row.Action("Battery Settings", "Open settings", "settings",
                             Settings.ACTION_BATTERY_SAVER_SETTINGS))
                     q.all { it.isDigit() } && q.length == 5 ->
                         add(Row.Action("Train $q", "Check status on TrainKahaHai", "train", q))
-                    q.contains(".") && !q.contains(" ") ->
+                    android.util.Patterns.WEB_URL.matcher(q).matches() && q.contains(".") ->
                         add(Row.Action(
                             if (prefs.isPro()) "Open in Velvet" else "Open in Velvet · PRO",
                             query, "velvet",
                             if (q.startsWith("http")) query else "https://$query"))
                 }
+                val score = SearchAliases.matcher(query)
                 visible
-                    .map { it to SearchAliases.score(displayLabel(it), query) }
+                    .map { it to score(displayLabel(it)) }
                     .filter { it.second >= 0 }
                     .sortedByDescending { it.second }
                     .forEach {
                         add(Row.App(it.first, displayLabel(it.first),
-                            it.first.component in prefs.favourites))
+                            it.first.component in pinned))
                     }
             }
         }
+        updateRail(sections)
         adapter.notifyDataSetChanged()
         updateListMode()
-        updateInfoCard()
+        if (query.isEmpty()) updateInfoCard()
     }
 
     private fun updateListMode() {
         if (!::listView.isInitialized) return
-        listView.visibility = if (prefs.gridMode) View.GONE else View.VISIBLE
-        gridView.visibility = if (prefs.gridMode) View.VISIBLE else View.GONE
+        emptyResults.visibility = if (rows.isEmpty() && query.isNotEmpty()) View.VISIBLE else View.GONE
+        listView.visibility = if (rows.isEmpty() || prefs.gridMode) View.GONE else View.VISIBLE
+        gridView.visibility = if (rows.isNotEmpty() && prefs.gridMode) View.VISIBLE else View.GONE
     }
 
     private fun launchApp(entry: AppEntry) {
@@ -1661,9 +1772,11 @@ class MainActivity : Activity() {
         val todayCount = prefs.recordLaunch(
             entry.component, cal.get(java.util.Calendar.HOUR_OF_DAY), dayStamp
         )
-        val doLaunch = {
+        val doLaunch: () -> Unit = {
             if (!AppRepository.launch(this, entry)) {
                 Toast.makeText(this, "Could not open the app", Toast.LENGTH_SHORT).show()
+            } else if (searchBox.hasFocus() || query.isNotEmpty()) {
+                resetSearch()
             }
         }
         if (entry.component in prefs.breakerApps &&
@@ -1752,12 +1865,25 @@ class MainActivity : Activity() {
                     "Usage Breaker on — reminder after ${prefs.breakerThreshold} opens a day",
                 Toast.LENGTH_LONG).show()
         })
-        items.add("Rename" to { showRenameDialog(entry, row.label) })
+        items.add("Rename" to { showRenameDialog(entry, prefs.renameFor(entry.component) ?: entry.label) })
         items.add("Hide app" to {
             prefs.hidden = prefs.hidden + entry.component
+            refreshFavDock()
             rebuildRows()
             Toast.makeText(this, "Hidden — bring it back from Settings", Toast.LENGTH_SHORT).show()
         })
+        if (entry.profileSerial != null) {
+            items.add("Work app info" to {
+                try {
+                    getSystemService(LauncherApps::class.java)
+                        ?.startAppDetailsActivity(entry.componentName(), entry.user, null, null)
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Work profile unavailable", Toast.LENGTH_SHORT).show()
+                }
+            })
+            showGlassMenu(row.label, items)
+            return
+        }
         items.add("App info" to {
             startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                 Uri.parse("package:${entry.packageName}")))
@@ -1848,7 +1974,7 @@ class MainActivity : Activity() {
 
     /** Glass pop-up grid of the folder's apps, icons + labels. */
     private fun showFolderPopup(folder: Prefs.Folder) {
-        val byComponent = allApps.associateBy { it.component }
+        val byComponent = visibleApps().associateBy { it.component }
         val apps = folder.components.mapNotNull { byComponent[it] }
         if (apps.isEmpty()) {
             Toast.makeText(this, "This folder is empty", Toast.LENGTH_SHORT).show()
@@ -1978,6 +2104,7 @@ class MainActivity : Activity() {
             .setView(input)
             .setPositiveButton("Save") { _, _ ->
                 prefs.setRename(entry.component, input.text.toString())
+                refreshFavDock()
                 rebuildRows()
             }
             .setNegativeButton("Cancel", null)
@@ -2063,9 +2190,14 @@ class MainActivity : Activity() {
         override fun getCount(): Int = rows.size
         override fun getItem(position: Int): Any = rows[position]
         override fun getItemId(position: Int): Long = position.toLong()
-        override fun getViewTypeCount(): Int = 2
+        override fun getViewTypeCount(): Int = 4
         override fun getItemViewType(position: Int): Int =
-            if (rows[position] is Row.Header) 0 else 1
+            when (rows[position]) {
+                is Row.Header -> 0
+                is Row.App -> 1
+                is Row.FolderRow -> 2
+                is Row.Action -> 3
+            }
         override fun isEnabled(position: Int): Boolean = rows[position] !is Row.Header
 
         override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -2093,7 +2225,7 @@ class MainActivity : Activity() {
                         orientation = if (grid0) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
                         gravity = if (grid0) Gravity.CENTER else Gravity.CENTER_VERTICAL
                         setPadding(Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 9f),
-                            Ui.dp(this@MainActivity, 34f), Ui.dp(this@MainActivity, 9f))
+                            Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 9f))
                     }
                     holder0.icon = ImageView(this@MainActivity)
                     holder0.label = TextView(this@MainActivity).apply {
@@ -2155,7 +2287,7 @@ class MainActivity : Activity() {
                     orientation = if (grid) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
                     gravity = if (grid) Gravity.CENTER else Gravity.CENTER_VERTICAL
                     setPadding(Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 9f),
-                        Ui.dp(this@MainActivity, 34f), Ui.dp(this@MainActivity, 9f))
+                        Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 9f))
                     if (grid) setPadding(Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 6f),
                         Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 6f))
                 }

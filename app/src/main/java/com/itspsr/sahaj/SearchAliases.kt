@@ -45,28 +45,45 @@ object SearchAliases {
      * Score an app label against a query. Higher is better, -1 = no match.
      * Exact/prefix matches beat substring, which beats alias matches.
      */
-    fun score(label: String, query: String): Int {
-        val q = query.trim().lowercase()
-        if (q.isEmpty()) return 0
-        val l = label.lowercase()
-        if (l == q) return 100
-        if (l.startsWith(q)) return 90
-        if (l.split(" ").any { it.startsWith(q) }) return 80
-        if (l.contains(q)) return 70
-        // "photo wala" -> strip filler words, then alias lookup
-        val cleaned = q.replace(Regex("\\b(wala|wali|app|kholo|open)\\b"), "").trim()
-        if (cleaned.isNotEmpty() && cleaned != q) {
-            val s = score(label, cleaned)
-            if (s > 0) return s - 5
-        }
-        for ((alias, targets) in aliases) {
-            if (cleaned == alias || cleaned.startsWith(alias)) {
-                if (targets.any { l.contains(it) }) return 60
+    private val filler = Regex("\\b(wala|wali|app|kholo|open)\\b")
+    private val spaces = Regex("\\s+")
+    private val separators = Regex("[ ._–-]+")
+    private const val KEYS = "22233344455566677778889999"
+
+    fun score(label: String, query: String): Int = matcher(query)(label)
+
+    /** Compile query-dependent work once per keystroke. */
+    fun matcher(query: String): (String) -> Int {
+        val q = query.trim().lowercase().replace(spaces, " ")
+        val cleaned = q.replace(filler, "").trim().replace(spaces, " ")
+        val digits = q.length >= 2 && q.all { it in '2'..'9' }
+        val compact = q.replace(separators, "")
+        return { label ->
+            val l = label.lowercase()
+            val direct = rank(l, q, compact)
+            when {
+                direct >= 0 -> direct
+                cleaned.isNotEmpty() && cleaned != q ->
+                    (rank(l, cleaned, cleaned.replace(separators, "")) - 5).coerceAtLeast(-1)
+                digits && l.filter { it in 'a'..'z' }.map { KEYS[it - 'a'] }
+                    .joinToString("").startsWith(q) -> 45
+                else -> -1
             }
         }
-        // initials: "gp" -> Google Pay
-        val initials = l.split(" ").mapNotNull { it.firstOrNull() }.joinToString("")
-        if (initials.startsWith(q.replace(" ", ""))) return 50
+    }
+
+    private fun rank(l: String, q: String, compact: String): Int {
+        if (q.isEmpty()) return 0
+        if (l == q) return 100
+        if (l.startsWith(q)) return 90
+        val words = l.split(separators)
+        if (words.any { it.startsWith(q) }) return 80
+        if (l.contains(q)) return 70
+        if (compact.isEmpty()) return -1
+        if (words.joinToString("").startsWith(compact)) return 65
+        if (aliases[q]?.any { l.contains(it) } == true) return 60
+        val initials = words.mapNotNull { it.firstOrNull() }.joinToString("")
+        if (initials.startsWith(compact)) return 50
         return -1
     }
 
