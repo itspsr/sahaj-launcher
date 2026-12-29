@@ -155,7 +155,7 @@ h2 .grad{background:linear-gradient(100deg,var(--gold2),var(--violet));
   scrollbar-color:rgba(201,168,106,.5) transparent}
 .carousel figure{flex:0 0 auto;scroll-snap-align:center;text-align:center;
   perspective:900px}
-.carousel .shot{border-radius:36px;padding:8px;
+.carousel .shot{display:block;border-radius:36px;padding:8px;
   background:linear-gradient(155deg,#33333b,#141418 45%,#26262e);
   border:1px solid rgba(255,255,255,.16);box-shadow:var(--shadow);
   transition:transform .45s cubic-bezier(.2,.7,.2,1)}

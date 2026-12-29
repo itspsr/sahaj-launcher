@@ -76,17 +76,17 @@
     <div class="phone-stage">
       <div class="phone-tilt" id="heroPhone">
         <div class="phone-frame">
-          <img id="preview" fetchpriority="high" src="assets/preview-home.png" width="540" height="1080"
-               alt="Sahaj Launcher Clean Home preview with flip clock, live weather scene, moon, favourite apps dock and clean search bar">
+          <img id="preview" fetchpriority="high" src="assets/sahaj-home.webp" width="720" height="1560"
+               alt="Sahaj Clean Home running on Android 13">
         </div>
       </div>
-      <div class="switcher" role="group" aria-label="Design previews" hidden>
-        <button aria-pressed="true" data-shot="preview-home.png">Home</button>
-        <button aria-pressed="false" data-shot="preview-grid.png">Grid</button>
-        <button aria-pressed="false" data-shot="preview-themes.png">Themes</button>
-        <button aria-pressed="false" data-shot="demo.gif">Play GIF</button>
+      <div class="switcher" role="group" aria-label="Android 13 screenshots" hidden>
+        <button aria-pressed="true" data-shot="sahaj-home.webp">Home</button>
+        <button aria-pressed="false" data-shot="sahaj-drawer.webp">Drawer</button>
+        <button aria-pressed="false" data-shot="sahaj-search.webp">Search</button>
+        <button aria-pressed="false" data-shot="sahaj-tour.gif">Play GIF</button>
       </div>
-      <small id="caption" aria-live="polite">Design preview · Clean Home</small>
+      <small id="caption" aria-live="polite">Android 13 · Clean Home</small>
     </div>
   </div>
 </section>
@@ -187,23 +187,23 @@
     </div>
 
     <div class="carousel reveal" tabindex="0" role="region" aria-label="Sahaj Launcher previews — scroll sideways">
-      <figure><div class="shot"><img src="assets/preview-home.png" width="540" height="1080" loading="lazy"
-        alt="Sahaj Clean Home preview with flip clock, weather scene and favourite apps"></div>
+      <figure><a class="shot" href="assets/sahaj-home.webp"><img src="assets/sahaj-home.webp" width="720" height="1560" loading="lazy"
+        alt="Sahaj Clean Home screenshot on Android 13"></a>
         <figcaption>Clean Home</figcaption></figure>
-      <figure><div class="shot"><img src="assets/preview-themes.png" width="540" height="1080" loading="lazy"
-        alt="Sahaj themes and wallpapers preview with premium minimal palettes"></div>
-        <figcaption>Themes &amp; Wallpapers</figcaption></figure>
-      <figure><div class="shot"><img src="assets/preview-grid.png" width="540" height="1080" loading="lazy"
-        alt="Sahaj grid mode preview with soft violet theme"></div>
-        <figcaption>Grid Mode</figcaption></figure>
-      <figure><div class="shot"><img src="assets/preview-velvet.png" width="540" height="1080" loading="lazy"
-        alt="Velvet private browser preview inside Sahaj Launcher (Pro)"></div>
-        <figcaption>Velvet Browser · Pro</figcaption></figure>
-      <figure><div class="shot"><img src="assets/preview-pro.png" width="540" height="1080" loading="lazy"
-        alt="Sahaj Pro preview"></div>
-        <figcaption>Sahaj Pro</figcaption></figure>
+      <figure><a class="shot" href="assets/sahaj-drawer.webp"><img src="assets/sahaj-drawer.webp" width="720" height="1560" loading="lazy"
+        alt="Sahaj App drawer screenshot on Android 13"></a>
+        <figcaption>App drawer</figcaption></figure>
+      <figure><a class="shot" href="assets/sahaj-search.webp"><img src="assets/sahaj-search.webp" width="720" height="1560" loading="lazy"
+        alt="Sahaj Local search screenshot on Android 13"></a>
+        <figcaption>Local search</figcaption></figure>
+      <figure><a class="shot" href="assets/sahaj-grid.webp"><img src="assets/sahaj-grid.webp" width="720" height="1560" loading="lazy"
+        alt="Sahaj Grid view screenshot on Android 13"></a>
+        <figcaption>Grid view</figcaption></figure>
+      <figure><a class="shot" href="assets/sahaj-themes.webp"><img src="assets/sahaj-themes.webp" width="720" height="1560" loading="lazy"
+        alt="Sahaj Theme picker screenshot on Android 13"></a>
+        <figcaption>Theme picker</figcaption></figure>
     </div>
-    <p class="sub">Illustrated interface previews · <a href="assets/demo.gif">Open animated demo</a></p>
+    <p class="sub">Screenshots from the Android 13 emulator · <a href="assets/sahaj-tour.gif">Open screen recording (GIF)</a></p>
   </div>
 </section>
 
@@ -244,7 +244,7 @@
 
 <!-- ================= VELVET ================= -->
 <section class="alt" id="velvet">
-  <div class="wrap split">
+  <div class="wrap prose">
     <div>
       <p class="eyebrow reveal">Velvet Browser <span class="pill-pro">Pro</span></p>
       <h2 class="reveal d1">A private browser, <span class="grad">built into your home screen</span></h2>
@@ -262,15 +262,6 @@
       <div class="cta reveal d3">
         <a class="btn" href="https://github.com/itspsr/velvet-onion">Velvet Onion on GitHub</a>
         <a class="btn" href="#pro">See Free vs Pro</a>
-      </div>
-    </div>
-    <div class="phone-stage">
-      <div class="phone-tilt">
-        <div class="phone-frame">
-          <img src="assets/preview-velvet.png" width="540" height="1080" loading="lazy"
-               alt="Velvet private browser preview inside Sahaj Launcher (Pro feature)">
-        </div>
-        <div class="phone-shadow" aria-hidden="true"></div>
       </div>
     </div>
   </div>
@@ -503,7 +494,7 @@
 
   const preview = document.getElementById("preview");
   const shots = document.querySelectorAll("[data-shot]");
-  const captions = ["Clean Home", "App grid", "Theme picker", "Animated tour"];
+  const captions = ["Clean Home", "App drawer", "Local search", "Screen recording"];
   document.querySelector(".switcher").hidden = false;
   shots.forEach((button, index) => {
     button.onclick = () => {
@@ -513,7 +504,7 @@
       shots[3].textContent = next === 3 ? "Stop GIF" : "Play GIF";
       preview.src = "assets/" + shots[next].dataset.shot;
       preview.alt = "Sahaj Launcher · " + captions[next];
-      document.getElementById("caption").textContent = "Design preview · " + captions[next];
+      document.getElementById("caption").textContent = "Android 13 · " + captions[next];
     };
   });
 

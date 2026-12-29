@@ -13,11 +13,11 @@ Pin five favourites. Slide through the alphabet. Type **photo wala** to find you
 Android 8.0+ · Kotlin · MIT · v0.6.0 beta
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/preview-home.png">
-  <img src="docs/assets/demo.gif" width="240" alt="Animated design tour of app navigation, Hinglish search, themes and Velvet">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/sahaj-home.webp">
+  <img src="docs/assets/sahaj-tour.gif" width="240" alt="Sahaj screen recording showing the app drawer and local search">
 </picture>
 
-*Design preview · [Open GIF](docs/assets/demo.gif) · [Still image](docs/assets/preview-home.png)*
+*Android 13 emulator · [Open GIF](docs/assets/sahaj-tour.gif) · [Still image](docs/assets/sahaj-home.webp)*
 
 </div>
 
@@ -33,19 +33,20 @@ To switch back, open **Settings → Apps → Default apps → Home app** and sel
 ## Explore Sahaj
 
 <div align="center">
-<a href="docs/assets/preview-home.png"><img src="docs/assets/preview-home.png" width="44%" alt="Clean Home with flip clock and weather"></a>
-<a href="docs/assets/preview-grid.png"><img src="docs/assets/preview-grid.png" width="44%" alt="Grid layout with themed app icons"></a>
+<a href="docs/assets/sahaj-home.webp"><img src="docs/assets/sahaj-home.webp" width="44%" alt="Sahaj Clean Home screenshot"></a>
+<a href="docs/assets/sahaj-drawer.webp"><img src="docs/assets/sahaj-drawer.webp" width="44%" alt="Sahaj App drawer screenshot"></a>
 
-*Clean Home · App grid*
+*Clean Home · App drawer*
 
-<a href="docs/assets/preview-themes.png"><img src="docs/assets/preview-themes.png" width="44%" alt="Theme and wallpaper choices"></a>
-<a href="docs/assets/preview-velvet.png"><img src="docs/assets/preview-velvet.png" width="44%" alt="Velvet Browser in the Pro preview"></a>
+<a href="docs/assets/sahaj-search.webp"><img src="docs/assets/sahaj-search.webp" width="44%" alt="Sahaj Local search screenshot"></a>
+<a href="docs/assets/sahaj-grid.webp"><img src="docs/assets/sahaj-grid.webp" width="44%" alt="Sahaj Grid view screenshot"></a>
 
-*Theme picker · Velvet Browser*
+*Local search · Grid view*
+
 
 </div>
 
-These illustrations show the design. Details may differ from the installed beta. Tap any image for a larger view.
+Captured from the debug APK on an Android 13 emulator. Tap a screenshot to enlarge it. [See the theme picker](docs/assets/sahaj-themes.webp) · [Capture workflow](https://github.com/itspsr/sahaj-launcher/actions/runs/52530136087)
 
 - **Find apps** with the alphabet rail on either side, or search using Hinglish words like `gaana` and `paisa`.
 - **Make it yours** with widgets, clock styles, wallpapers and adjustable labels.
