@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/logo.png" width="80" alt="">
+<img src="docs/assets/banner.png" width="100%" alt="Sahaj Android Launcher">
 
 # Sahaj Launcher
 
@@ -23,7 +23,7 @@ Android 8.0+ · Kotlin · MIT · 1.0.0-alpha01 preview
 
 ## Phase 1 preview
 
-This branch targets Android 16. It adapts Home to wide windows, preserves an active search across resizing and updates individual views when settings change. Search reuses prepared app labels on the device.
+Sahaj 1.0 targets Android 16. It adapts Home to wide windows, preserves an active search across resizing and updates individual views when settings change. Search reuses prepared app labels on the device.
 
 [Benchmark results and phone checklist](PHASE1.md) · [Review the changes](https://github.com/itspsr/sahaj-launcher/pull/2)
 
@@ -106,7 +106,6 @@ Use JDK 17, Android SDK Platform 36 and Build Tools 35.0.0. The application ID i
 ```bash
 git clone https://github.com/itspsr/sahaj-launcher.git
 cd sahaj-launcher
-git switch phase-1/foundation
 bash gradlew testDebugUnitTest assembleDebug assembleRelease
 ```
 

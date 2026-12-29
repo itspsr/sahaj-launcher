@@ -2,6 +2,8 @@
 
 ## 1.0.0-alpha01 · Phase 1 · Unreleased
 
+- Introduce the gold ribbon app icon, themed icon support and matching web and social artwork.
+
 - Target SDK 36, retain minSdk 26 and the existing application ID.
 - Separate home, drawer, search, gesture, folder and widget code. Update affected views after settings changes and reuse prepared search labels.
 - Apply system and keyboard insets, support predictive Back, restore search and widget state and use two columns on wide windows.

@@ -488,7 +488,7 @@ class SettingsActivity : Activity() {
         col.addView(Ui.label(this, "About", prefs.accent))
         col.addView(Ui.spacer(this, 8))
         col.addView(Ui.body(this,
-            "Sahaj Launcher v0.6.0\nSimple phone. A calm home screen.\n" +
+            "Sahaj Launcher v${packageManager.getPackageInfo(packageName, 0).versionName}\nSimple phone. A calm home screen.\n" +
             "Clean Home, live weather scene with real moon phase, 5 favourite " +
             "apps, widgets, clean search — apps on swipe up.\n" +
             "Free: 10 themes · 10 wallpapers · 10 icon styles · Flip Clock + " +

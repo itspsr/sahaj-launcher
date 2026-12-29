@@ -645,14 +645,12 @@ def make_icon_styles():
 
 
 def main():
-    banner().save(os.path.join(ROOT, "banner.png"))
     mockup_home().save(os.path.join(ROOT, "preview-home.png"))
     mockup_grid().save(os.path.join(ROOT, "preview-grid.png"))
     mockup_themes().save(os.path.join(ROOT, "preview-themes.png"))
     mockup_velvet().save(os.path.join(ROOT, "preview-velvet.png"))
     mockup_pro().save(os.path.join(ROOT, "preview-pro.png"))
     demo_gif()
-    make_logo()
     make_icon_styles()
     for name in sorted(os.listdir(ROOT)):
         size = os.path.getsize(os.path.join(ROOT, name))
