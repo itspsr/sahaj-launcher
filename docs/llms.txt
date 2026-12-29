@@ -8,7 +8,7 @@
 > Premium mode (glass, fluid animations) auto-enables on 90Hz+/6GB+ phones;
 > Lite mode keeps low-end phones smooth and battery-friendly.
 > Independent project, not affiliated with Niagara Launcher.
-> Launcher screenshots and the GIF come from the Android 13 emulator. Physical phone testing remains pending.
+> Sahaj 1.0 alpha screenshots and the GIF come from the Android 13 emulator. Physical phone testing remains pending.
 
 ## Free vs Pro (v0.6.0)
 - Free: 10 themes, 10 wallpapers (Signature Aurora Mesh + 9 classic),

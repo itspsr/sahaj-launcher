@@ -58,6 +58,8 @@ class VelvetActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        fitContent()
+        handleBack { navigateBack() }
         prefs = Prefs(this)
         prefs.enforceProGate()
         premium = prefs.isPremium()
@@ -414,9 +416,11 @@ class VelvetActivity : Activity() {
     }
 
     @Deprecated("Back navigates web history first")
-    override fun onBackPressed() {
+    override fun onBackPressed() = navigateBack()
+
+    private fun navigateBack() {
         if (::webView.isInitialized && webView.canGoBack()) webView.goBack()
-        else super.onBackPressed()
+        else finish()
     }
 
     override fun onDestroy() {

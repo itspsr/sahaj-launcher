@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Sahaj Launcher build helper.
-# Uses the durable toolchain in ~/workspace/tools (JDK 17 + Android SDK + Gradle 8.7).
+# Uses the durable toolchain in ~/workspace/tools (JDK 17 + Android SDK + Gradle wrapper).
 # Usage: ./build.sh [gradle tasks...]   (default: assembleDebug)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -32,4 +32,4 @@ else
 fi
 
 if [ "$#" -eq 0 ]; then set -- assembleDebug; fi
-exec "$TOOLS/gradle-8.7/bin/gradle" --no-daemon "$@"
+exec bash gradlew --no-daemon "$@"

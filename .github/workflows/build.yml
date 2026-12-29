@@ -23,7 +23,7 @@ jobs:
         run: |
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0"
+          "$SDKMANAGER" "platforms;android-36" "build-tools;35.0.0"
 
       - name: Build debug APK
         run: chmod +x gradlew && ./gradlew assembleDebug --console=plain
@@ -31,9 +31,44 @@ jobs:
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --console=plain
 
+      - name: Verify a minified release with a disposable test certificate
+        run: |
+          export SAHAJ_KEYSTORE="$RUNNER_TEMP/ci.jks"
+          export SAHAJ_KEY_ALIAS=ci
+          export SAHAJ_STORE_PASSWORD="$(openssl rand -hex 20)"
+          export SAHAJ_KEY_PASSWORD="$SAHAJ_STORE_PASSWORD"
+          echo "::add-mask::$SAHAJ_STORE_PASSWORD"
+          trap 'rm -f "$SAHAJ_KEYSTORE"' EXIT
+          keytool -genkeypair -alias ci -keyalg RSA -keystore "$SAHAJ_KEYSTORE" -storepass:env SAHAJ_STORE_PASSWORD -keypass:env SAHAJ_KEY_PASSWORD -dname CN=CI -validity 2
+          bash gradlew --no-daemon assembleRelease --console=plain
+          apk=app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify "$apk"
+          stat -c 'SIGNED_RELEASE_BYTES=%s' "$apk"
+          test "$(stat -c %s "$apk")" -lt 3000000
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          suites = [ET.parse(f).getroot() for f in glob.glob("app/build/test-results/testDebugUnitTest/*.xml")]
+          print("UNIT_TESTS", sum(int(s.attrib["tests"]) for s in suites))
+          assert suites
+          PY
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: sahaj-launcher-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+  website:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check phone, tablet and desktop layouts in Chrome
+        run: |
+          python3 -m venv "$RUNNER_TEMP/site"
+          "$RUNNER_TEMP/site/bin/pip" install playwright==1.55.0
+          "$RUNNER_TEMP/site/bin/python" tools/check_site.py

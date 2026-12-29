@@ -14,6 +14,30 @@ class Prefs(context: Context) {
     private val sp: SharedPreferences =
         context.getSharedPreferences("sahaj", Context.MODE_PRIVATE)
     private val appContext = context.applicationContext
+    internal fun snapshot(): Map<String, *> = sp.all
+
+    init {
+        val version = sp.getInt(PreferenceSchema.KEY, 6)
+        if (version in 1 until PreferenceSchema.CURRENT) {
+            val before = sp.all
+            val changes = PreferenceSchema.upgrade(version, before).filter { (k, v) -> before[k] != v }
+            writeValues(changes)
+        }
+    }
+
+    private fun writeValues(values: Map<String, Any>) {
+        val edit = sp.edit()
+        for ((k,v) in values) when (v) {
+            is String -> edit.putString(k, v)
+            is Int -> edit.putInt(k, v)
+            is Long -> edit.putLong(k, v)
+            is Boolean -> edit.putBoolean(k, v)
+            is Number -> edit.putFloat(k, v.toFloat())
+            is Set<*> -> edit.putStringSet(k, v.map { it as String }.toSet())
+            else -> error("Unsupported preference type")
+        }
+        edit.putInt(PreferenceSchema.KEY, PreferenceSchema.CURRENT).apply()
+    }
 
     var gridMode: Boolean
         get() = sp.getBoolean("grid", false)
@@ -227,11 +251,10 @@ class Prefs(context: Context) {
     fun exportJson(): String {
         val root = org.json.JSONObject()
         root.put("app", "sahaj-launcher")
-        root.put("version", 6)
+        root.put("version", PreferenceSchema.CURRENT)
         val values = org.json.JSONObject()
         for ((k, v) in sp.all) {
-            if (k.startsWith("launch:")) continue // counts stay on this phone
-            if (k == "pro_test_unlock") continue // Pro entitlement is not backed up
+            if (!PreferenceSchema.portable(k)) continue
             when (v) {
                 is String, is Int, is Boolean, is Long, is Float -> values.put(k, v)
                 is Set<*> -> values.put(k, org.json.JSONArray(v.map { it.toString() }))
@@ -247,25 +270,15 @@ class Prefs(context: Context) {
             val root = org.json.JSONObject(text)
             if (root.optString("app") != "sahaj-launcher") return false
             val values = root.optJSONObject("prefs") ?: return false
-            val e = sp.edit()
-            val keys = values.keys()
-            while (keys.hasNext()) {
-                val k = keys.next()
-                if (k == "pro_test_unlock") continue // never restore entitlement
-                when (val v = values.get(k)) {
-                    is String -> e.putString(k, v)
-                    is Int -> e.putInt(k, v)
-                    is Long -> e.putLong(k, v)
-                    is Boolean -> e.putBoolean(k, v)
-                    is Double -> e.putFloat(k, v.toFloat())
-                    is org.json.JSONArray -> {
-                        val set = mutableSetOf<String>()
-                        for (i in 0 until v.length()) set.add(v.optString(i))
-                        e.putStringSet(k, set)
-                    }
-                }
+            val version = if (root.has("version")) root.getInt("version") else 1
+            val incoming = mutableMapOf<String, Any>()
+            for (key in values.keys()) {
+                if (!PreferenceSchema.portable(key)) continue
+                val v = values.get(key)
+                incoming[key] = if (v is org.json.JSONArray)
+                    (0 until v.length()).map { v.getString(it) }.toSet() else v
             }
-            e.apply()
+            writeValues(PreferenceSchema.upgrade(version, incoming))
             enforceProGate() // a restored backup cannot apply locked selections
             IconStyler.clearCache()
             true
@@ -292,6 +305,10 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean("clock_bold", v).apply()
 
     /** City name typed by the user — weather needs no location permission. */
+    var weatherEnabled: Boolean
+        get() = sp.getBoolean("weather_enabled", false)
+        set(value) = sp.edit().putBoolean("weather_enabled", value).apply()
+
     var weatherCity: String
         get() = sp.getString("weather_city", "Noida") ?: "Noida"
         set(v) = sp.edit().putString("weather_city", v.trim()).apply()
