@@ -203,6 +203,7 @@ class MainActivity : Activity() {
                 .unregisterCallback(packageCallback)
         } catch (_: Exception) { }
         handler.removeCallbacksAndMessages(null)
+        appLoader.shutdownNow()
         iconExecutor.shutdownNow()
         super.onDestroy()
     }
@@ -327,7 +328,9 @@ class MainActivity : Activity() {
                     rebuildRows()
                 }
             })
-            setOnEditorActionListener { _, _, _ ->
+            setOnEditorActionListener { _, _, event ->
+                if (event != null && event.action != android.view.KeyEvent.ACTION_DOWN)
+                    return@setOnEditorActionListener true
                 if (query.isNotEmpty()) when (val first = rows.firstOrNull()) {
                     is Row.App -> launchApp(first.entry)
                     is Row.Action -> runAction(first)
@@ -336,7 +339,6 @@ class MainActivity : Activity() {
                 true
             }
         }
-        Ui.applyStaticBlur(searchBox, premium)
         column.addView(searchBox)
         column.addView(Ui.spacer(this, 12))
         val extras = Ui.column(this)
@@ -620,7 +622,14 @@ class MainActivity : Activity() {
 
     /** Scrollable widget stack under the clock (max 3 app widgets). */
     private fun buildWidgetArea(): View {
-        val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
+        // Leave blank space below short widgets available for home gestures.
+        val scroll = object : ScrollView(this) {
+            override fun onTouchEvent(event: MotionEvent): Boolean {
+                if (event.actionMasked == MotionEvent.ACTION_DOWN &&
+                    !canScrollVertically(1) && !canScrollVertically(-1)) return false
+                return super.onTouchEvent(event)
+            }
+        }.apply { isVerticalScrollBarEnabled = false }
         val col = Ui.column(this)
         scroll.addView(col)
         if (prefs.builtInCards) {
@@ -875,12 +884,18 @@ class MainActivity : Activity() {
         Ui.pressable(bar, premium)
         val onWhite = style == 0
         bar.addView(TextView(this).apply {
-            text = "⌕"
-            textSize = 22f
+            text = "⠿"
+            contentDescription = "All apps"
+            minimumWidth = Ui.dp(this@MainActivity, 44f)
+            gravity = Gravity.CENTER
+            setOnClickListener { openDrawer() }
+            textSize = 24f
             setTextColor(if (onWhite) 0xFF5F6368.toInt() else Ui.TEXT_DIM)
         })
         bar.addView(TextView(this).apply {
-            text = "  Search apps"
+            text = "Search apps"
+            isSingleLine = true
+            ellipsize = android.text.TextUtils.TruncateAt.END
             textSize = 16.5f
             setTextColor(if (onWhite) 0xFF5F6368.toInt() else Ui.TEXT_DIM)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -1371,7 +1386,6 @@ class MainActivity : Activity() {
             setPadding(Ui.dp(this@MainActivity, 8f), Ui.dp(this@MainActivity, 6f),
                 Ui.dp(this@MainActivity, 8f), Ui.dp(this@MainActivity, 6f))
         }
-        Ui.applyStaticBlur(dock, premium)
         fun dockButton(text: String, accentText: Boolean, action: () -> Unit): TextView =
             TextView(this).apply {
                 this.text = text.uppercase()
@@ -1385,7 +1399,6 @@ class MainActivity : Activity() {
                 setOnClickListener { action() }
                 Ui.pressable(this, premium)
             }
-        val senior = prefs.seniorMode
         dock.addView(dockButton("Velvet", true) { openVelvet() })
         dock.addView(dockButton("Search", false) { focusSearch() })
         dock.addView(dockButton("Themes", false) {
@@ -1579,11 +1592,16 @@ class MainActivity : Activity() {
 
     // ---------- data ----------
 
+    private var loadRevision = 0
+    private val appLoader = java.util.concurrent.Executors.newSingleThreadExecutor()
+
     private fun loadAppsAsync() {
-        Thread {
-            val apps = AppRepository.load(this)
+        if (isDestroyed || isFinishing) return
+        val revision = ++loadRevision
+        appLoader.execute {
+            val apps = AppRepository.load(applicationContext, force = revision > 1)
             runOnUiThread {
-                if (isDestroyed || isFinishing) return@runOnUiThread
+                if (isDestroyed || isFinishing || revision != loadRevision) return@runOnUiThread
                 allApps = apps
                 ensureDefaultFavourites()
                 refreshFavDock()
@@ -1591,7 +1609,7 @@ class MainActivity : Activity() {
                 prefetchIcons()
                 handler.postDelayed({ entrancePlayed = true }, 900)
             }
-        }.start()
+        }
     }
 
 
@@ -1627,9 +1645,10 @@ class MainActivity : Activity() {
         if (prefs.favourites.isNotEmpty() || allApps.isEmpty()) return
         val wanted = listOf("phone", "whatsapp", "chrome", "camera", "messages", "settings")
         val picked = mutableListOf<String>()
+        val personal = visibleApps().filter { it.profileSerial == null }
         for (w in wanted) {
-            allApps.firstOrNull {
-                it.label.lowercase().contains(w) && it.component !in picked
+            personal.firstOrNull {
+                it.label.equals(w, true) && it.component !in picked
             }?.let { picked.add(it.component) }
         }
         if (picked.isNotEmpty()) prefs.favourites = picked.take(6)
@@ -1702,20 +1721,20 @@ class MainActivity : Activity() {
                 }
                 val q = query.lowercase()
                 when {
-                    q.startsWith("call") ->
+                    q == "call" ->
                         add(Row.Action("Call", "Open dialer", "dial", ""))
-                    "wifi" in q ->
+                    q == "wifi" || q == "wi-fi" ->
                         add(Row.Action("Wi-Fi Settings", "Open settings", "settings",
                             Settings.ACTION_WIFI_SETTINGS))
-                    "bluetooth" in q ->
+                    q == "bluetooth" ->
                         add(Row.Action("Bluetooth Settings", "Open settings", "settings",
                             Settings.ACTION_BLUETOOTH_SETTINGS))
-                    "battery" in q ->
+                    q == "battery" ->
                         add(Row.Action("Battery Settings", "Open settings", "settings",
                             Settings.ACTION_BATTERY_SAVER_SETTINGS))
                     q.all { it.isDigit() } && q.length == 5 ->
                         add(Row.Action("Train $q", "Check status on TrainKahaHai", "train", q))
-                    q.contains(".") && !q.contains(" ") ->
+                    android.util.Patterns.WEB_URL.matcher(q).matches() && q.contains(".") ->
                         add(Row.Action(
                             if (prefs.isPro()) "Open in Velvet" else "Open in Velvet · PRO",
                             query, "velvet",
@@ -1751,9 +1770,11 @@ class MainActivity : Activity() {
         val todayCount = prefs.recordLaunch(
             entry.component, cal.get(java.util.Calendar.HOUR_OF_DAY), dayStamp
         )
-        val doLaunch = {
+        val doLaunch: () -> Unit = {
             if (!AppRepository.launch(this, entry)) {
                 Toast.makeText(this, "Could not open the app", Toast.LENGTH_SHORT).show()
+            } else if (searchBox.hasFocus() || query.isNotEmpty()) {
+                resetSearch()
             }
         }
         if (entry.component in prefs.breakerApps &&

@@ -31,6 +31,14 @@ No ads. No tracking.
 
 </div>
 
+## One-handed navigation (unreleased)
+
+- Tap the dots at the left of the home search bar to browse all apps. Tap **Search apps** to type immediately. Web and microphone buttons launch external search.
+- Try `gp` for Google Pay, `photo wala` for Gallery or `9428` for WhatsApp using phone keypad letters. The keyboard search key runs the first result, including calculator and settings actions.
+- Slide along the letters to jump past favourites into the alphabetical list. Only installed sections appear. Numbers and non-Latin initials share **#**. Switch sides in Settings.
+- Hiding an app also removes it from dock choices and folder contents until restored. This is a display preference, not an app lock.
+- Personal and work copies have separate identities. Older hidden entries remain hidden across profiles. Re-select any work favourites saved before this change to associate them with the correct profile.
+
 ## Free vs Pro
 
 | Feature | Free | Pro |
@@ -92,7 +100,7 @@ Launcher.)*
 - **Clean Home (default)** — full-screen Signature wallpaper, clock,
   date, live weather scene (city name only, **no location permission**,
   Open-Meteo, 30-min cache), widgets, 5 favourite apps and a clean
-  search bar with no Google label (tap = search, mic = voice search).
+  search bar with separate app, web and voice actions.
   Swipe up = app drawer,
   swipe down = notifications, long-press = home menu, back/home returns
   to Clean Home. Classic home is one Settings toggle away; Senior Mode
@@ -120,7 +128,7 @@ Launcher.)*
 - **Calculator in search** — type `250*4`, tap the answer to copy; `call`, `wifi`, 5-digit train numbers also work
 - **Backup & Restore** — settings, favourites and folders as a JSON file you own
 - **Premium clock header** — large light-weight time, date, battery %, wallpaper-aware accent colour
-- **Gestures** — double-tap Search (free; Velvet is a Pro double-tap option), swipe down for notifications, swipe up for search; swipe left/right actions are Pro
+- **Gestures** — double-tap Search (free; Velvet is a Pro double-tap option), swipe down for notifications, swipe up from Home for the drawer; swipe left/right actions are Pro
 - **Work profile & dual apps** supported via Android `LauncherApps`
 - **Set-as-default flow** built in (Android home-role request)
 
@@ -135,8 +143,7 @@ Launcher.)*
 - **5 favourite apps on home (v0.5)** — glass dock above the search bar,
   long-press any slot (or Settings) to change it to your work apps;
   smart defaults Phone / Messages / Camera / WhatsApp / browser (Velvet with Pro)
-- **Clean search bar, no Google label (v0.5)** — search glyph + "Search"
-  + mic; styles White / Glass / Dark / Hidden free,
+- **Clean search bar** — app drawer, local search, Web and mic controls. Styles White / Glass / Dark / Hidden free,
   Floating Glass / Minimal Line with Pro
 - **Labels your way (v0.5)** — drawer/favourite labels on-off, size,
   colour (auto/white/accent/black), style (plain/pill/bold), 1–2 lines,
