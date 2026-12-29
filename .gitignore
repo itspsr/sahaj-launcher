@@ -1,0 +1,26 @@
+# Android / Gradle
+.gradle/
+build/
+app/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing — never commit keystores or secrets
+*.jks
+*.keystore
+keystore.properties
+*.pem
+*.key
+
+# APKs/AABs are published via GitHub Releases, not committed
+*.apk
+*.aab
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp

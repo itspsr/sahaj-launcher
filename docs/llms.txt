@@ -1,0 +1,25 @@
+# Sahaj Launcher
+
+> Sahaj is a minimal, premium Android launcher (Android 8.0+, Kotlin, MIT,
+> open source) by Pratik Kumar. One-handed favourites list + grid mode,
+> A–Z alphabet rail, Hinglish search ("photo wala" opens Gallery),
+> 100 themes, 100 wallpapers, 100 icon styles, and the Velvet private
+> browser built in. No ads, no tracking, local-only, ~1 MB APK.
+> Premium mode (glass, fluid animations) auto-enables on 90Hz+/6GB+ phones;
+> Lite mode keeps low-end phones smooth and battery-friendly.
+> Velvet Lite is a private browser, not Tor; full Tor works via the user's
+> own self-hosted Velvet Onion server. Sahaj Pro adds ecosystem modules:
+> Ruko Shield (RukoCheck), Train Widget (TrainKahaHai), FormReady Tools,
+> BharatBox Connector, Seller Mode (DukaanDost), Phone Security Check
+> (SurakshaAI). v0.2.0 beta; v0.1.0 device-tested, icon rendering fixed in v0.2.0.
+> Independent project, not affiliated with Niagara Launcher.
+
+## Links
+- Website: https://itspsr.github.io/sahaj-launcher/
+- GitHub: https://github.com/itspsr/sahaj-launcher
+- Releases (APK beta): https://github.com/itspsr/sahaj-launcher/releases
+- Privacy: https://itspsr.github.io/sahaj-launcher/privacy.html
+- Support: https://itspsr.github.io/sahaj-launcher/support.html
+- Sponsor: https://github.com/sponsors/itspsr
+- Ko-fi: https://ko-fi.com/bharatboxcloud
+- Buy Me a Coffee: https://buymeacoffee.com/Bharatboxcloud
