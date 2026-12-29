@@ -51,6 +51,7 @@ class SettingsActivity : Activity() {
         val name = when {
             stored == AppPicker.VELVET ->
                 if (prefs.isPro()) "Velvet Browser" else "Velvet Browser · PRO"
+            !DrawerLogic.visible(stored, prefs.hidden) -> "Hidden"
             stored.isEmpty() -> "Auto (smart default)"
             else -> apps.firstOrNull { it.component == stored }?.label
                 ?: stored.substringBefore("/")
@@ -268,10 +269,10 @@ class SettingsActivity : Activity() {
                         Toast.makeText(this, "Apps are still loading…",
                             Toast.LENGTH_SHORT).show()
                     } else {
-                        AppPicker.show(this, apps, "Favourite ${slot + 1} of 5",
+                        AppPicker.show(this, apps.filter { DrawerLogic.visible(it.component, prefs.hidden) }, "Favourite ${slot + 1} of 5",
                             velvetLabel = if (prefs.isPro()) "Velvet Browser"
                                 else "Velvet Browser · PRO",
-                            labelOf = { it.label }) { picked ->
+                            labelOf = { it.label + if (it.profileSerial != null) " · Work" else "" }) { picked ->
                             if (picked == AppPicker.VELVET && !prefs.isPro()) {
                                 upsell("Velvet Browser is part of Sahaj Pro — " +
                                     "100 themes, 112 wallpapers and 100 icon styles included.")

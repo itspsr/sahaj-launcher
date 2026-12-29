@@ -14,9 +14,10 @@ data class AppEntry(
     val label: String,
     val packageName: String,
     val className: String,
-    val user: UserHandle
+    val user: UserHandle,
+    val profileSerial: Long? = null
 ) {
-    val component: String get() = "$packageName/$className"
+    val component: String get() = DrawerLogic.profileKey("$packageName/$className", profileSerial)
     fun componentName(): ComponentName = ComponentName(packageName, className)
 }
 
@@ -40,7 +41,10 @@ object AppRepository {
         val apps = mutableListOf<AppEntry>()
         try {
             val launcherApps = ctx.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+            val users = ctx.getSystemService(android.os.UserManager::class.java)
             for (profile in launcherApps.profiles) {
+                val serial = if (profile == Process.myUserHandle()) null
+                    else users?.getSerialNumberForUser(profile)?.takeIf { it >= 0 } ?: continue
                 for (info in launcherApps.getActivityList(null, profile)) {
                     val cn = info.componentName
                     if (cn.packageName == ctx.packageName) continue // hide Sahaj itself
@@ -50,7 +54,7 @@ object AppRepository {
                                 .ifEmpty { cn.packageName },
                             packageName = cn.packageName,
                             className = cn.className,
-                            user = profile
+                            user = profile, profileSerial = serial
                         )
                     )
                 }
@@ -72,7 +76,7 @@ object AppRepository {
             }
         }
         val sorted = apps
-            .distinctBy { it.component + it.user.hashCode() }
+            .distinctBy { it.component }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
         cached = sorted
         return sorted
@@ -93,8 +97,9 @@ object AppRepository {
             val info = launcherApps.getActivityList(entry.packageName, entry.user)
                 .firstOrNull { it.componentName.className == entry.className }
                 ?: launcherApps.getActivityList(entry.packageName, entry.user).firstOrNull()
-            info?.getIcon(density)?.let { return it }
+            info?.getBadgedIcon(density)?.let { return it }
         } catch (_: Exception) { /* fall through */ }
+        if (entry.user != Process.myUserHandle()) return null
         try {
             return ctx.packageManager.getActivityIcon(entry.componentName())
         } catch (_: Exception) { /* fall through */ }
@@ -142,6 +147,7 @@ object AppRepository {
             launcherApps.startMainActivity(entry.componentName(), entry.user, null, null)
             true
         } catch (_: Exception) {
+            if (entry.user != Process.myUserHandle()) return false
             try {
                 val intent = Intent(Intent.ACTION_MAIN).apply {
                     addCategory(Intent.CATEGORY_LAUNCHER)
