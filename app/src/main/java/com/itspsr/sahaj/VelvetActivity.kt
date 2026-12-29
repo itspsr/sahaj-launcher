@@ -30,10 +30,12 @@ import java.io.ByteArrayInputStream
  *
  * Honest labelling:
  *  - "Velvet Lite" (this WebView browser) is private-by-default: no history
- *    or cookies kept after exit, basic tracker-host blocking. It is NOT Tor.
- *  - Full Tor browsing happens only through the user's own self-hosted
- *    Velvet Onion server (Settings in the ⋯ menu → Connect my server),
- *    which opens full-screen here.
+ *    or cookies kept after exit, basic tracker-host blocking.
+ *  - .onion sites (v0.7.0): fetched for real through Orbot's SOCKS5
+ *    proxy (127.0.0.1:9050) when Orbot is running — see VelvetOnion.
+ *    Without Orbot (or the user's own Velvet Onion server) Velvet shows
+ *    a clear explainer instead of a raw DNS error. Never faked.
+ *  - Normal https sites load direct and never touch the Tor route.
  */
 class VelvetActivity : Activity() {
 
@@ -41,6 +43,11 @@ class VelvetActivity : Activity() {
     private lateinit var webView: WebView
     private lateinit var addressBar: EditText
     private lateinit var progressBar: ProgressBar
+    private lateinit var statusLabel: TextView
+    private lateinit var reloadButton: TextView
+    private var onionOverlay: android.widget.ScrollView? = null
+    private lateinit var frame: FrameLayout
+    private var pageLoading = false
     private var premium = false
 
     // Tabs-lite: list of URLs; switching reloads in the single WebView.
@@ -78,6 +85,9 @@ class VelvetActivity : Activity() {
         // Pro Preview may have been switched on from the upsell screen.
         if (::prefs.isInitialized && !::webView.isInitialized && prefs.isPro()) {
             recreate()
+        }
+        if (::prefs.isInitialized && ::webView.isInitialized && !prefs.isPro()) {
+            recreate() // demo turned off: back to upsell, no lingering access
         }
     }
 
@@ -167,7 +177,10 @@ class VelvetActivity : Activity() {
             setOnFocusChangeListener { _, hasFocus -> if (hasFocus) selectAll() }
         }
         topBar.addView(addressBar)
-        topBar.addView(navButton("↻") { webView.reload() })
+        reloadButton = navButton("↻") {
+            if (pageLoading) webView.stopLoading() else webView.reload()
+        }
+        topBar.addView(reloadButton)
         topBar.addView(navButton("⋯") { showMenu() })
         root.addView(topBar)
 
@@ -178,7 +191,7 @@ class VelvetActivity : Activity() {
         }
         root.addView(progressBar)
 
-        val frame = FrameLayout(this)
+        frame = FrameLayout(this)
         webView = WebView(this).apply {
             setBackgroundColor(Color.WHITE)
             settings.apply {
@@ -215,6 +228,23 @@ class VelvetActivity : Activity() {
                 override fun shouldInterceptRequest(
                     view: WebView, request: WebResourceRequest
                 ): WebResourceResponse? {
+                    val reqUrl = request.url.toString()
+                    if (VelvetOnion.isOnionUrl(reqUrl)) {
+                        // Real Tor route via Orbot SOCKS5 (background thread).
+                        val resp = VelvetOnion.fetch(
+                            reqUrl, view.settings.userAgentString ?: DEFAULT_UA)
+                        if (resp != null) {
+                            return WebResourceResponse(
+                                resp.contentType, resp.encoding,
+                                ByteArrayInputStream(resp.body))
+                        }
+                        if (request.isForMainFrame) {
+                            runOnUiThread { showOnionExplainer(reqUrl) }
+                        }
+                        return WebResourceResponse(
+                            "text/html", "utf-8",
+                            ByteArrayInputStream(ByteArray(0)))
+                    }
                     if (prefs.velvetBlockTrackers) {
                         val host = request.url.host?.lowercase().orEmpty()
                         if (trackerHosts.any { host == it || host.endsWith(".$it") }) {
@@ -227,11 +257,51 @@ class VelvetActivity : Activity() {
                 }
 
                 override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                    pageLoading = true
+                    reloadButton.text = "✕"
                     if (!addressBar.hasFocus()) addressBar.setText(url)
                     if (currentTab in tabs.indices) tabs[currentTab] = url
+                    updateStatus(url)
+                }
+
+                override fun onPageFinished(view: WebView, url: String) {
+                    pageLoading = false
+                    reloadButton.text = "↻"
+                    updateStatus(url)
+                }
+
+                override fun onReceivedError(
+                    view: WebView, request: WebResourceRequest,
+                    error: android.webkit.WebResourceError
+                ) {
+                    if (!request.isForMainFrame) return
+                    pageLoading = false
+                    reloadButton.text = "↻"
+                    val url = request.url.toString()
+                    if (VelvetOnion.isOnionUrl(url)) {
+                        showOnionExplainer(url)
+                    } else {
+                        showErrorPage(url, error.description?.toString())
+                    }
+                }
+
+                override fun onReceivedSslError(
+                    view: WebView,
+                    handler: android.webkit.SslErrorHandler,
+                    error: android.net.http.SslError
+                ) {
+                    handler.cancel() // never silently accept bad certs
+                    showErrorPage(error.url ?: view.url ?: "",
+                        "The site's security certificate could not be verified.")
                 }
             }
             webChromeClient = object : WebChromeClient() {
+                override fun onReceivedTitle(view: WebView, title: String?) {
+                    if (!title.isNullOrBlank()) {
+                        statusLabel.text = title.take(64)
+                    }
+                }
+
                 override fun onProgressChanged(view: WebView, newProgress: Int) {
                     progressBar.progress = newProgress
                     progressBar.visibility = if (newProgress >= 100) android.view.View.GONE
@@ -260,16 +330,16 @@ class VelvetActivity : Activity() {
             background = Ui.glass(this@VelvetActivity, 14f)
             setOnClickListener { showTabs() }
         }
-        val privateLabel = Ui.label(
+        statusLabel = Ui.label(
             this,
-            if (prefs.velvetPrivate) "Velvet Lite · Private · Not Tor" else "Velvet Lite",
+            if (prefs.velvetPrivate) "Velvet Lite · Private" else "Velvet Lite",
             prefs.accent
         ).apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 .apply { marginStart = Ui.dp(this@VelvetActivity, 16f) }
         }
         bottom.addView(tabLabel)
-        bottom.addView(privateLabel)
+        bottom.addView(statusLabel)
         root.addView(bottom)
 
         setContentView(root)
@@ -282,24 +352,155 @@ class VelvetActivity : Activity() {
             textSize = 20f
             setTextColor(Ui.TEXT)
             gravity = Gravity.CENTER
-            setPadding(Ui.dp(this@VelvetActivity, 10f), Ui.dp(this@VelvetActivity, 8f),
-                Ui.dp(this@VelvetActivity, 10f), Ui.dp(this@VelvetActivity, 8f))
-            setOnClickListener { action() }
+            minWidth = Ui.dp(this@VelvetActivity, 48f)
+            minHeight = Ui.dp(this@VelvetActivity, 48f)
+            setPadding(Ui.dp(this@VelvetActivity, 10f), Ui.dp(this@VelvetActivity, 10f),
+                Ui.dp(this@VelvetActivity, 10f), Ui.dp(this@VelvetActivity, 10f))
+            setOnClickListener {
+                Haptics.perform(this, prefs, Haptics.Kind.TAP)
+                action()
+            }
             Ui.pressable(this, premium)
         }
 
-    private fun normalize(input: String): String {
-        val t = input.trim()
-        if (t.isEmpty()) return HOME
-        if (t.startsWith("http://") || t.startsWith("https://")) return t
-        val looksLikeDomain = Regex("^[a-zA-Z0-9-]+(\\.[a-zA-Z0-9-]+)+(/.*)?$").matches(t)
-        return if (looksLikeDomain) "https://$t"
-        else "https://duckduckgo.com/?q=" + Uri.encode(t)
-    }
+    private fun normalize(input: String): String =
+        VelvetOnion.normalizeAddress(input, HOME)
 
     private fun loadUrl(url: String) {
+        hideOnionExplainer()
         addressBar.setText(url)
+        if (VelvetOnion.isOnionUrl(url)) {
+            // Check Orbot first: explainer instead of spinner-then-error.
+            statusLabel.text = "Tor · checking Orbot…"
+            Thread {
+                val reachable = VelvetOnion.orbotReachable()
+                runOnUiThread {
+                    if (reachable) {
+                        statusLabel.text = "Tor · connected via Orbot"
+                        webView.loadUrl(url)
+                    } else if (prefs.velvetServerUrl.isNotEmpty()) {
+                        showOnionExplainer(url)
+                    } else {
+                        showOnionExplainer(url)
+                    }
+                }
+            }.start()
+            return
+        }
         webView.loadUrl(url)
+    }
+
+    private fun updateStatus(url: String) {
+        statusLabel.text = when {
+            VelvetOnion.isOnionUrl(url) -> "Tor · via Orbot · .onion"
+            prefs.velvetPrivate -> "Velvet Lite · Private"
+            else -> "Velvet Lite"
+        }
+    }
+
+    /** Premium explainer when .onion cannot load — never a raw error. */
+    private fun showOnionExplainer(url: String) {
+        hideOnionExplainer()
+        Haptics.perform(webView, prefs, Haptics.Kind.DENIED)
+        val scroll = android.widget.ScrollView(this).apply {
+            setBackgroundColor(Ui.BG)
+        }
+        val col = Ui.column(this).apply {
+            setPadding(Ui.dp(this@VelvetActivity, 28f), Ui.dp(this@VelvetActivity, 40f),
+                Ui.dp(this@VelvetActivity, 28f), Ui.dp(this@VelvetActivity, 32f))
+        }
+        col.addView(Ui.logoHeader(this, prefs, "Velvet · Tor"))
+        col.addView(Ui.spacer(this, 14))
+        col.addView(Ui.title(this, "This is a .onion site"))
+        col.addView(Ui.spacer(this, 10))
+        col.addView(Ui.body(this,
+            "“${VelvetOnion.hostOf(url) ?: url}” lives inside the Tor " +
+            "network, so a normal browser cannot open it. Velvet opens " +
+            ".onion sites for real through Orbot (the free Tor app) — " +
+            "it just is not running right now.\n\n" +
+            "1. Install Orbot and turn it on (VPN mode is not needed).\n" +
+            "2. Come back here and tap Retry.\n\n" +
+            "Or connect your own Velvet Onion server instead.",
+            dim = true))
+        col.addView(Ui.spacer(this, 22))
+        fun actionBtn(text: String, primary: Boolean, action: () -> Unit): TextView =
+            TextView(this).apply {
+                this.text = text
+                textSize = 15f
+                gravity = Gravity.CENTER
+                minHeight = Ui.dp(this@VelvetActivity, 52f)
+                setTextColor(if (primary) prefs.accent else Ui.TEXT)
+                background = Ui.glass(this@VelvetActivity, 16f, if (primary) 0x2E else 0x14)
+                setPadding(Ui.dp(this@VelvetActivity, 18f), Ui.dp(this@VelvetActivity, 15f),
+                    Ui.dp(this@VelvetActivity, 18f), Ui.dp(this@VelvetActivity, 15f))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = Ui.dp(this@VelvetActivity, 10f) }
+                setOnClickListener {
+                    Haptics.perform(this, prefs, Haptics.Kind.TAP)
+                    action()
+                }
+                Ui.pressable(this, premium)
+            }
+        col.addView(actionBtn("Retry — Orbot is on", true) { loadUrl(url) })
+        col.addView(actionBtn("Open / install Orbot", false) { openOrbot() })
+        col.addView(actionBtn(
+            if (prefs.velvetServerUrl.isNotEmpty())
+                "Open my Velvet Onion server"
+            else "Connect my Velvet Onion server", false) {
+            if (prefs.velvetServerUrl.isNotEmpty()) loadUrl(prefs.velvetServerUrl)
+            else showConnectServer()
+        })
+        col.addView(actionBtn("Back", false) { hideOnionExplainer() })
+        scroll.addView(col)
+        onionOverlay = scroll
+        frame.addView(scroll, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        if (premium) Ui.entrance(col, true)
+        statusLabel.text = "Tor · Orbot not running"
+    }
+
+    private fun hideOnionExplainer() {
+        onionOverlay?.let { frame.removeView(it) }
+        onionOverlay = null
+    }
+
+    private fun openOrbot() {
+        val launch = packageManager.getLaunchIntentForPackage(VelvetOnion.ORBOT_PACKAGE)
+        try {
+            if (launch != null) {
+                startActivity(launch)
+            } else {
+                startActivity(Intent(Intent.ACTION_VIEW,
+                    Uri.parse("market://details?id=${VelvetOnion.ORBOT_PACKAGE}")))
+            }
+        } catch (_: Exception) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(
+                    "https://play.google.com/store/apps/details?id=${VelvetOnion.ORBOT_PACKAGE}")))
+            } catch (_: Exception) {
+                Toast.makeText(this, "Could not open the store", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    /** Premium in-browser error page instead of Chromium's raw one. */
+    private fun showErrorPage(url: String, detail: String?) {
+        val safeUrl = android.text.TextUtils.htmlEncode(url)
+        val safeDetail = android.text.TextUtils.htmlEncode(
+            detail ?: "The page could not be loaded.")
+        val html = """
+            <html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+            <style>body{background:#050506;color:#F5F1EA;font-family:sans-serif;
+            padding:48px 28px;line-height:1.55}h1{font-weight:300;font-size:28px}
+            p{color:#ABA49A}.url{color:#E5484D;word-break:break-all}
+            a{color:#E5484D}</style></head><body>
+            <h1>Page could not load</h1>
+            <p class="url">$safeUrl</p><p>$safeDetail</p>
+            <p>Check your connection, then tap reload (↻) above.</p>
+            </body></html>""".trimIndent()
+        webView.loadDataWithBaseURL(url, html, "text/html", "utf-8", null)
     }
 
     private fun showTabs() {
@@ -336,8 +537,11 @@ class VelvetActivity : Activity() {
             if (prefs.velvetBlockTrackers) "Tracker blocking: ON" else "Tracker blocking: OFF",
             if (server.isNotEmpty()) "Open my Velvet Onion server (Tor)"
             else "Connect my Velvet Onion server (Tor)",
+            "Find in page",
+            "Copy link",
             "Clear browsing data now",
             "Share page",
+            "Tor / .onion status",
             "About Velvet"
         )
         android.app.AlertDialog.Builder(this)
@@ -357,28 +561,80 @@ class VelvetActivity : Activity() {
                     }
                     2 -> prefs.velvetBlockTrackers = !prefs.velvetBlockTrackers
                     3 -> if (server.isNotEmpty()) loadUrl(server) else showConnectServer()
-                    4 -> { clearBrowsingData(); Toast.makeText(this, "Browsing data cleared", Toast.LENGTH_SHORT).show() }
+                    4 -> showFindInPage()
                     5 -> {
+                        val cm = getSystemService(CLIPBOARD_SERVICE)
+                            as android.content.ClipboardManager
+                        cm.setPrimaryClip(android.content.ClipData.newPlainText(
+                            "Velvet link", webView.url ?: ""))
+                        Toast.makeText(this, "Link copied", Toast.LENGTH_SHORT).show()
+                    }
+                    6 -> { clearBrowsingData(); Toast.makeText(this, "Browsing data cleared", Toast.LENGTH_SHORT).show() }
+                    7 -> {
                         val share = Intent(Intent.ACTION_SEND).apply {
                             type = "text/plain"
                             putExtra(Intent.EXTRA_TEXT, webView.url ?: "")
                         }
                         startActivity(Intent.createChooser(share, "Share page"))
                     }
-                    6 -> android.app.AlertDialog.Builder(this)
+                    8 -> showTorStatus()
+                    9 -> android.app.AlertDialog.Builder(this)
                         .setTitle("About Velvet")
                         .setMessage(
                             "Velvet Lite is Sahaj's built-in private browser: history and " +
                             "cookies are cleared on exit, with basic tracker blocking.\n\n" +
-                            "This is NOT Tor. For real Tor browsing, connect your own " +
-                            "self-hosted Velvet Onion server (⋯ menu) — the full Tor " +
-                            "browser then runs here, full-screen."
+                            ".onion sites open for real through Orbot (free Tor app) " +
+                            "when it is running, or through your own self-hosted " +
+                            "Velvet Onion server. Normal sites load direct."
                         )
                         .setPositiveButton("Got it", null)
                         .show()
                 }
             }
             .show()
+    }
+
+    private fun showFindInPage() {
+        val input = EditText(this).apply { hint = "Find on this page" }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Find in page")
+            .setView(input)
+            .setPositiveButton("Find") { _, _ ->
+                val q = input.text.toString().trim()
+                if (q.isNotEmpty()) webView.findAllAsync(q)
+            }
+            .setNeutralButton("Next") { _, _ -> webView.findNext(true) }
+            .setNegativeButton("Close") { _, _ -> webView.clearMatches() }
+            .show()
+    }
+
+    private fun showTorStatus() {
+        statusLabel.text = "Tor · checking Orbot…"
+        Thread {
+            val reachable = VelvetOnion.orbotReachable()
+            runOnUiThread {
+                val server = prefs.velvetServerUrl
+                android.app.AlertDialog.Builder(this)
+                    .setTitle("Tor / .onion")
+                    .setMessage(
+                        if (reachable)
+                            "✅ Tor connected via Orbot (127.0.0.1:9050). " +
+                            ".onion sites will open in Velvet."
+                        else
+                            "Orbot is not running, so .onion sites cannot " +
+                            "open yet. Install/open Orbot and turn it on, " +
+                            "then retry." +
+                            if (server.isNotEmpty())
+                                "\n\nYour Velvet Onion server is also connected."
+                            else ""
+                    )
+                    .setPositiveButton("Got it", null)
+                    .setNeutralButton("Open Orbot") { _, _ -> openOrbot() }
+                    .show()
+                statusLabel.text = if (reachable) "Tor · connected via Orbot"
+                    else "Velvet Lite · Private"
+            }
+        }.start()
     }
 
     private fun showConnectServer() {
@@ -432,6 +688,8 @@ class VelvetActivity : Activity() {
 
     companion object {
         private const val HOME = "https://duckduckgo.com/"
+        private const val DEFAULT_UA =
+            "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36"
         private const val DESKTOP_UA =
             "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
     }

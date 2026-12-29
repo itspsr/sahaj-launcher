@@ -74,8 +74,8 @@ class ClockView(context: Context) : View(context) {
         flipAnimator?.cancel()
         flipProgress = 0f
         flipAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 450
-            interpolator = DecelerateInterpolator(1.4f)
+            duration = 520
+            interpolator = android.view.animation.PathInterpolator(0.3f, 0f, 0.2f, 1f)
             addUpdateListener {
                 flipProgress = it.animatedValue as Float
                 if (flipProgress >= 1f) {
@@ -130,19 +130,19 @@ class ClockView(context: Context) : View(context) {
     }
 
     private fun drawSimple(canvas: Canvas, w: Float, h: Float, bold: Boolean) {
-        textPaint.typeface = if (bold) Typeface.create("sans-serif", Typeface.BOLD)
-            else Typeface.create("sans-serif-thin", Typeface.NORMAL)
+        textPaint.typeface = if (bold) Ui.TF_BOLD
+            else Ui.TF_THIN
         textPaint.color = textColor
         textPaint.setShadowLayer(12f, 0f, 3f, Color.argb(140, 0, 0, 0))
-        fitText(timeText(), w * 0.92f, h * 0.82f)
+        fitText("00:00", w * 0.92f, h * 0.82f)
         val fm = textPaint.fontMetrics
         canvas.drawText(timeText(), w / 2f, h / 2f - (fm.ascent + fm.descent) / 2f, textPaint)
         drawAmPm(canvas, w, h)
     }
 
     private fun drawNeon(canvas: Canvas, w: Float, h: Float) {
-        textPaint.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
-        fitText(timeText(), w * 0.92f, h * 0.82f)
+        textPaint.typeface = Ui.TF_LIGHT
+        fitText("00:00", w * 0.92f, h * 0.82f)
         val fm = textPaint.fontMetrics
         val baseline = h / 2f - (fm.ascent + fm.descent) / 2f
         // Layered glow passes, then a bright core.
@@ -159,10 +159,10 @@ class ClockView(context: Context) : View(context) {
     }
 
     private fun drawSerif(canvas: Canvas, w: Float, h: Float) {
-        textPaint.typeface = Typeface.create("serif", Typeface.NORMAL)
+        textPaint.typeface = Ui.TF_SERIF
         textPaint.color = textColor
         textPaint.setShadowLayer(12f, 0f, 3f, Color.argb(140, 0, 0, 0))
-        fitText(timeText(), w * 0.92f, h * 0.82f)
+        fitText("00:00", w * 0.92f, h * 0.82f)
         val fm = textPaint.fontMetrics
         canvas.drawText(timeText(), w / 2f, h / 2f - (fm.ascent + fm.descent) / 2f, textPaint)
         // Elegant hairline + accent diamond under the time.
@@ -183,8 +183,8 @@ class ClockView(context: Context) : View(context) {
     }
 
     private fun drawOutline(canvas: Canvas, w: Float, h: Float) {
-        textPaint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        fitText(timeText(), w * 0.94f, h * 0.84f)
+        textPaint.typeface = Ui.TF_BOLD
+        fitText("00:00", w * 0.94f, h * 0.84f)
         val fm = textPaint.fontMetrics
         val baseline = h / 2f - (fm.ascent + fm.descent) / 2f
         textPaint.style = Paint.Style.STROKE
@@ -198,8 +198,8 @@ class ClockView(context: Context) : View(context) {
     }
 
     private fun drawGradient(canvas: Canvas, w: Float, h: Float) {
-        textPaint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
-        fitText(timeText(), w * 0.92f, h * 0.82f)
+        textPaint.typeface = Ui.TF_BOLD
+        fitText("00:00", w * 0.92f, h * 0.82f)
         val fm = textPaint.fontMetrics
         val baseline = h / 2f - (fm.ascent + fm.descent) / 2f
         textPaint.shader = android.graphics.LinearGradient(
@@ -228,7 +228,7 @@ class ClockView(context: Context) : View(context) {
         textPaint.typeface = Typeface.MONOSPACE
         textPaint.color = accentColor
         textPaint.setShadowLayer(22f, 0f, 0f, accentColor)
-        fitText(timeText(), w * 0.76f, h * 0.52f)
+        fitText("00:00", w * 0.76f, h * 0.52f)
         val fm = textPaint.fontMetrics
         canvas.drawText(timeText(), w / 2f, h / 2f - (fm.ascent + fm.descent) / 2f, textPaint)
         textPaint.clearShadowLayer()
@@ -237,9 +237,9 @@ class ClockView(context: Context) : View(context) {
 
     private fun drawStacked(canvas: Canvas, w: Float, h: Float) {
         val (hh, mm) = Customise.hourMinute(hour24, minute, is24Hour)
-        textPaint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        textPaint.typeface = Ui.TF_BOLD
         textPaint.setShadowLayer(12f, 0f, 3f, Color.argb(140, 0, 0, 0))
-        fitText(hh, w * 0.7f, h * 0.46f)
+        fitText("00", w * 0.7f, h * 0.46f)
         var fm = textPaint.fontMetrics
         textPaint.color = textColor
         canvas.drawText(hh, w / 2f, h * 0.26f - (fm.ascent + fm.descent) / 2f, textPaint)
@@ -275,7 +275,7 @@ class ClockView(context: Context) : View(context) {
                 paint
             )
         }
-        val (hourAngle, minuteAngle, secondAngle) =
+        val (hourAngle, minuteAngle, _) =
             Customise.analogAngles(hour24, minute, second)
         fun hand(angleDeg: Float, length: Float, widthPx: Float, color: Int) {
             val a = Math.toRadians(angleDeg - 90.0)
@@ -287,7 +287,9 @@ class ClockView(context: Context) : View(context) {
         }
         hand(hourAngle, r * 0.52f, r * 0.055f, textColor)
         hand(minuteAngle, r * 0.78f, r * 0.04f, textColor)
-        hand(secondAngle, r * 0.86f, r * 0.016f, accentColor)
+        // No second hand: clock updates once a minute, so it would jump.
+        // A short accent tail on the minute hand keeps the accent touch.
+        hand(minuteAngle + 180f, r * 0.16f, r * 0.02f, accentColor)
         paint.style = Paint.Style.FILL
         paint.color = accentColor
         canvas.drawCircle(cx, cy, r * 0.045f, paint)
@@ -323,19 +325,19 @@ class ClockView(context: Context) : View(context) {
             RectF(rect.left, rect.top + rect.height() * 0.03f, rect.right, rect.bottom + rect.height() * 0.03f),
             radius, radius, paint)
         // Tile body: near-black glass so digits pop on any wallpaper
-        paint.color = Color.argb(215, 18, 18, 22)
+        paint.color = Color.argb(228, 10, 10, 13)
         canvas.drawRoundRect(rect, radius, radius, paint)
         // Top sheen
-        paint.color = Color.argb(26, 255, 255, 255)
+        paint.color = Color.argb(18, 255, 255, 255)
         canvas.save()
         canvas.clipRect(rect.left, rect.top, rect.right, rect.centerY())
         canvas.drawRoundRect(rect, radius, radius, paint)
         canvas.restore()
 
-        textPaint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        textPaint.typeface = Ui.TF_BOLD
         textPaint.color = textColor
         textPaint.clearShadowLayer()
-        fitText(newText, rect.width() * 0.86f, rect.height() * 0.72f)
+        fitText("00", rect.width() * 0.86f, rect.height() * 0.72f)
         val fm = textPaint.fontMetrics
         val baseline = rect.centerY() - (fm.ascent + fm.descent) / 2f
         val cx = rect.centerX()
@@ -397,19 +399,34 @@ class ClockView(context: Context) : View(context) {
 
     private fun drawAmPm(canvas: Canvas, w: Float, h: Float) {
         if (amPm.isEmpty()) return
-        textPaint.typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        textPaint.typeface = Ui.TF_MEDIUM
         textPaint.color = accentColor
         textPaint.textSize = h * 0.11f
         textPaint.clearShadowLayer()
-        canvas.drawText(amPm, w * 0.94f, h * 0.2f, textPaint)
+        textPaint.textAlign = Paint.Align.RIGHT
+        canvas.drawText(amPm, w * 0.97f, h * 0.2f, textPaint)
+        textPaint.textAlign = Paint.Align.CENTER
     }
+
+    // fitText cache: measureText on every draw (incl. flip animation
+    // frames) was wasted work; size only changes with view size/style.
+    private var fitKey = ""
+    private var fitSize = 0f
 
     /** Set textPaint.textSize so [text] fits within maxW x maxH. */
     private fun fitText(text: String, maxW: Float, maxH: Float) {
+        val key = "$style|${text.length}|${maxW.toInt()}|${maxH.toInt()}|" +
+            (textPaint.typeface?.hashCode() ?: 0)
+        if (key == fitKey && fitSize > 0f) {
+            textPaint.textSize = fitSize
+            return
+        }
         var size = maxH
         textPaint.textSize = size
         val measured = textPaint.measureText(text)
         if (measured > maxW && measured > 0) size *= maxW / measured
         textPaint.textSize = size
+        fitKey = key
+        fitSize = size
     }
 }

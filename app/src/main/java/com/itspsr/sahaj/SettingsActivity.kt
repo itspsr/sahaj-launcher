@@ -22,6 +22,8 @@ class SettingsActivity : Activity() {
     private var premium = false
     private var apps: List<AppEntry> = emptyList()
     private var resumedOnce = false
+    private var scrollView: ScrollView? = null
+    private val sectionAnchors = mutableMapOf<String, View>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,7 +53,6 @@ class SettingsActivity : Activity() {
         val name = when {
             stored == AppPicker.VELVET ->
                 if (prefs.isPro()) "Velvet Browser" else "Velvet Browser · PRO"
-            !DrawerLogic.visible(stored, prefs.hidden) -> "Hidden"
             stored.isEmpty() -> "Auto (smart default)"
             else -> apps.firstOrNull { it.component == stored }?.label
                 ?: stored.substringBefore("/")
@@ -60,10 +61,13 @@ class SettingsActivity : Activity() {
     }
 
     private fun buildUi() {
+        val keepY = scrollView?.scrollY ?: 0
+        sectionAnchors.clear()
         val scroll = ScrollView(this).apply {
             setBackgroundColor(Ui.background(prefs))
             isVerticalScrollBarEnabled = false
         }
+        scrollView = scroll
         val col = Ui.column(this).apply {
             setPadding(Ui.dp(this@SettingsActivity, 24f), Ui.dp(this@SettingsActivity, 48f),
                 Ui.dp(this@SettingsActivity, 24f), Ui.dp(this@SettingsActivity, 32f))
@@ -71,6 +75,34 @@ class SettingsActivity : Activity() {
         col.addView(Ui.logoHeader(this, prefs, "Sahaj"))
         col.addView(Ui.spacer(this, 8))
         col.addView(Ui.title(this, "Settings"))
+        col.addView(Ui.spacer(this, 14))
+        // Jump chips: one tap to a section instead of endless scrolling.
+        val jumpRow = android.widget.HorizontalScrollView(this).apply {
+            isHorizontalScrollBarEnabled = false
+        }
+        val jumpInner = Ui.row(this)
+        for (name in listOf("Home", "Favourites", "Labels", "Icons", "Drawer", "Gestures", "Apps")) {
+            jumpInner.addView(TextView(this).apply {
+                text = name.uppercase()
+                textSize = 11f
+                letterSpacing = 0.12f
+                gravity = Gravity.CENTER
+                setTextColor(Ui.TEXT_DIM)
+                background = Ui.glass(this@SettingsActivity, 14f, 0x12)
+                setPadding(Ui.dp(this@SettingsActivity, 15f), Ui.dp(this@SettingsActivity, 9f),
+                    Ui.dp(this@SettingsActivity, 15f), Ui.dp(this@SettingsActivity, 9f))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = Ui.dp(this@SettingsActivity, 8f) }
+                setOnClickListener {
+                    sectionAnchors[name]?.let { anchor ->
+                        scrollView?.smoothScrollTo(0, anchor.top - Ui.dp(this@SettingsActivity, 16f))
+                    }
+                }
+            })
+        }
+        jumpRow.addView(jumpInner)
+        col.addView(jumpRow)
         col.addView(Ui.spacer(this, 24))
 
         // Experience mode
@@ -91,7 +123,9 @@ class SettingsActivity : Activity() {
         col.addView(Ui.spacer(this, 28))
 
         // Clean Home + clock
-        col.addView(Ui.label(this, "Clean Home & Clock", prefs.accent))
+        col.addView(Ui.label(this, "Clean Home & Clock", prefs.accent).also {
+            sectionAnchors["Home"] = it
+        })
         col.addView(Ui.spacer(this, 8))
         col.addView(Ui.body(this,
             "A calm home screen — premium wallpaper, clock, date, live " +
@@ -252,7 +286,9 @@ class SettingsActivity : Activity() {
         col.addView(Ui.spacer(this, 28))
 
         // Favourite apps dock
-        col.addView(Ui.label(this, "Favourite Apps on Home", prefs.accent))
+        col.addView(Ui.label(this, "Favourite Apps on Home", prefs.accent).also {
+            sectionAnchors["Favourites"] = it
+        })
         col.addView(Ui.spacer(this, 8))
         col.addView(Ui.body(this,
             "Five favourite apps in a glass dock above the search bar. " +
@@ -269,10 +305,10 @@ class SettingsActivity : Activity() {
                         Toast.makeText(this, "Apps are still loading…",
                             Toast.LENGTH_SHORT).show()
                     } else {
-                        AppPicker.show(this, apps.filter { DrawerLogic.visible(it.component, prefs.hidden) }, "Favourite ${slot + 1} of 5",
+                        AppPicker.show(this, apps, "Favourite ${slot + 1} of 5",
                             velvetLabel = if (prefs.isPro()) "Velvet Browser"
                                 else "Velvet Browser · PRO",
-                            labelOf = { it.label + if (it.profileSerial != null) " · Work" else "" }) { picked ->
+                            labelOf = { it.label }) { picked ->
                             if (picked == AppPicker.VELVET && !prefs.isPro()) {
                                 upsell("Velvet Browser is part of Sahaj Pro — " +
                                     "100 themes, 112 wallpapers and 100 icon styles included.")
@@ -289,7 +325,9 @@ class SettingsActivity : Activity() {
         col.addView(Ui.spacer(this, 20))
 
         // Labels
-        col.addView(Ui.label(this, "Labels", prefs.accent))
+        col.addView(Ui.label(this, "Labels", prefs.accent).also {
+            sectionAnchors["Labels"] = it
+        })
         col.addView(Ui.spacer(this, 10))
         col.addView(switchRow("App labels in drawer", prefs.drawerLabels) {
             prefs.drawerLabels = it; buildUi()
@@ -321,7 +359,9 @@ class SettingsActivity : Activity() {
         col.addView(Ui.spacer(this, 28))
 
         // Icons & wallpaper
-        col.addView(Ui.label(this, "Icons & Wallpaper", prefs.accent))
+        col.addView(Ui.label(this, "Icons & Wallpaper", prefs.accent).also {
+            sectionAnchors["Icons"] = it
+        })
         col.addView(Ui.spacer(this, 12))
         col.addView(switchRow("Match icons to wallpaper (auto icon theme)",
             prefs.autoIconTheme && prefs.isPro(),
@@ -365,7 +405,9 @@ class SettingsActivity : Activity() {
         col.addView(Ui.spacer(this, 28))
 
         // Home screen / drawer
-        col.addView(Ui.label(this, "Home Screen & Drawer", prefs.accent))
+        col.addView(Ui.label(this, "Home Screen & Drawer", prefs.accent).also {
+            sectionAnchors["Drawer"] = it
+        })
         col.addView(Ui.spacer(this, 12))
         col.addView(segmented(listOf("List", "Grid"), if (prefs.gridMode) 1 else 0) {
             prefs.gridMode = it == 1
@@ -382,7 +424,13 @@ class SettingsActivity : Activity() {
         col.addView(switchRow("Parents / Senior Mode — big icons, simple labels",
             prefs.seniorMode) { prefs.seniorMode = it; buildUi() })
         col.addView(switchRow("Alphabet rail on the left", prefs.railOnLeft) { prefs.railOnLeft = it })
-        col.addView(switchRow("Haptics (vibration feedback)", prefs.haptics) { prefs.haptics = it })
+        col.addView(Ui.body(this, "Haptic feedback", dim = true))
+        col.addView(Ui.spacer(this, 8))
+        col.addView(segmented(listOf("Off", "Subtle", "On"), prefs.hapticLevel) {
+            prefs.hapticLevel = it
+            Haptics.perform(scrollView ?: col, prefs, Haptics.Kind.TOGGLE)
+            buildUi()
+        })
         col.addView(Ui.spacer(this, 16))
         col.addView(sliderRow("Font scale %", prefs.fontScalePct, 80, 130) {
             prefs.fontScalePct = it
@@ -401,7 +449,9 @@ class SettingsActivity : Activity() {
         col.addView(Ui.spacer(this, 20))
 
         // Gestures
-        col.addView(Ui.label(this, "Gestures", prefs.accent))
+        col.addView(Ui.label(this, "Gestures", prefs.accent).also {
+            sectionAnchors["Gestures"] = it
+        })
         col.addView(Ui.spacer(this, 8))
         col.addView(Ui.body(this,
             "Clean Home: swipe up = apps · swipe down = notifications · " +
@@ -450,7 +500,17 @@ class SettingsActivity : Activity() {
         })
         col.addView(Ui.spacer(this, 28))
 
-        col.addView(Ui.label(this, "Apps", prefs.accent))
+        col.addView(Ui.label(this, "Sahaj Pro", prefs.accent))
+        col.addView(Ui.spacer(this, 12))
+        col.addView(actionRow(
+            if (prefs.isPro()) "Free vs Pro features — Pro Preview is ON"
+            else "Free vs Pro features — you are on Free") {
+            startActivity(Intent(this, ProActivity::class.java))
+        })
+        col.addView(Ui.spacer(this, 20))
+        col.addView(Ui.label(this, "Apps", prefs.accent).also {
+            sectionAnchors["Apps"] = it
+        })
         col.addView(Ui.spacer(this, 12))
         col.addView(actionRow("Bring back hidden apps (${prefs.hidden.size} hidden)") {
             if (prefs.hidden.isEmpty()) {
@@ -484,7 +544,7 @@ class SettingsActivity : Activity() {
         col.addView(Ui.label(this, "About", prefs.accent))
         col.addView(Ui.spacer(this, 8))
         col.addView(Ui.body(this,
-            "Sahaj Launcher v0.6.0\nSimple phone. A calm home screen.\n" +
+            "Sahaj Launcher v0.7.0\nSimple phone. A calm home screen.\n" +
             "Clean Home, live weather scene with real moon phase, 5 favourite " +
             "apps, widgets, clean search — apps on swipe up.\n" +
             "Free: 10 themes · 10 wallpapers · 10 icon styles · Flip Clock + " +
@@ -495,7 +555,9 @@ class SettingsActivity : Activity() {
 
         scroll.addView(col)
         setContentView(scroll)
-        if (premium) Ui.entrance(col, true)
+        // Rebuilds (every chip/switch) used to jump back to the top.
+        if (keepY > 0) scroll.post { scroll.scrollTo(0, keepY) }
+        else if (premium) Ui.entrance(col, true)
     }
 
     /** Chips in rows of [perRow], for longer option lists.
@@ -588,7 +650,8 @@ class SettingsActivity : Activity() {
         onChange: (Boolean) -> Unit
     ): View {
         val row = Ui.row(this).apply {
-            setPadding(0, Ui.dp(this@SettingsActivity, 10f), 0, Ui.dp(this@SettingsActivity, 10f))
+            setPadding(0, Ui.dp(this@SettingsActivity, 12f), 0, Ui.dp(this@SettingsActivity, 12f))
+            minimumHeight = Ui.dp(this@SettingsActivity, 52f)
         }
         row.addView(Ui.body(this, title).apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -611,6 +674,7 @@ class SettingsActivity : Activity() {
                     resetting = false
                     onLocked()
                 } else {
+                    Haptics.perform(sw, prefs, Haptics.Kind.TOGGLE)
                     onChange(v)
                 }
             }

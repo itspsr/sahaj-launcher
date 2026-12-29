@@ -14,10 +14,9 @@ data class AppEntry(
     val label: String,
     val packageName: String,
     val className: String,
-    val user: UserHandle,
-    val profileSerial: Long? = null
+    val user: UserHandle
 ) {
-    val component: String get() = DrawerLogic.profileKey("$packageName/$className", profileSerial)
+    val component: String get() = "$packageName/$className"
     fun componentName(): ComponentName = ComponentName(packageName, className)
 }
 
@@ -31,8 +30,16 @@ object AppRepository {
     @Volatile
     private var cached: List<AppEntry>? = null
 
+    // Drawable cache: AppRepository.icon() used to call
+    // LauncherApps.getActivityList() (IPC) for EVERY icon bind that
+    // missed the styled-bitmap cache — a major drawer scroll-jank
+    // source. Drawables are now cached per component+profile.
+    private val drawableCache =
+        android.util.LruCache<String, Drawable>(160)
+
     fun invalidate() {
         cached = null
+        drawableCache.evictAll()
         IconStyler.clearCache()
     }
 
@@ -41,10 +48,7 @@ object AppRepository {
         val apps = mutableListOf<AppEntry>()
         try {
             val launcherApps = ctx.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
-            val users = ctx.getSystemService(android.os.UserManager::class.java)
             for (profile in launcherApps.profiles) {
-                val serial = if (profile == Process.myUserHandle()) null
-                    else users?.getSerialNumberForUser(profile)?.takeIf { it >= 0 } ?: continue
                 for (info in launcherApps.getActivityList(null, profile)) {
                     val cn = info.componentName
                     if (cn.packageName == ctx.packageName) continue // hide Sahaj itself
@@ -54,7 +58,7 @@ object AppRepository {
                                 .ifEmpty { cn.packageName },
                             packageName = cn.packageName,
                             className = cn.className,
-                            user = profile, profileSerial = serial
+                            user = profile
                         )
                     )
                 }
@@ -76,7 +80,7 @@ object AppRepository {
             }
         }
         val sorted = apps
-            .distinctBy { it.component }
+            .distinctBy { it.component + it.user.hashCode() }
             .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.label })
         cached = sorted
         return sorted
@@ -91,15 +95,29 @@ object AppRepository {
      *  4. null -> caller draws a letter avatar (never a blank cell)
      */
     fun icon(ctx: Context, entry: AppEntry): Drawable? {
+        val cacheKey = entry.component + "|" + entry.user.hashCode()
+        // Hand out a fresh instance per caller: rendering mutates bounds,
+        // and binds run on multiple threads (shared instance = race).
+        drawableCache.get(cacheKey)?.let {
+            return it.constantState?.newDrawable(ctx.resources)?.mutate() ?: it
+        }
+        val found = loadIcon(ctx, entry)
+        if (found != null) {
+            drawableCache.put(cacheKey, found)
+            return found.constantState?.newDrawable(ctx.resources)?.mutate() ?: found
+        }
+        return null
+    }
+
+    private fun loadIcon(ctx: Context, entry: AppEntry): Drawable? {
         val density = ctx.resources.displayMetrics.densityDpi
         try {
             val launcherApps = ctx.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
             val info = launcherApps.getActivityList(entry.packageName, entry.user)
                 .firstOrNull { it.componentName.className == entry.className }
                 ?: launcherApps.getActivityList(entry.packageName, entry.user).firstOrNull()
-            info?.getBadgedIcon(density)?.let { return it }
+            info?.getIcon(density)?.let { return it }
         } catch (_: Exception) { /* fall through */ }
-        if (entry.user != Process.myUserHandle()) return null
         try {
             return ctx.packageManager.getActivityIcon(entry.componentName())
         } catch (_: Exception) { /* fall through */ }
@@ -147,7 +165,6 @@ object AppRepository {
             launcherApps.startMainActivity(entry.componentName(), entry.user, null, null)
             true
         } catch (_: Exception) {
-            if (entry.user != Process.myUserHandle()) return false
             try {
                 val intent = Intent(Intent.ACTION_MAIN).apply {
                     addCategory(Intent.CATEGORY_LAUNCHER)

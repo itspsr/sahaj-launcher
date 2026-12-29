@@ -253,9 +253,7 @@ class ProActivity : Activity() {
                         header -> Ui.TEXT_DIM
                         else -> Ui.TEXT
                     })
-                    typeface = Typeface.create(
-                        if (header) "sans-serif-medium" else "sans-serif",
-                        Typeface.NORMAL)
+                    typeface = if (header) Ui.TF_MEDIUM else Ui.TF_REGULAR
                     layoutParams = LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, weight)
                 }
@@ -264,13 +262,20 @@ class ProActivity : Activity() {
             r.addView(cell(if (header) pro.uppercase() else pro, 1f, accent = true))
             return r
         }
-        card.addView(row("Feature", "Free", "Pro", header = true))
-        card.addView(row("Themes", "10", "100"))
-        card.addView(row("Wallpapers", "10", "112"))
-        card.addView(row("Icon styles", "10", "100"))
-        card.addView(row("Clock styles", "2", "10"))
-        card.addView(row("Velvet Browser", "—", "Included"))
-        card.addView(row("Advanced customisation", "—", "Included"))
+        val pro = prefs.isPro()
+        card.addView(row("Feature", if (pro) "Free" else "Free ●", if (pro) "Pro ●" else "Pro", header = true))
+        card.addView(row("🎨 Themes", "10", "100"))
+        card.addView(row("🖼 Wallpapers", "10", "112"))
+        card.addView(row("⬢ Icon styles", "10", "100"))
+        card.addView(row("◷ Clock styles", "2", "10"))
+        card.addView(row("🧅 Velvet Browser + .onion", "—", "Included"))
+        card.addView(row("✦ Auto icon-theme matching", "—", "Included"))
+        card.addView(row("▦ Wallpaper 2K / 4K / 8K", "Screen", "Included"))
+        card.addView(row("↔ Swipe left/right actions", "—", "Included"))
+        card.addView(row("⌕ Floating/Minimal search bar", "—", "Included"))
+        card.addView(row("⌂ Home layout presets", "Classic", "All 4"))
+        card.addView(row("♥ Clean Home, drawer, search", "Included", "Included"))
+        card.addView(row("☁ Weather, widgets, favourites", "Included", "Included"))
         return card
     }
 

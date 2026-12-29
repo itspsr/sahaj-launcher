@@ -34,6 +34,21 @@ class ThemesActivity : Activity() {
     private var tab = 0 // 0 themes, 1 wallpapers, 2 icons
     private var appIcon: Drawable? = null
 
+    // Wallpaper preview cache: getView used to re-render a 180x320
+    // bitmap (grain included) on EVERY bind with no recycling — the
+    // single biggest scroll-jank source in the app. Now previews are
+    // rendered once per wallpaper+AMOLED state and views recycle.
+    private val previewCache = android.util.LruCache<String, Bitmap>(4 * 1024 * 1024)
+
+    private fun previewBitmap(def: Data100.WallpaperDef): Bitmap {
+        val key = "${def.id}|${prefs.wallpaperAmoled}"
+        previewCache.get(key)?.let { return it }
+        val bmp = WallpaperRenderer.render(
+            def, 144, 256, amoledVariant = prefs.wallpaperAmoled)
+        previewCache.put(key, bmp)
+        return bmp
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
@@ -83,8 +98,8 @@ class ThemesActivity : Activity() {
         tabNames.forEachIndexed { i, name ->
             val tv = TextView(this).apply {
                 text = name.uppercase()
-                textSize = 11f
-                letterSpacing = 0.04f
+                textSize = 12f
+                letterSpacing = 0.14f
                 gravity = Gravity.CENTER
                 setPadding(Ui.dp(this@ThemesActivity, 16f), Ui.dp(this@ThemesActivity, 11f),
                     Ui.dp(this@ThemesActivity, 16f), Ui.dp(this@ThemesActivity, 11f))
@@ -201,7 +216,7 @@ class ThemesActivity : Activity() {
                     (if (locked) "PRO · " else "") +
                         IconStyles.name(theme.iconShape, theme.iconTreatment) +
                         if (theme.amoled) " · AMOLED" else "",
-                    previewDrawable(wp),
+                    BitmapDrawable(resources, previewBitmap(wp)),
                     locked = locked
                 )
             }
@@ -227,7 +242,11 @@ class ThemesActivity : Activity() {
                     theme.iconTreatment else 0
             prefs.accent = theme.accent
             prefs.amoled = theme.amoled
+            prefs.wallpaperAmoled = theme.amoled
             prefs.dynamicAccent = false
+            // A theme defines its icon treatment; auto-matching would
+            // silently override it, so applying a theme turns auto off.
+            prefs.autoIconTheme = false
             IconStyler.clearCache()
             applyWallpaperAsync(Data100.wallpaperById(wallpaperId),
                 "Theme applied: ${theme.name}")
@@ -300,9 +319,7 @@ class ThemesActivity : Activity() {
             override fun getItemId(p: Int) = p.toLong()
             override fun getView(p: Int, convertView: View?, parent: ViewGroup): View {
                 val wp = pickerWallpapers[p]
-                // Small real render (pattern included), cheap at preview size.
-                val bmp: Bitmap = WallpaperRenderer.render(wp, 180, 320, amoledVariant = prefs.wallpaperAmoled)
-                val bg = BitmapDrawable(resources, bmp)
+                val bg = BitmapDrawable(resources, previewBitmap(wp))
                 val selected = prefs.wallpaperId == wp.id
                 val locked = !ProGate.wallpaperAllowed(pro, wp.id)
                 return card(
@@ -324,6 +341,9 @@ class ThemesActivity : Activity() {
                 return@grid
             }
             prefs.wallpaperId = wp.id
+            // Accent follows the wallpaper so clock/labels/icons agree.
+            prefs.accent = Data100.readableAccent(wp.glowColor)
+            prefs.dynamicAccent = false
             IconStyler.clearCache() // icons follow the new wallpaper
             applyWallpaperAsync(wp, "Wallpaper applied: ${wp.name}")
             showTab()

@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -13,23 +14,36 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * Sahaj design language: minimal, premium, monochrome + one accent.
- * Generous whitespace, thin type, letter-spaced small-caps labels,
- * glass surfaces with a translucent fill and hairline border.
+ * Sahaj design language (v0.7.0: darker, more minimal): deep AMOLED
+ * near-black, warm off-white type, one restrained accent (crimson by
+ * default), thinner hairlines, calmer glass. Generous whitespace,
+ * thin type, letter-spaced small-caps labels. Static RenderEffect
+ * blur on Android 12+ only — never per-frame blur.
  */
 object Ui {
-    const val BG = 0xFF0B0B0D.toInt()          // deep charcoal
+    const val BG = 0xFF050506.toInt()          // deep near-black
     const val BG_AMOLED = 0xFF000000.toInt()   // true black
-    const val TEXT = 0xFFF2EDE4.toInt()        // warm off-white
-    const val TEXT_DIM = 0xFF9A958C.toInt()
-    const val HAIRLINE = 0x26FFFFFF            // white 15%
+    const val TEXT = 0xFFF5F1EA.toInt()        // warm off-white
+    const val TEXT_DIM = 0xFFABA49A.toInt()   // readable dim on black
+    const val HAIRLINE = 0x1FFFFFFF            // white 12% — thinner
 
     fun dp(ctx: Context, v: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, ctx.resources.displayMetrics).toInt()
 
+    // Typefaces are created once and reused — Typeface.create() inside
+    // list bind / onDraw was a real scroll-jank source (v0.7.0 fix).
+    val TF_LIGHT: Typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+    val TF_THIN: Typeface = Typeface.create("sans-serif-thin", Typeface.NORMAL)
+    val TF_MEDIUM: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    val TF_REGULAR: Typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+    val TF_BOLD: Typeface = Typeface.create("sans-serif", Typeface.BOLD)
+    val TF_SERIF: Typeface = Typeface.create("serif", Typeface.NORMAL)
+
     fun background(prefs: Prefs): Int = if (prefs.amoled) BG_AMOLED else BG
 
-    fun glass(ctx: Context, cornerDp: Float = 20f, fillAlpha: Int = 0x1F): GradientDrawable {
+    /** Glass surface: translucent fill + hairline border. Blur is applied
+     *  separately via [applyStaticBlur] on Android 12+ static surfaces. */
+    fun glass(ctx: Context, cornerDp: Float = 20f, fillAlpha: Int = 0x16): GradientDrawable {
         return GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(ctx, cornerDp).toFloat()
@@ -38,12 +52,25 @@ object Ui {
         }
     }
 
+    /** One-shot static blur (Android 12+). The view's own content blurs
+     *  softly; used only on dock/search surfaces, never during scroll. */
+    fun applyStaticBlur(view: View, premium: Boolean) {
+        if (!premium || Build.VERSION.SDK_INT < 31) return
+        try {
+            view.setRenderEffect(
+                android.graphics.RenderEffect.createBlurEffect(
+                    18f, 18f, android.graphics.Shader.TileMode.CLAMP
+                )
+            )
+        } catch (_: Exception) { /* translucent fallback already in place */ }
+    }
+
     fun label(ctx: Context, text: String, accent: Int): TextView =
         TextView(ctx).apply {
             this.text = text.uppercase()
             textSize = 11f
             setTextColor(accent)
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = TF_MEDIUM
             letterSpacing = 0.22f
         }
 
@@ -52,7 +79,7 @@ object Ui {
             this.text = text
             textSize = sizeSp
             setTextColor(TEXT)
-            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            typeface = TF_LIGHT
             letterSpacing = 0.01f
         }
 
@@ -67,13 +94,15 @@ object Ui {
     /** Premium entrance: short fade + rise. One-shot, GPU-cheap. */
     fun entrance(view: View, premium: Boolean, delayMs: Long = 0) {
         if (!premium) return
+        view.animate().cancel()
         view.alpha = 0f
-        view.translationY = dp(view.context, 14f).toFloat()
+        view.translationY = dp(view.context, 12f).toFloat()
         view.animate()
             .alpha(1f).translationY(0f)
-            .setDuration(240)
+            .setDuration(260)
             .setStartDelay(delayMs)
-            .setInterpolator(DecelerateInterpolator(1.6f))
+            .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
+            .withLayer()
             .start()
     }
 
@@ -113,7 +142,7 @@ object Ui {
         letterSpacing = 0.16f
         gravity = Gravity.CENTER
         setTextColor(accent)
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        typeface = TF_MEDIUM
         background = GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(ctx, 8f).toFloat()

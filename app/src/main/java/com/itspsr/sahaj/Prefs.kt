@@ -125,7 +125,7 @@ class Prefs(context: Context) {
         if (!ProGate.swipeActionFree(swipeRightAction)) swipeRightAction = "none"
         if (!ProGate.doubleTapFree(doubleTapAction)) doubleTapAction = "search"
         if (!ProGate.searchBarStyleFree(searchBarStyle)) {
-            searchBarStyle = 0 // White
+            searchBarStyle = 2 // Dark (v0.7.0 minimal default)
             searchBarOn = true
         }
         if (!ProGate.homeLayoutFree(homeLayout)) homeLayout = 0
@@ -365,7 +365,7 @@ class Prefs(context: Context) {
 
     /** 0 white, 1 glass, 2 dark, 3 hidden */
     var searchBarStyle: Int
-        get() = sp.getInt("search_bar_style", if (searchBarOn) 0 else 3)
+        get() = sp.getInt("search_bar_style", if (searchBarOn) 2 else 3)
         set(v) = sp.edit().putInt("search_bar_style", v).apply()
 
     var dateFormat: Int
@@ -387,6 +387,12 @@ class Prefs(context: Context) {
     var haptics: Boolean
         get() = sp.getBoolean("haptics", true)
         set(v) = sp.edit().putBoolean("haptics", v).apply()
+
+    /** Haptic level: 0 Off, 1 Subtle, 2 On. Migrates the old boolean. */
+    var hapticLevel: Int
+        get() = sp.getInt("haptic_level", if (haptics) 2 else 0)
+        set(v) = sp.edit().putInt("haptic_level", v.coerceIn(0, 2))
+            .putBoolean("haptics", v > 0).apply()
 
     /** Hide the swipe hint + battery line on Clean Home. */
     var hideHints: Boolean

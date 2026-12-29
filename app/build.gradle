@@ -11,8 +11,8 @@ android {
         applicationId 'com.itspsr.sahaj'
         minSdk 26
         targetSdk 34
-        versionCode 6
-        versionName '0.6.0'
+        versionCode 7
+        versionName '0.7.0'
     }
 
     buildTypes {
@@ -41,6 +41,7 @@ android {
 
 dependencies {
     // Intentionally zero runtime dependencies: pure Android framework + Kotlin stdlib.
-    // Small APK, fast cold start, nothing phoning home.
+    // Small APK, fast cold start, nothing phoning home. (.onion support
+    // is our own SOCKS5 fetcher via Orbot — see VelvetOnion.kt.)
     testImplementation 'junit:junit:4.13.2'
 }

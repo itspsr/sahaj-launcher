@@ -19,6 +19,12 @@ class RukoActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        prefs.enforceProGate()
+        if (!prefs.isPro()) {
+            Ui.openPro(this, "Ruko Shield is part of Sahaj Pro.")
+            finish()
+            return
+        }
         val premium = prefs.isPremium()
 
         val scroll = ScrollView(this).apply {

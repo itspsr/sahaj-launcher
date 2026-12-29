@@ -23,8 +23,8 @@ import kotlin.math.sin
  */
 object IconStyler {
 
-    // ~6MB of icons max; each icon is tiny (display size only).
-    private val cache = object : LruCache<String, Bitmap>(6 * 1024 * 1024) {
+    // ~8MB of icons max; each icon is tiny (display size only).
+    private val cache = object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
 
@@ -98,11 +98,15 @@ object IconStyler {
         } else {
             oc.drawBitmap(raw, 0f, 0f, paint)
         }
-        if (treatment == 5) { // glass sheen
+        if (treatment == 5) { // glass sheen, clipped to the icon shape
             val sheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = Color.argb(36, 255, 255, 255)
+                color = Color.argb(30, 255, 255, 255)
             }
+            oc.save()
+            if (path != null) oc.clipPath(path)
+            else oc.clipRect(0f, 0f, sizePx.toFloat(), sizePx.toFloat())
             oc.drawRect(0f, 0f, sizePx.toFloat(), sizePx * 0.42f, sheen)
+            oc.restore()
         }
         raw.recycle()
         cache.put(key, out)
@@ -173,7 +177,7 @@ object IconStyler {
      * permanently if every icon source fails. Same app -> same colour.
      */
     fun placeholder(label: String, sizePx: Int, accent: Int): Bitmap {
-        val key = "ph|$label|$sizePx"
+        val key = "ph|$label|$sizePx|$accent"
         cache.get(key)?.let { return it }
         val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bmp)
@@ -192,7 +196,7 @@ object IconStyler {
             color = Color.argb(235, 242, 237, 228)
             textAlign = Paint.Align.CENTER
             textSize = sizePx * 0.44f
-            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            typeface = Ui.TF_LIGHT
         }
         val fm = text.fontMetrics
         val baseline = sizePx / 2f - (fm.ascent + fm.descent) / 2f
@@ -205,15 +209,15 @@ object IconStyler {
         val m = ColorMatrix()
         when (treatment) {
             0 -> return null // Original
-            1 -> { // Mono accent: luminance tinted with accent
+            1 -> { // Mono accent: true luminance tinted with the accent colour
                 val r = Color.red(accent) / 255f
                 val g = Color.green(accent) / 255f
                 val b = Color.blue(accent) / 255f
                 m.set(
                     floatArrayOf(
-                        0.35f * r + 0.65f * r, 0.35f * r, 0.35f * r, 0f, 0f,
-                        0.35f * g, 0.35f * g + 0.65f * g, 0.35f * g, 0f, 0f,
-                        0.35f * b, 0.35f * b, 0.35f * b + 0.65f * b, 0f, 0f,
+                        0.299f * r, 0.587f * r, 0.114f * r, 0f, 6f,
+                        0.299f * g, 0.587f * g, 0.114f * g, 0f, 6f,
+                        0.299f * b, 0.587f * b, 0.114f * b, 0f, 6f,
                         0f, 0f, 0f, 1f, 0f
                     )
                 )
@@ -222,8 +226,8 @@ object IconStyler {
             3 -> { m.setSaturation(0.45f); m.postConcat(brightness(18f)) } // Pastel
             4 -> m.setSaturation(1.25f) // Neon edge (edge drawn separately)
             5 -> { m.setSaturation(0.85f); m.postConcat(brightness(10f)) } // Glass
-            6 -> { m.setSaturation(0.7f); m.postConcat(scale(0.62f)) } // Dark
-            7 -> { m.setSaturation(0.55f); m.postConcat(brightness(46f)) } // Light
+            6 -> { m.setSaturation(0.72f); m.postConcat(scale(0.74f)) } // Dark (readable on black)
+            7 -> { m.setSaturation(0.5f); m.postConcat(brightness(34f)) } // Light
             8 -> { // Duotone: shadows -> charcoal, highlights -> accent
                 val r = Color.red(accent) / 255f
                 val g = Color.green(accent) / 255f

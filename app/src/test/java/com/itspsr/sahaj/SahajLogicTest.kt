@@ -225,15 +225,15 @@ class SahajLogicTest {
 
     @Test
     fun autoIconThemeColourExtraction() {
-        val dark = Data100.wallpapers[0] // Charcoal Gold
+        val dark = Data100.wallpapers[0] // Crimson Noir
         val accent = Customise.extractAccent(dark.topColor, dark.bottomColor, dark.glowColor)
         // Extracted accent is opaque and in a readable brightness band.
         assertEquals(0xFF, (accent shr 24) and 0xFF)
         assertTrue(Customise.luminance(accent) in 0.25..0.9)
         // Dark wallpaper -> Glass (5); light wallpaper -> Duotone (8).
         assertEquals(5, Customise.autoIconTreatment(dark.topColor, dark.bottomColor))
-        val light = Data100.wallpapers.first { it.name.startsWith("Ivory Light") }
-        assertEquals(8, Customise.autoIconTreatment(light.topColor, light.bottomColor))
+        // v0.7.0 catalogue is all-dark; light case uses synthetic colours.
+        assertEquals(8, Customise.autoIconTreatment(0xFFF2EDE4.toInt(), 0xFFE4DCCB.toInt()))
         // Every wallpaper yields a valid treatment + accent.
         for (wp in Data100.allWallpapers) {
             assertTrue(Customise.autoIconTreatment(wp.topColor, wp.bottomColor) in
@@ -262,12 +262,12 @@ class SahajLogicTest {
         // Themes 0-9 free, 10+ locked.
         assertTrue((0..9).all { ProGate.themeFree(it) })
         assertTrue((10..99).none { ProGate.themeFree(it) })
-        // Wallpapers: Signature Aurora Mesh (100) + classic 0-8 free.
+        // Wallpapers: Signature Crimson Noir (100) + classic 0-8 free.
         assertTrue(ProGate.wallpaperFree(100))
         assertTrue((0..8).all { ProGate.wallpaperFree(it) })
         assertTrue(!ProGate.wallpaperFree(9))
         assertTrue((101..111).none { ProGate.wallpaperFree(it) })
-        assertEquals("Signature Aurora Mesh", Data100.wallpaperById(100).name)
+        assertEquals("Signature Crimson Noir", Data100.wallpaperById(100).name)
         // Icon styles: Original treatment, all 10 shapes.
         assertTrue((0..9).all { shape -> ProGate.iconStyleFree(shape, 0) })
         assertTrue((1..9).none { treatment -> ProGate.iconStyleFree(0, treatment) })
