@@ -58,3 +58,17 @@ jobs:
           name: sahaj-launcher-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+  website:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check phone, tablet and desktop layouts in Chrome
+        run: |
+          python3 -m venv "$RUNNER_TEMP/site"
+          "$RUNNER_TEMP/site/bin/pip" install playwright==1.55.0
+          "$RUNNER_TEMP/site/bin/python" tools/check_site.py
