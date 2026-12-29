@@ -14,6 +14,7 @@ class Prefs(context: Context) {
     private val sp: SharedPreferences =
         context.getSharedPreferences("sahaj", Context.MODE_PRIVATE)
     private val appContext = context.applicationContext
+    internal fun snapshot(): Map<String, *> = sp.all
 
     init {
         val version = sp.getInt(PreferenceSchema.KEY, 6)

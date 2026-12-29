@@ -234,13 +234,13 @@ internal fun MainActivity.searchRows(visible: List<AppEntry>, pinned: Set<String
                     query, "velvet",
                     if (q.startsWith("http")) query else "https://$query"))
         }
-        val score = SearchAliases.matcher(query)
+        val score = SearchAliases.preparedMatcher(query)
         visible
-            .map { it to score(displayLabel(it)) }
-            .filter { it.second >= 0 }
-            .sortedByDescending { it.second }
-            .forEach {
-                add(Row.App(it.first, displayLabel(it.first),
-                    it.first.component in pinned))
+            .mapNotNull { entry ->
+                val name = displayLabel(entry)
+                val rank = score(labels.getOrPut(name) { SearchAliases.Label(name) })
+                if (rank < 0) null else Row.App(entry, name, entry.component in pinned) to rank
             }
+            .sortedByDescending { it.second }
+            .forEach { add(it.first) }
     }

@@ -80,8 +80,9 @@ class MainActivity : Activity() {
     internal var weatherView: TextView? = null
     internal var cleanBanner: TextView? = null
     internal var drawerOpen = false
-    private var builtSignature = ""
-    private var builtClean = false
+    private lateinit var applied: Map<String, *>
+    internal var renderedWallpaper: Pair<String, android.graphics.Bitmap>? = null
+    internal val labels = mutableMapOf<String, SearchAliases.Label>()
     internal var weatherFetching = false
     // v0.5: live weather scene + favourite dock
     internal var weatherScene: WeatherSceneView? = null
@@ -126,7 +127,7 @@ class MainActivity : Activity() {
         drawerOpen = !cleanEnabled() || savedInstanceState?.getBoolean("drawer") == true
         pendingWidgetId = savedInstanceState?.getInt("widget", -1) ?: -1
         query = savedInstanceState?.getString("query").orEmpty().trim()
-        buildUi()
+        installRoot()
         if (savedInstanceState != null && drawerOpen) {
             searchBox.setText(savedInstanceState.getString("query").orEmpty())
             searchBox.setSelection(savedInstanceState.getInt("cursor").coerceIn(0, searchBox.length()))
@@ -160,20 +161,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         prefs.enforceProGate()
-        // Re-read prefs: user may have changed theme/mode in Settings.
-        val newPremium = prefs.isPremium()
-        val newAccent = effectiveAccent()
-        if (newPremium != premium || newAccent != accent || cleanEnabled() != builtClean ||
-            uiSignature() != builtSignature) {
-            builtSignature = uiSignature()
-            premium = newPremium
-            accent = newAccent
-            buildUi()
-            rebuildRows()
-        } else {
-            applyScrim()
-            rebuildRows()
-        }
+        applyPreferenceChanges()
         updateClock()
         updateBattery()
         updateBanner()
@@ -242,42 +230,66 @@ class MainActivity : Activity() {
     /** Clean Home on (default) and Senior Mode off (senior = classic). */
     internal fun cleanEnabled(): Boolean = prefs.cleanHome && !prefs.seniorMode
 
-    /** Everything that changes the built UI; checked on resume. */
-    private fun uiSignature(): String = listOf(
-        prefs.clockStyle, prefs.clockSizePct, prefs.clockPosition, prefs.clockColorMode,
-        prefs.wallpaperId, prefs.wallpaperAmoled, prefs.wallpaperDim, prefs.searchBarStyle,
-        prefs.fontScalePct, prefs.drawerColumns, prefs.drawerDim, prefs.hideHints,
-        prefs.builtInCards, prefs.homeWidgets.toString(), prefs.gridMode,
-        prefs.iconShape, prefs.iconTreatment, prefs.autoIconTheme, prefs.isPro(),
-        prefs.seniorMode, prefs.dateFormat,
-        prefs.homeLayout, prefs.homeFavOn, prefs.homeFavSlots.toString(),
-        prefs.drawerLabels, prefs.favLabels, prefs.labelColorMode,
-        prefs.labelStyle, prefs.labelMaxLines, prefs.labelSizeSp,
-        prefs.greetingOn, prefs.greetingText, prefs.weatherEffects,
-        prefs.weatherPreview, prefs.railOnLeft, prefs.iconSizeDp, prefs.hidden
-    ).joinToString("|")
+    internal fun applyPreferenceChanges() {
+        val next = prefs.snapshot()
+        val nextPremium = prefs.isPremium()
+        val nextAccent = effectiveAccent()
+        val changes = UiChanges(applied, next, nextPremium != premium || nextAccent != accent)
+        applied = next
+        premium = nextPremium
+        accent = nextAccent
+        if (changes.drawer) {
+            val restoreFocus = searchBox.hasFocus()
+            drawerView?.let { root.removeView(it) }
+            buildDrawer()
+            if (restoreFocus) searchBox.requestFocus()
+        } else if (changes.focus) {
+            focusChips?.let { row ->
+                for (i in 0 until row.childCount) {
+                    val selected = SmartLogic.FOCUS_MODES[i].id == prefs.focusMode
+                    val chip = row.getChildAt(i) as TextView
+                    chip.setTextColor(if (selected) accent else Ui.TEXT_DIM)
+                    chip.background = Ui.glass(this, 14f, if (selected) 0x38 else 0x12)
+                }
+            }
+        }
+        if (changes.home) replaceHome() else if (changes.dock) refreshFavDock()
+        if (changes.drawer || changes.home) {
+            applyScrim()
+            applyDrawerVisibility()
+            attachGestures()
+            updateClock()
+            updateBanner()
+            updateBattery()
+            updateWeatherScene()
+        }
+        if (changes.rows) rebuildRows()
+    }
 
-    // ---------- UI construction (programmatic, no layout inflation cost) ----------
-
-    internal fun buildUi() {
+    private fun replaceHome() {
         weatherScene?.stop()
+        cleanView?.let { root.removeView(it) }
+        weatherScene = null
+        cleanClock = null
+        cleanBattery = null
+        cleanBanner = null
+        cleanDate = null
+        weatherView = null
+        favDock = null
+        cleanView = if (cleanEnabled()) buildCleanHome() else null
+        cleanView?.let { root.addView(it, FrameLayout.LayoutParams(-1, -1)) }
+            ?: run { drawerOpen = true }
+    }
+
+    private fun installRoot() {
         root = FrameLayout(this).apply {
             isFocusableInTouchMode = true
             requestFocus()
         }
         buildDrawer()
-        builtClean = cleanEnabled()
-        if (builtClean) {
-            cleanView = buildCleanHome()
-            root.addView(cleanView, FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        } else {
-            cleanView = null
-            drawerOpen = true
-        }
+        replaceHome()
         applyDrawerVisibility()
-
-        builtSignature = uiSignature()
+        applied = prefs.snapshot()
         attachGestures()
         setContentView(root)
 
@@ -394,6 +406,7 @@ class MainActivity : Activity() {
             val apps = AppRepository.load(applicationContext, force = revision > 1)
             runOnUiThread {
                 if (isDestroyed || isFinishing || revision != loadRevision) return@runOnUiThread
+                labels.clear()
                 allApps = apps
                 ensureDefaultFavourites()
                 refreshFavDock()

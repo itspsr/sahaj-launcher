@@ -106,7 +106,7 @@ internal fun MainActivity.showWidgetMenu(widgetId: Int) {
         "Remove widget" to {
             try { widgetHost.deleteAppWidgetId(widgetId) } catch (_: Exception) { }
             prefs.homeWidgets = prefs.homeWidgets.filter { it.first != widgetId }
-            buildUi(); rebuildRows(); updateClock(); updateBanner()
+            applyPreferenceChanges()
             Toast.makeText(this, "Widget removed", Toast.LENGTH_SHORT).show()
         }
     ))
@@ -116,7 +116,7 @@ internal fun MainActivity.setWidgetSize(widgetId: Int, size: Int) {
     prefs.homeWidgets = prefs.homeWidgets.map {
         if (it.first == widgetId) it.first to size else it
     }
-    buildUi(); rebuildRows(); updateClock(); updateBanner()
+    applyPreferenceChanges()
 }
 
 /** Long-press home -> Add widget -> system picker -> bind -> configure. */
@@ -167,7 +167,7 @@ internal fun MainActivity.commitWidget(widgetId: Int) {
         prefs.homeWidgets = prefs.homeWidgets + (widgetId to 1)
     }
     pendingWidgetId = -1
-    buildUi(); rebuildRows(); updateClock(); updateBanner()
+    applyPreferenceChanges()
     Toast.makeText(this, "Widget added to home", Toast.LENGTH_SHORT).show()
 }
 

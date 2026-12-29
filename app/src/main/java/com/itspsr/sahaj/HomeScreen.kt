@@ -21,10 +21,11 @@ internal fun MainActivity.buildCleanHome(): FrameLayout {
     // Full-screen premium wallpaper (generated, half-res render = light).
     val def = Data100.wallpaperById(prefs.wallpaperId)
     val dm = resources.displayMetrics
-    val bmp = WallpaperRenderer.render(
+    val key = "${def.id}/${prefs.wallpaperAmoled}/${dm.widthPixels}/${dm.heightPixels}"
+    val bmp = renderedWallpaper?.takeIf { it.first == key }?.second ?: WallpaperRenderer.render(
         def, (dm.widthPixels / 2).coerceAtLeast(360),
         (dm.heightPixels / 2).coerceAtLeast(640),
-        amoledVariant = prefs.wallpaperAmoled)
+        amoledVariant = prefs.wallpaperAmoled).also { renderedWallpaper = key to it }
     frame.addView(ImageView(this).apply {
         setImageBitmap(bmp)
         scaleType = ImageView.ScaleType.CENTER_CROP
@@ -129,7 +130,7 @@ internal fun MainActivity.buildCleanHome(): FrameLayout {
             Toast.makeText(this@buildCleanHome,
                 "Clock style: ${Customise.clockStyleName(prefs.clockStyle)}",
                 Toast.LENGTH_SHORT).show()
-            buildUi(); rebuildRows(); updateClock(); updateBanner()
+            applyPreferenceChanges()
             true
         }
     }
@@ -375,14 +376,14 @@ internal fun MainActivity.showCleanMenu() {
         "Add widget" to { addWidget() },
         "Clock style: ${Customise.clockStyleName(prefs.clockStyle)} (tap for next)" to {
             prefs.clockStyle = ProGate.nextClockStyle(prefs.clockStyle, prefs.isPro())
-            buildUi(); rebuildRows(); updateClock(); updateBanner()
+            applyPreferenceChanges()
         },
         (if (prefs.isPro())
             "Home layout: ${Customise.HOME_LAYOUT_NAMES[prefs.homeLayout]} (tap for next)"
          else "Home layout: Classic Clean · PRO layouts") to {
             if (prefs.isPro()) {
                 prefs.homeLayout = (prefs.homeLayout + 1) % Customise.HOME_LAYOUT_NAMES.size
-                buildUi(); rebuildRows(); updateClock(); updateBanner(); updateWeatherScene()
+                applyPreferenceChanges()
             } else {
                 Ui.openPro(this,
                     "Home layout presets beyond Classic Clean are part of " +
@@ -400,7 +401,7 @@ internal fun MainActivity.showCleanMenu() {
         "Classic home (apps on home)" to {
             prefs.cleanHome = false
             drawerOpen = true
-            buildUi(); rebuildRows()
+            applyPreferenceChanges()
         }
     ))
 }

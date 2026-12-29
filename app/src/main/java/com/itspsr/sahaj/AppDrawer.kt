@@ -220,8 +220,7 @@ internal fun MainActivity.buildFocusChips(): View {
             setOnClickListener {
                 prefs.focusMode = mode.id
                 if (premium && prefs.haptics) performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                buildUi()
-                rebuildRows()
+                applyPreferenceChanges()
             }
         }
         row.addView(chip)
