@@ -46,7 +46,7 @@
   in Lite mode
 - **5 favourite apps on home (v0.5)** — glass dock above the search bar,
   long-press any slot (or Settings) to change it to your work apps;
-  smart defaults Phone / Messages / Camera / WhatsApp / browser (Velvet with Pro)
+  smart defaults Phone / Messages / Camera / WhatsApp or Contacts / browser or system utility
 - **Clean search bar** — app drawer, local search, Web and mic controls. Styles White / Glass / Dark / Hidden free,
   Floating Glass / Minimal Line with Pro
 - **Labels your way (v0.5)** — drawer/favourite labels on-off, size,

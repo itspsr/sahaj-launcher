@@ -8,7 +8,7 @@
 
 Pin five favourites. Slide through the alphabet. Type **photo wala** to find your gallery.
 
-[Website](https://itspsr.github.io/sahaj-launcher/) · [Releases](https://github.com/itspsr/sahaj-launcher/releases) · [Install](#install) · [Support](https://itspsr.github.io/sahaj-launcher/support.html)
+[Website](https://itspsr.github.io/sahaj-launcher/) · [Download](https://itspsr.github.io/sahaj-launcher/download.html) · [Install](#install) · [Support](https://itspsr.github.io/sahaj-launcher/support.html)
 
 Android 8.0+ · Kotlin · MIT · v0.6.0 beta
 
@@ -23,7 +23,7 @@ Android 8.0+ · Kotlin · MIT · v0.6.0 beta
 
 ## Install
 
-1. Check [GitHub Releases](https://github.com/itspsr/sahaj-launcher/releases) for an APK. If none is attached, [build from source](#build-from-source).
+1. Get the [Android beta](https://itspsr.github.io/sahaj-launcher/download.html) or [build from source](#build-from-source).
 2. Open the APK. If prompted, allow installation from the app you used to open it. You can turn that permission off again afterwards.
 3. Launch Sahaj and choose **Set Sahaj as your default home app**.
 4. Long-press a favourite to change it. Swipe up to browse your apps.
@@ -52,11 +52,11 @@ Captured from the debug APK on an Android 13 emulator. Tap a screenshot to enlar
 - **Make it yours** with widgets, clock styles, wallpapers and adjustable labels.
 - **Simplify the layout** with Senior Mode, or use Lite mode to reduce animation.
 
-[Full feature guide](FEATURES.md) · [Icon gallery](https://itspsr.github.io/sahaj-launcher/#icons) · [Changelog](CHANGELOG.md)
+[Full feature guide](FEATURES.md) · [Icon gallery](https://itspsr.github.io/sahaj-launcher/icons.html) · [Changelog](CHANGELOG.md)
 
-## In development
+## One-handed navigation
 
-[PR #1](https://github.com/itspsr/sahaj-launcher/pull/1) adds local search from the home bar, keypad matching (`9428` for WhatsApp), an alphabet rail based on displayed names and separate work-profile favourites.
+Sahaj supports local search from the home bar, keypad matching (`9428` for WhatsApp), an alphabet rail based on displayed names and separate work-profile favourites.
 
 Hidden apps are filtered out of folders and dock choices in this build. Hiding an app changes its visibility in Sahaj. It does not lock the app. Re-select older work favourites to associate them with the intended profile.
 
