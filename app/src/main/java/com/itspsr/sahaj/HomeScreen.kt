@@ -47,13 +47,24 @@ internal fun MainActivity.buildCleanHome(): FrameLayout {
     frame.addView(weatherScene, FrameLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
+    val config = resources.configuration
+    val split = WindowPolicy.twoColumns(config.screenWidthDp, config.screenHeightDp)
+    val compact = WindowPolicy.compact(config.screenHeightDp)
     val col = Ui.column(this).apply {
         gravity = Gravity.CENTER_HORIZONTAL
-        setPadding(Ui.dp(this@buildCleanHome, 28f), Ui.dp(this@buildCleanHome, 56f),
-            Ui.dp(this@buildCleanHome, 28f), Ui.dp(this@buildCleanHome, 24f))
+        setPadding(Ui.dp(this@buildCleanHome, 28f), Ui.dp(this@buildCleanHome, if (compact) 6f else 30f),
+            Ui.dp(this@buildCleanHome, 28f), Ui.dp(this@buildCleanHome, if (compact) 6f else 24f))
     }
-    frame.addView(col, FrameLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+    val panes = Ui.row(this)
+    frame.addView(panes, FrameLayout.LayoutParams(-1, -1))
+    fun addPane(content: LinearLayout) {
+        val pane = if (compact) android.widget.ScrollView(this).apply {
+            isFillViewport = true
+            addView(content)
+        } else content
+        panes.addView(pane, LinearLayout.LayoutParams(0, -1, 1f))
+    }
+    addPane(col)
 
     cleanBanner = TextView(this).apply {
         text = "Set Sahaj as your default home app  ›"
@@ -150,25 +161,30 @@ internal fun MainActivity.buildCleanHome(): FrameLayout {
         cleanBattery = null
     }
 
+    val tools = if (!split) col else Ui.column(this).apply {
+        gravity = Gravity.CENTER_HORIZONTAL
+        setPadding(col.paddingLeft, col.paddingTop, col.paddingRight, col.paddingBottom)
+        addPane(this)
+    }
     // Widget area: up to 3 real app widgets + optional built-in card.
-    col.addView(Ui.spacer(this, 14))
-    col.addView(buildWidgetArea(), LinearLayout.LayoutParams(
+    tools.addView(Ui.spacer(this, 14))
+    tools.addView(buildWidgetArea(), LinearLayout.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
     if (prefs.homeFavOn) {
-        col.addView(Ui.spacer(this, 10))
+        tools.addView(Ui.spacer(this, 10))
         favDock = buildFavDock()
-        col.addView(favDock)
+        tools.addView(favDock)
     } else {
         favDock = null
     }
     if (prefs.searchBarStyle != Customise.SEARCH_HIDDEN) {
-        col.addView(Ui.spacer(this, 12))
-        col.addView(buildSearchBar())
-        col.addView(Ui.spacer(this, 14))
+        tools.addView(Ui.spacer(this, 12))
+        tools.addView(buildSearchBar())
+        tools.addView(Ui.spacer(this, 14))
     }
     if (!prefs.hideHints && prefs.cleanHintCount < 5) {
-        col.addView(TextView(this).apply {
+        tools.addView(TextView(this).apply {
             text = "⌃  Swipe up for apps"
             setOnClickListener { openDrawer() }
             textSize = 13f

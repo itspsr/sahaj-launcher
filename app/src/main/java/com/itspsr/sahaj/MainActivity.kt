@@ -113,6 +113,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        fitContent()
         prefs = Prefs(this)
         prefs.enforceProGate()
         widgetHost = AppWidgetHost(this, WIDGET_HOST_ID)
@@ -122,8 +123,21 @@ class MainActivity : Activity() {
 
         // Let the system wallpaper show through a soft scrim.
         window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-        drawerOpen = !cleanEnabled()
+        drawerOpen = !cleanEnabled() || savedInstanceState?.getBoolean("drawer") == true
+        pendingWidgetId = savedInstanceState?.getInt("widget", -1) ?: -1
+        query = savedInstanceState?.getString("query").orEmpty().trim()
         buildUi()
+        if (savedInstanceState != null && drawerOpen) {
+            searchBox.setText(savedInstanceState.getString("query").orEmpty())
+            searchBox.setSelection(savedInstanceState.getInt("cursor").coerceIn(0, searchBox.length()))
+            if (savedInstanceState.getBoolean("focus")) searchBox.requestFocus()
+            restorePosition = savedInstanceState.getInt("row") to savedInstanceState.getInt("offset")
+        }
+        handleBack({ fraction ->
+            if (fraction == 0f || backAction() == HomeBack.CLOSE) {
+                drawerView?.translationY = root.height * 0.13f * fraction
+            }
+        }, ::navigateBack)
 
         try {
             (getSystemService(LAUNCHER_APPS_SERVICE) as LauncherApps)
@@ -197,14 +211,32 @@ class MainActivity : Activity() {
         if (cleanEnabled() && drawerOpen) closeDrawer()
     }
 
-    @Deprecated("Home button should stay home")
-    override fun onBackPressed() {
-        if (query.isNotEmpty() || searchBox.hasFocus()) {
-            resetSearch()
-        } else if (cleanEnabled() && drawerOpen) {
-            closeDrawer()
+    private var restorePosition: Pair<Int, Int>? = null
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean("drawer", drawerOpen)
+        outState.putInt("widget", pendingWidgetId)
+        outState.putString("query", searchBox.text.toString())
+        outState.putInt("cursor", searchBox.selectionStart)
+        outState.putBoolean("focus", searchBox.hasFocus())
+        val view = if (prefs.gridMode) gridView else listView
+        outState.putInt("row", view.firstVisiblePosition)
+        outState.putInt("offset", view.getChildAt(0)?.top ?: 0)
+    }
+
+    private fun backAction() = WindowPolicy.back(query.isNotEmpty() || searchBox.hasFocus(),
+        cleanEnabled(), drawerOpen)
+
+    @Deprecated("Fallback through Android 12")
+    override fun onBackPressed() = navigateBack()
+
+    private fun navigateBack() {
+        when (backAction()) {
+            HomeBack.CLEAR -> resetSearch()
+            HomeBack.CLOSE -> closeDrawer()
+            HomeBack.STAY -> Unit
         }
-        // Otherwise do nothing: this is the home screen.
     }
 
     /** Clean Home on (default) and Senior Mode off (senior = classic). */
@@ -366,6 +398,11 @@ class MainActivity : Activity() {
                 ensureDefaultFavourites()
                 refreshFavDock()
                 rebuildRows()
+                restorePosition?.let { (index, offset) ->
+                    val view = if (prefs.gridMode) gridView else listView
+                    if (index in rows.indices) view.setSelectionFromTop(index, offset)
+                    restorePosition = null
+                }
                 prefetchIcons()
                 handler.postDelayed({ entrancePlayed = true }, 900)
             }

@@ -25,6 +25,7 @@ class SettingsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        fitContent()
         prefs = Prefs(this)
         prefs.enforceProGate()
         premium = prefs.isPremium()

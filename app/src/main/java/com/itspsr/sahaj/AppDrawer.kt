@@ -19,9 +19,12 @@ import android.widget.ListView
 import android.widget.TextView
 
 internal fun MainActivity.buildDrawer() {
+    val config = resources.configuration
+    val compact = WindowPolicy.compact(config.screenHeightDp)
+    val gutter = maxOf(24f, (config.screenWidthDp - 720) / 2f)
     val column = Ui.column(this).apply {
-        setPadding(Ui.dp(this@buildDrawer, 24f), Ui.dp(this@buildDrawer, 44f),
-            Ui.dp(this@buildDrawer, 24f), Ui.dp(this@buildDrawer, 18f))
+        setPadding(Ui.dp(this@buildDrawer, gutter), Ui.dp(this@buildDrawer, if (compact) 6f else 20f),
+            Ui.dp(this@buildDrawer, gutter), Ui.dp(this@buildDrawer, 18f))
         if (prefs.drawerDim > 0) {
             setBackgroundColor(Color.argb(prefs.drawerDim.coerceIn(0, 180), 5, 5, 8))
         }
@@ -156,13 +159,15 @@ internal fun MainActivity.buildDrawer() {
     column.addView(Ui.spacer(this, 12))
     val dock = buildDock()
     column.addView(dock)
-    searchBox.setOnFocusChangeListener { _, focused ->
+    fun showChrome(focused: Boolean) {
         val show = if (focused) View.GONE else View.VISIBLE
-        header.visibility = show
-        extras.visibility = show
+        header.visibility = if (compact) View.GONE else show
+        extras.visibility = if (compact) View.GONE else show
         dock.visibility = show
     }
 
+    showChrome(false)
+    searchBox.setOnFocusChangeListener { _, focused -> showChrome(focused) }
     drawerView = column
 }
 

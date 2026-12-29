@@ -18,6 +18,7 @@ class RukoActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        fitContent()
         prefs = Prefs(this)
         val premium = prefs.isPremium()
 
