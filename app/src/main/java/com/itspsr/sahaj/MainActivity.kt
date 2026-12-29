@@ -76,6 +76,7 @@ class MainActivity : Activity() {
     private lateinit var gridView: GridView
     private lateinit var rail: LinearLayout
     private lateinit var bubble: TextView
+    private lateinit var emptyResults: TextView
     private lateinit var adapter: AppAdapter
     private var focusChips: LinearLayout? = null
     // v0.3 Clean Home
@@ -342,6 +343,7 @@ class MainActivity : Activity() {
         column.addView(searchBox)
         column.addView(Ui.spacer(this, 12))
         val extras = Ui.column(this)
+        updateBattery()
         column.addView(extras)
         extras.addView(buildFocusChips())
         extras.addView(Ui.spacer(this, 10))
@@ -376,7 +378,7 @@ class MainActivity : Activity() {
             dividerHeight = 0
             isVerticalScrollBarEnabled = false
             cacheColorHint = Color.TRANSPARENT
-            setAdapter(adapter)
+            setAdapter(this@MainActivity.adapter)
             onItemClickListener = itemClick
             onItemLongClickListener = itemLong
         }
@@ -385,7 +387,7 @@ class MainActivity : Activity() {
             horizontalSpacing = Ui.dp(this@MainActivity, 8f)
             verticalSpacing = Ui.dp(this@MainActivity, 18f)
             isVerticalScrollBarEnabled = false
-            setAdapter(adapter)
+            setAdapter(this@MainActivity.adapter)
             onItemClickListener = itemClick
             onItemLongClickListener = itemLong
         }
@@ -394,11 +396,10 @@ class MainActivity : Activity() {
         content.addView(gridView, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
-        val empty = Ui.label(this, "No matching apps. Try initials or a shorter name.", Ui.TEXT_DIM)
-        empty.gravity = Gravity.CENTER
-        content.addView(empty)
-        listView.emptyView = empty
-        gridView.emptyView = empty
+        // A shared AdapterView.emptyView can make both layouts visible on refresh.
+        emptyResults = Ui.label(this, "No matching apps. Try initials or a shorter name.", Ui.TEXT_DIM)
+        emptyResults.gravity = Gravity.CENTER
+        content.addView(emptyResults)
 
         rail = buildRail()
         val railParams = FrameLayout.LayoutParams(
@@ -924,7 +925,7 @@ class MainActivity : Activity() {
     /**
      * Resolve the 5 home favourite slots. Stored component wins; empty
      * slot = smart default: Phone, Messages, Camera,
-     * WhatsApp (else browser), Chrome (else Velvet).
+     * Contacts or WhatsApp, and a browser or system utility.
      * Returns (label, component) — component may be AppPicker.VELVET.
      */
     private fun visibleApps(): List<AppEntry> {
@@ -945,10 +946,10 @@ class MainActivity : Activity() {
                 ?: ("Messages" to ""),
             find("camera")?.let { displayLabel(it) to it.component }
                 ?: ("Camera" to ""),
-            (find("whatsapp") ?: find("chrome", "browser"))
-                ?.let { displayLabel(it) to it.component } ?: ("WhatsApp" to ""),
-            find("chrome")?.let { displayLabel(it) to it.component }
-                ?: ("Velvet" to AppPicker.VELVET)
+            find("whatsapp", "contacts", "people")
+                ?.let { displayLabel(it) to it.component } ?: ("Add" to ""),
+            find("chrome", "browser", "files", "settings")?.let { displayLabel(it) to it.component }
+                ?: ("Add" to "")
         )
         return prefs.homeFavSlots.mapIndexed { i, stored ->
             when {
@@ -1759,6 +1760,7 @@ class MainActivity : Activity() {
 
     private fun updateListMode() {
         if (!::listView.isInitialized) return
+        emptyResults.visibility = if (rows.isEmpty() && query.isNotEmpty()) View.VISIBLE else View.GONE
         listView.visibility = if (rows.isEmpty() || prefs.gridMode) View.GONE else View.VISIBLE
         gridView.visibility = if (rows.isNotEmpty() && prefs.gridMode) View.VISIBLE else View.GONE
     }

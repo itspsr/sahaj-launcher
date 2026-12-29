@@ -81,3 +81,13 @@ adb shell am start -W -n "$pkg/.MainActivity"
 sleep 3
 adb shell input swipe 520 1580 520 480 180
 capture grid
+
+# Fail if the actual Camera search regresses.
+for view in search; do
+  grep -qi 'text="Camera"' "captures/$view.xml" || {
+    echo "Missing Camera in $view"
+    exit 1
+  }
+done
+grep -q 'class="android.widget.ListView"' captures/drawer.xml
+grep -q 'class="android.widget.GridView"' captures/grid.xml
