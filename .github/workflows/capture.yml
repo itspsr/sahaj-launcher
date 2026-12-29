@@ -11,6 +11,14 @@ permissions:
 jobs:
   capture:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 33
+            image: default
+          - api: 36
+            image: google_apis
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -20,11 +28,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Prepare Android 13 and build the debug APK
+      - name: Prepare Android API ${{ matrix.api }} and build the debug APK
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sudo chown "$USER" /dev/kvm
-          sdkmanager "platforms;android-36" "build-tools;35.0.0" "build-tools;34.0.0" "emulator" "system-images;android-33;default;x86_64"
+          sdkmanager "platforms;android-36" "build-tools;35.0.0" "build-tools;34.0.0" "emulator" "system-images;android-${{ matrix.api }};${{ matrix.image }};x86_64"
 
           bash gradlew assembleDebug --console=plain
       - name: Run Sahaj and capture the interface
@@ -32,9 +40,9 @@ jobs:
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
           mkdir -p "$ANDROID_AVD_HOME"
-          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name sahaj --path "$ANDROID_AVD_HOME/sahaj.avd" -k "system-images;android-33;default;x86_64" -d pixel_5
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name sahaj --path "$ANDROID_AVD_HOME/sahaj.avd" -k "system-images;android-${{ matrix.api }};${{ matrix.image }};x86_64" -d pixel_5
           test -f "$ANDROID_AVD_HOME/sahaj.avd/config.ini"
-          printf 'avd.ini.encoding=UTF-8\npath=%s/sahaj.avd\ntarget=android-33\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/sahaj.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/sahaj.avd\ntarget=android-${{ matrix.api }}\n' "$ANDROID_AVD_HOME" > "$ANDROID_AVD_HOME/sahaj.ini"
           "$ANDROID_HOME/emulator/emulator" -list-avds
           adb start-server
           "$ANDROID_HOME/emulator/emulator" -avd sahaj -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect > /tmp/avd.log 2>&1 &
@@ -46,6 +54,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sahaj-android-33
+          name: sahaj-android-${{ matrix.api }}
           path: captures/
           if-no-files-found: error

@@ -39,6 +39,7 @@ else:
     sys.exit(1)
 PY
   ) || return 1
+  if [[ "$1" == "search apps" ]]; then search_position=$coords; fi
   adb shell input tap $coords
 }
 adb shell input keyevent HOME
@@ -47,6 +48,15 @@ tap_label "search apps" || adb shell input tap 440 2000
 sleep 1
 adb shell input text cam
 capture search
+# Test activity recreation with an active filter, then return to portrait.
+adb shell wm size 2340x1080
+capture landscape
+adb shell wm size 1080x2340
+sleep 2
+adb shell input keyevent BACK
+sleep 1
+adb shell input keyevent BACK
+capture back
 adb shell input keyevent HOME
 sleep 2
 adb shell input swipe 520 1580 520 480 180
@@ -62,7 +72,7 @@ adb shell input swipe 520 1580 520 480 180
 sleep 3
 adb shell input keyevent HOME
 sleep 2
-adb shell input tap 440 2010
+adb shell input tap ${search_position:-440 2010}
 sleep 1
 for key in c a m; do
   adb shell input text "$key"
@@ -91,3 +101,11 @@ for view in search; do
 done
 grep -q 'class="android.widget.ListView"' captures/drawer.xml
 grep -q 'class="android.widget.GridView"' captures/grid.xml
+
+adb shell input keyevent HOME
+adb shell wm size 2000x2400
+capture tablet
+grep -q 'text="cam"' captures/landscape.xml
+grep -q 'text="Search apps"' captures/back.xml
+grep -q 'text="Search apps"' captures/tablet.xml
+if grep -q "Process: $pkg," captures/crash.txt; then exit 1; fi
