@@ -19,10 +19,15 @@ object Customise {
     const val CLOCK_ANALOG = 3
     const val CLOCK_LED = 4
     const val CLOCK_STACKED = 5
+    const val CLOCK_NEON = 6
+    const val CLOCK_SERIF = 7
+    const val CLOCK_OUTLINE = 8
+    const val CLOCK_GRADIENT = 9
 
     val CLOCK_STYLE_NAMES = listOf(
         "Flip Clock", "Thin Minimal", "Bold Modern",
-        "Analog Premium", "LED Digital", "Stacked"
+        "Analog Premium", "LED Digital", "Stacked",
+        "Neon Glow", "Serif Elegant", "Outline", "Gradient Pop"
     )
 
     fun nextClockStyle(current: Int): Int =
@@ -147,5 +152,45 @@ object Customise {
 
     // ---------- search bar styles ----------
 
-    val SEARCH_BAR_STYLES = listOf("White", "Glass", "Dark", "Hidden")
+    // Index 3 stays Hidden for compatibility with saved settings.
+    val SEARCH_BAR_STYLES = listOf(
+        "White", "Glass", "Dark", "Hidden", "Floating Glass", "Minimal Line"
+    )
+    const val SEARCH_HIDDEN = 3
+
+    // ---------- v0.5: home layout presets ----------
+
+    val HOME_LAYOUT_NAMES = listOf(
+        "Classic Clean", "Clock Top", "Minimal Center", "Dock Focus"
+    )
+
+    // ---------- v0.5: labels ----------
+
+    val LABEL_COLOR_NAMES = listOf("Auto", "White", "Accent", "Black")
+    val LABEL_STYLE_NAMES = listOf("Plain", "Pill", "Bold")
+
+    // ---------- v0.5: weather effects ----------
+
+    /** 0 = Off, 1 = Subtle, 2 = On */
+    val WEATHER_EFFECT_NAMES = listOf("Off", "Subtle", "On")
+
+    // ---------- v0.5: 5 favourite home slots ----------
+
+    const val HOME_FAV_SLOTS = 5
+
+    /** Encode 5 slots ("" = auto default) for prefs. Pure, unit-tested. */
+    fun encodeFavSlots(slots: List<String>): String =
+        (slots + List(HOME_FAV_SLOTS) { "" }).take(HOME_FAV_SLOTS)
+            .joinToString("\n")
+
+    fun decodeFavSlots(raw: String?): List<String> {
+        val parts = (raw ?: "").split("\n")
+        return (parts + List(HOME_FAV_SLOTS) { "" }).take(HOME_FAV_SLOTS)
+    }
+
+    fun withFavSlot(slots: List<String>, index: Int, component: String): List<String> {
+        val out = decodeFavSlots(encodeFavSlots(slots)).toMutableList()
+        if (index in 0 until HOME_FAV_SLOTS) out[index] = component
+        return out
+    }
 }

@@ -9,6 +9,11 @@ class SahajLogicTest {
     @Test
     fun catalogueCountsAre100Each() {
         assertEquals(100, Data100.wallpapers.size)
+        assertEquals(12, Data100.signatureWallpapers.size)
+        assertEquals(112, Data100.allWallpapers.size)
+        assertEquals(112, Data100.wallpapersForPicker.size)
+        assertTrue(Data100.wallpapersForPicker.first().signature)
+        assertEquals((0 until 112).toSet(), Data100.allWallpapers.map { it.id }.toSet())
         assertEquals(100, Data100.themes.size)
         assertEquals(100, IconStyles.count)
         // IDs unique and complete
@@ -125,10 +130,11 @@ class SahajLogicTest {
 
     @Test
     fun clockStylesCycleAndFormat() {
-        assertEquals(6, Customise.CLOCK_STYLE_NAMES.size)
+        assertEquals(10, Customise.CLOCK_STYLE_NAMES.size)
         assertEquals("Flip Clock", Customise.clockStyleName(Customise.CLOCK_FLIP))
         assertEquals(Customise.CLOCK_THIN, Customise.nextClockStyle(Customise.CLOCK_FLIP))
-        assertEquals(Customise.CLOCK_FLIP, Customise.nextClockStyle(Customise.CLOCK_STACKED))
+        assertEquals(Customise.CLOCK_NEON, Customise.nextClockStyle(Customise.CLOCK_STACKED))
+        assertEquals(Customise.CLOCK_FLIP, Customise.nextClockStyle(Customise.CLOCK_GRADIENT))
         assertEquals("09" to "05", Customise.hourMinute(9, 5, true))
         assertEquals("9" to "05", Customise.hourMinute(9, 5, false))
         assertEquals("12" to "00", Customise.hourMinute(0, 0, false))
@@ -153,6 +159,71 @@ class SahajLogicTest {
     }
 
     @Test
+    fun weatherSceneMapping() {
+        val S = WeatherSceneLogic.Scene::class
+        assertEquals(WeatherSceneLogic.Scene.CLOUDY,
+            WeatherSceneLogic.sceneFor(3, isDay = true, windKmh = 5.0))
+        assertEquals(WeatherSceneLogic.Scene.RAIN,
+            WeatherSceneLogic.sceneFor(63, isDay = true, windKmh = 40.0))
+        assertEquals(WeatherSceneLogic.Scene.CLEAR_DAY,
+            WeatherSceneLogic.sceneFor(0, isDay = true, windKmh = 5.0))
+        assertEquals(WeatherSceneLogic.Scene.CLEAR_NIGHT,
+            WeatherSceneLogic.sceneFor(0, isDay = false, windKmh = 5.0))
+        assertEquals(WeatherSceneLogic.Scene.WINDY,
+            WeatherSceneLogic.sceneFor(1, isDay = true, windKmh = 35.0))
+        assertEquals(WeatherSceneLogic.Scene.SNOW,
+            WeatherSceneLogic.sceneFor(73, isDay = false, windKmh = 5.0))
+        assertEquals(WeatherSceneLogic.Scene.STORM,
+            WeatherSceneLogic.sceneFor(95, isDay = true, windKmh = 5.0))
+        assertEquals(WeatherSceneLogic.Scene.FOG,
+            WeatherSceneLogic.sceneFor(45, isDay = true, windKmh = 2.0))
+        assertEquals(null, WeatherSceneLogic.previewScene(0))
+        assertEquals(WeatherSceneLogic.Scene.CLEAR_NIGHT,
+            WeatherSceneLogic.previewScene(5))
+        assertTrue(S.isInstance(WeatherSceneLogic.sceneFor(2, true, 0.0)))
+    }
+
+    @Test
+    fun moonPhaseCalc() {
+        // Known new moon epoch -> phase ~0, illumination ~0.
+        val newMoon = 1704973020000L
+        assertEquals(0.0, WeatherSceneLogic.moonPhase(newMoon), 0.01)
+        assertEquals(0.0,
+            WeatherSceneLogic.moonIllumination(WeatherSceneLogic.moonPhase(newMoon)), 0.01)
+        assertEquals("New Moon",
+            WeatherSceneLogic.moonPhaseName(WeatherSceneLogic.moonPhase(newMoon)))
+        // ~14.77 days later -> full moon.
+        val full = newMoon + (14.765 * 86400000).toLong()
+        assertEquals(0.5, WeatherSceneLogic.moonPhase(full), 0.02)
+        assertEquals(1.0,
+            WeatherSceneLogic.moonIllumination(WeatherSceneLogic.moonPhase(full)), 0.02)
+        assertEquals("Full Moon",
+            WeatherSceneLogic.moonPhaseName(WeatherSceneLogic.moonPhase(full)))
+        // ~7.38 days -> first quarter / half moon.
+        val quarter = newMoon + (7.383 * 86400000).toLong()
+        assertEquals(0.25, WeatherSceneLogic.moonPhase(quarter), 0.02)
+        assertEquals("First Quarter",
+            WeatherSceneLogic.moonPhaseName(WeatherSceneLogic.moonPhase(quarter)))
+        assertEquals(0.5,
+            WeatherSceneLogic.moonIllumination(0.25), 0.01)
+    }
+
+    @Test
+    fun favSlotPersistenceLogic() {
+        val empty = Customise.decodeFavSlots(null)
+        assertEquals(5, empty.size)
+        assertTrue(empty.all { it.isEmpty() })
+        val set = Customise.withFavSlot(empty, 2, "com.example/.Main")
+        assertEquals("com.example/.Main", set[2])
+        val roundTrip = Customise.decodeFavSlots(Customise.encodeFavSlots(set))
+        assertEquals(set, roundTrip)
+        // Out-of-range index is a no-op; extra slots are trimmed to 5.
+        assertEquals(set, Customise.withFavSlot(set, 9, "x/y"))
+        assertEquals(5, Customise.decodeFavSlots("a\nb\nc\nd\ne\nf\ng").size)
+        assertEquals(5, Customise.encodeFavSlots(listOf("a")).split("\n").size)
+    }
+
+    @Test
     fun autoIconThemeColourExtraction() {
         val dark = Data100.wallpapers[0] // Charcoal Gold
         val accent = Customise.extractAccent(dark.topColor, dark.bottomColor, dark.glowColor)
@@ -164,10 +235,136 @@ class SahajLogicTest {
         val light = Data100.wallpapers.first { it.name.startsWith("Ivory Light") }
         assertEquals(8, Customise.autoIconTreatment(light.topColor, light.bottomColor))
         // Every wallpaper yields a valid treatment + accent.
-        for (wp in Data100.wallpapers) {
+        for (wp in Data100.allWallpapers) {
             assertTrue(Customise.autoIconTreatment(wp.topColor, wp.bottomColor) in
                 IconStyles.TREATMENTS.indices)
             Customise.extractAccent(wp.topColor, wp.bottomColor, wp.glowColor)
         }
+    }
+
+    // ---------- v0.6.0: Free vs Pro gating ----------
+
+    @Test
+    fun proGateFreeCountsAreExactly10_10_10_2() {
+        assertEquals(10, ProGate.FREE_LIMIT)
+        assertEquals(10, (0 until 100).count { ProGate.themeFree(it) })
+        assertEquals(10, Data100.allWallpapers.count { ProGate.wallpaperFree(it.id) })
+        assertEquals(10, (0 until 100).count { ProGate.iconStyleIndexFree(it) })
+        assertEquals(2, Customise.CLOCK_STYLE_NAMES.indices.count { ProGate.clockFree(it) })
+        assertEquals(10, ProGate.themeCount(isPro = false))
+        assertEquals(10, ProGate.wallpaperCount(isPro = false))
+        assertEquals(10, ProGate.iconStyleCount(isPro = false))
+        assertEquals(2, ProGate.clockStyleCount(isPro = false))
+    }
+
+    @Test
+    fun proGateFreeSetsMatchSpec() {
+        // Themes 0-9 free, 10+ locked.
+        assertTrue((0..9).all { ProGate.themeFree(it) })
+        assertTrue((10..99).none { ProGate.themeFree(it) })
+        // Wallpapers: Signature Aurora Mesh (100) + classic 0-8 free.
+        assertTrue(ProGate.wallpaperFree(100))
+        assertTrue((0..8).all { ProGate.wallpaperFree(it) })
+        assertTrue(!ProGate.wallpaperFree(9))
+        assertTrue((101..111).none { ProGate.wallpaperFree(it) })
+        assertEquals("Signature Aurora Mesh", Data100.wallpaperById(100).name)
+        // Icon styles: Original treatment, all 10 shapes.
+        assertTrue((0..9).all { shape -> ProGate.iconStyleFree(shape, 0) })
+        assertTrue((1..9).none { treatment -> ProGate.iconStyleFree(0, treatment) })
+        // Clocks: Flip + Thin only.
+        assertTrue(ProGate.clockFree(Customise.CLOCK_FLIP))
+        assertTrue(ProGate.clockFree(Customise.CLOCK_THIN))
+        assertTrue(!ProGate.clockFree(Customise.CLOCK_BOLD))
+        assertEquals("Flip Clock", Customise.clockStyleName(Customise.CLOCK_FLIP))
+        assertEquals("Thin Minimal", Customise.clockStyleName(Customise.CLOCK_THIN))
+    }
+
+    @Test
+    fun proGateProUnlocksEverything() {
+        assertEquals(100, ProGate.themeCount(isPro = true))
+        assertEquals(112, ProGate.wallpaperCount(isPro = true))
+        assertEquals(100, ProGate.iconStyleCount(isPro = true))
+        assertEquals(10, ProGate.clockStyleCount(isPro = true))
+        assertTrue((0 until 100).all { ProGate.themeAllowed(true, it) })
+        assertTrue(Data100.allWallpapers.all { ProGate.wallpaperAllowed(true, it.id) })
+        assertTrue((0 until 100).all {
+            ProGate.iconStyleAllowed(true, ProGate.iconShapeOf(it), ProGate.iconTreatmentOf(it))
+        })
+        assertTrue(Customise.CLOCK_STYLE_NAMES.indices.all { ProGate.clockAllowed(true, it) })
+    }
+
+    @Test
+    fun proGateVelvetLockedFreeOpenPro() {
+        assertTrue(!ProGate.velvetFree())
+        assertTrue(!ProGate.velvetAllowed(isPro = false))
+        assertTrue(ProGate.velvetAllowed(isPro = true))
+        assertTrue(!ProGate.doubleTapAllowed(isPro = false, "velvet"))
+        assertTrue(ProGate.doubleTapAllowed(isPro = false, "search"))
+        assertTrue(ProGate.doubleTapAllowed(isPro = false, "none"))
+        assertTrue(ProGate.doubleTapAllowed(isPro = true, "velvet"))
+    }
+
+    @Test
+    fun proGateAdvancedCustomisation() {
+        // Auto icon theme: Pro only.
+        assertTrue(!ProGate.autoIconThemeAllowed(isPro = false))
+        assertTrue(ProGate.autoIconThemeAllowed(isPro = true))
+        // Resolution: Screen free, 2K/4K/8K Pro.
+        assertTrue(ProGate.resolutionAllowed(false, Customise.RES_SCREEN))
+        for (mode in listOf(Customise.RES_2K, Customise.RES_4K, Customise.RES_8K)) {
+            assertTrue(!ProGate.resolutionAllowed(false, mode))
+            assertTrue(ProGate.resolutionAllowed(true, mode))
+        }
+        // Swipe actions: Off free, anything else Pro.
+        assertTrue(ProGate.swipeActionAllowed(false, "none"))
+        for (action in Customise.GESTURE_ACTIONS - "none") {
+            assertTrue(!ProGate.swipeActionAllowed(false, action))
+            assertTrue(ProGate.swipeActionAllowed(true, action))
+        }
+        // Search bar: White/Glass/Dark/Hidden free, Floating/Minimal Pro.
+        assertTrue((0..3).all { ProGate.searchBarStyleAllowed(false, it) })
+        assertTrue(!ProGate.searchBarStyleAllowed(false, 4)) // Floating Glass
+        assertTrue(!ProGate.searchBarStyleAllowed(false, 5)) // Minimal Line
+        assertEquals("Floating Glass", Customise.SEARCH_BAR_STYLES[4])
+        assertEquals("Minimal Line", Customise.SEARCH_BAR_STYLES[5])
+        assertTrue(ProGate.searchBarStyleAllowed(true, 4))
+        assertTrue(ProGate.searchBarStyleAllowed(true, 5))
+        // Home layout: Classic Clean free, presets Pro.
+        assertTrue(ProGate.homeLayoutAllowed(false, 0))
+        assertEquals("Classic Clean", Customise.HOME_LAYOUT_NAMES[0])
+        assertTrue((1..3).none { ProGate.homeLayoutAllowed(false, it) })
+        assertTrue((1..3).all { ProGate.homeLayoutAllowed(true, it) })
+    }
+
+    @Test
+    fun proGateIconIndexMapping() {
+        assertEquals(0, ProGate.iconStyleIndex(shape = 0, treatment = 0))
+        assertEquals(9, ProGate.iconStyleIndex(shape = 9, treatment = 0))
+        assertEquals(10, ProGate.iconStyleIndex(shape = 0, treatment = 1))
+        assertEquals(99, ProGate.iconStyleIndex(shape = 9, treatment = 9))
+        for (index in 0 until 100) {
+            assertEquals(index, ProGate.iconStyleIndex(
+                ProGate.iconShapeOf(index), ProGate.iconTreatmentOf(index)))
+            assertEquals(ProGate.iconStyleIndexFree(index), ProGate.iconStyleFree(
+                ProGate.iconShapeOf(index), ProGate.iconTreatmentOf(index)))
+        }
+        assertEquals("Original", IconStyles.TREATMENTS[0])
+    }
+
+    @Test
+    fun proGateClockCycleRespectsPlan() {
+        // Free cycles Flip <-> Thin only, never into a locked style.
+        assertEquals(Customise.CLOCK_THIN,
+            ProGate.nextClockStyle(Customise.CLOCK_FLIP, isPro = false))
+        assertEquals(Customise.CLOCK_FLIP,
+            ProGate.nextClockStyle(Customise.CLOCK_THIN, isPro = false))
+        assertEquals(Customise.CLOCK_FLIP,
+            ProGate.nextClockStyle(Customise.CLOCK_BOLD, isPro = false))
+        // Pro cycles through all 10.
+        var style = Customise.CLOCK_FLIP
+        val seen = mutableSetOf<Int>()
+        repeat(10) { seen.add(style); style = ProGate.nextClockStyle(style, isPro = true) }
+        assertEquals((0 until 10).toSet(), seen)
+        assertEquals(Customise.CLOCK_FLIP, style)
     }
 }

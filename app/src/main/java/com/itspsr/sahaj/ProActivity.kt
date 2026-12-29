@@ -2,7 +2,10 @@ package com.itspsr.sahaj
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -12,10 +15,16 @@ import android.widget.TextView
 import android.widget.Toast
 
 /**
- * Sahaj Pro — Pratik's repo ecosystem as Pro modules.
- * v0.1: modules are described honestly; Ruko Shield works behind the
- * developer test unlock. No fake payment flow — Play Billing is the
- * documented next step.
+ * Sahaj Pro (v0.6.0) — Free vs Pro, honestly labelled.
+ *
+ * Free: 10 themes · 10 wallpapers · 10 icon styles · Flip Clock +
+ * Thin Minimal · full Clean Home. Velvet Browser and advanced
+ * customisation are Pro. Pro: 100 / 112 / 100, all 10 clock styles,
+ * Velvet Browser, full customisation, plus the maker's modules.
+ *
+ * No payment is taken in this version and no price is shown: the
+ * toggle below is a clearly-labelled demo unlock for testing, and
+ * the default plan is Free.
  */
 class ProActivity : Activity() {
 
@@ -33,16 +42,26 @@ class ProActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        prefs.enforceProGate()
         premium = prefs.isPremium()
         buildUi()
     }
 
     override fun onResume() {
         super.onResume()
+        prefs.enforceProGate()
         buildUi()
     }
 
     private fun modules(): List<Module> = listOf(
+        Module(
+            "Velvet Browser",
+            "Velvet Onion",
+            "Sahaj's private-by-default browser: no history or cookies " +
+                "kept after exit, basic tracker blocking, and full Tor " +
+                "browsing through your own self-hosted Velvet Onion server.",
+            working = true
+        ) { startActivity(Intent(this, VelvetActivity::class.java)) },
         Module(
             "Ruko Shield",
             "RukoCheck India",
@@ -88,6 +107,7 @@ class ProActivity : Activity() {
     )
 
     private fun buildUi() {
+        val pro = prefs.isPro()
         val scroll = ScrollView(this).apply {
             setBackgroundColor(Ui.background(prefs))
             isVerticalScrollBarEnabled = false
@@ -96,24 +116,83 @@ class ProActivity : Activity() {
             setPadding(Ui.dp(this@ProActivity, 24f), Ui.dp(this@ProActivity, 48f),
                 Ui.dp(this@ProActivity, 24f), Ui.dp(this@ProActivity, 32f))
         }
-        col.addView(Ui.label(this, "Sahaj Pro", prefs.accent))
+        col.addView(Ui.logoHeader(this, prefs, "Sahaj Pro"))
         col.addView(Ui.spacer(this, 8))
-        col.addView(Ui.title(this, "Pro modules"))
+        col.addView(Ui.title(this, "Free vs Pro"))
         col.addView(Ui.spacer(this, 6))
         col.addView(Ui.body(this,
-            "The launcher stays free forever, with no ads. Pro adds the " +
-            "maker's own tools inside the launcher — one payment, no subscription.",
+            "The launcher stays free, with no ads. Pro unlocks the full " +
+            "catalogue, Velvet Browser and full customisation.",
             dim = true))
+        col.addView(Ui.spacer(this, 18))
+
+        // Upsell banner (why the user landed here from a locked item).
+        val upsell = intent?.getStringExtra("upsell")
+        if (!upsell.isNullOrBlank() && !pro) {
+            col.addView(TextView(this).apply {
+                text = upsell
+                textSize = 14.5f
+                setTextColor(Ui.TEXT)
+                setLineSpacing(0f, 1.35f)
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    cornerRadius = Ui.dp(this@ProActivity, 16f).toFloat()
+                    setColor(android.graphics.Color.argb(0x2E,
+                        android.graphics.Color.red(prefs.accent),
+                        android.graphics.Color.green(prefs.accent),
+                        android.graphics.Color.blue(prefs.accent)))
+                    setStroke(Ui.dp(this@ProActivity, 0.7f).coerceAtLeast(1), prefs.accent)
+                }
+                setPadding(Ui.dp(this@ProActivity, 18f), Ui.dp(this@ProActivity, 14f),
+                    Ui.dp(this@ProActivity, 18f), Ui.dp(this@ProActivity, 14f))
+            })
+            col.addView(Ui.spacer(this, 16))
+        }
+
+        // Current plan status.
+        val statusCard = Ui.column(this).apply {
+            background = Ui.glass(this@ProActivity, 20f, 0x1A)
+            setPadding(Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 16f),
+                Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 16f))
+        }
+        val statusRow = Ui.row(this)
+        statusRow.addView(Ui.body(this, "Current plan").apply {
+            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        if (pro) statusRow.addView(Ui.proBadge(this, prefs.accent))
+        statusCard.addView(statusRow)
+        statusCard.addView(Ui.spacer(this, 4))
+        statusCard.addView(Ui.body(this,
+            if (pro) "Pro Preview — everything unlocked (demo unlock is on)"
+            else "Free — 10 themes · 10 wallpapers · 10 icon styles",
+            dim = true).apply { textSize = 14f })
+        col.addView(statusCard)
+        col.addView(Ui.spacer(this, 16))
+
+        // Free vs Pro comparison — matches the website/README exactly.
+        col.addView(comparisonCard())
+        col.addView(Ui.spacer(this, 12))
+        col.addView(Ui.body(this,
+            "Advanced customisation (Pro): auto icon-theme matching, " +
+            "2K/4K/8K wallpaper rendering, swipe left/right actions, " +
+            "Floating Glass and Minimal Line search bars, and home " +
+            "layout presets beyond Classic Clean.\n" +
+            "Free core stays fully usable: Clean Home, drawer list/grid, " +
+            "alphabet rail, Hinglish search, favourites dock, widgets, " +
+            "weather, labels, accent colours, font/icon size, Senior " +
+            "Mode, Focus, backup and the AMOLED wallpaper variant.",
+            dim = true).apply { textSize = 13.5f })
         col.addView(Ui.spacer(this, 22))
 
-        val unlocked = prefs.proTestUnlock
+        col.addView(Ui.label(this, "Pro modules", prefs.accent))
+        col.addView(Ui.spacer(this, 12))
         for (module in modules()) {
-            col.addView(moduleCard(module, unlocked))
+            col.addView(moduleCard(module, pro))
             col.addView(Ui.spacer(this, 12))
         }
 
         col.addView(Ui.spacer(this, 10))
-        // Developer test unlock — clearly labelled, not a payment bypass for release.
+        // Demo unlock — clearly labelled; not a purchase, no price.
         val devRow = Ui.row(this).apply {
             background = Ui.glass(this@ProActivity, 16f, 0x10)
             setPadding(Ui.dp(this@ProActivity, 18f), Ui.dp(this@ProActivity, 14f),
@@ -122,15 +201,27 @@ class ProActivity : Activity() {
         val devText = Ui.column(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        devText.addView(Ui.body(this, "Developer test unlock"))
         devText.addView(Ui.body(this,
-            "For testing only. Real Pro payment will use Play Billing.",
+            "Preview Pro (demo unlock for testing — payment coming soon)"))
+        devText.addView(Ui.body(this,
+            "For testing only — no payment is taken in this version. " +
+            "The default plan is Free; turning this off returns to Free.",
             dim = true).apply { textSize = 12f })
         devRow.addView(devText)
         devRow.addView(Switch(this).apply {
-            isChecked = unlocked
+            isChecked = pro
             setOnCheckedChangeListener { _, v ->
                 prefs.proTestUnlock = v
+                if (v) {
+                    Toast.makeText(this@ProActivity,
+                        "Pro Preview on — 100/100 unlocked", Toast.LENGTH_SHORT).show()
+                } else {
+                    prefs.enforceProGate()
+                    IconStyler.clearCache()
+                    Toast.makeText(this@ProActivity,
+                        "Pro Preview off — back to Free (10/10/10)",
+                        Toast.LENGTH_SHORT).show()
+                }
                 buildUi()
             }
         })
@@ -139,6 +230,48 @@ class ProActivity : Activity() {
         scroll.addView(col)
         setContentView(scroll)
         if (premium) Ui.entrance(col, true)
+    }
+
+    private fun comparisonCard(): View {
+        val card = Ui.column(this).apply {
+            background = Ui.glass(this@ProActivity, 20f, 0x14)
+            setPadding(Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 16f),
+                Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 16f))
+        }
+        fun row(feature: String, free: String, pro: String, header: Boolean = false): View {
+            val r = Ui.row(this).apply {
+                setPadding(0, Ui.dp(this@ProActivity, 7f), 0, Ui.dp(this@ProActivity, 7f))
+            }
+            fun cell(text: String, weight: Float, accent: Boolean = false): TextView =
+                TextView(this).apply {
+                    this.text = text
+                    textSize = if (header) 11f else 14f
+                    if (header) letterSpacing = 0.16f
+                    gravity = if (weight > 1f) Gravity.START else Gravity.END
+                    setTextColor(when {
+                        accent -> prefs.accent
+                        header -> Ui.TEXT_DIM
+                        else -> Ui.TEXT
+                    })
+                    typeface = Typeface.create(
+                        if (header) "sans-serif-medium" else "sans-serif",
+                        Typeface.NORMAL)
+                    layoutParams = LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, weight)
+                }
+            r.addView(cell(if (header) feature.uppercase() else feature, 1.6f))
+            r.addView(cell(if (header) free.uppercase() else free, 1f))
+            r.addView(cell(if (header) pro.uppercase() else pro, 1f, accent = true))
+            return r
+        }
+        card.addView(row("Feature", "Free", "Pro", header = true))
+        card.addView(row("Themes", "10", "100"))
+        card.addView(row("Wallpapers", "10", "112"))
+        card.addView(row("Icon styles", "10", "100"))
+        card.addView(row("Clock styles", "2", "10"))
+        card.addView(row("Velvet Browser", "—", "Included"))
+        card.addView(row("Advanced customisation", "—", "Included"))
+        return card
     }
 
     private fun moduleCard(module: Module, unlocked: Boolean): View {
@@ -152,24 +285,39 @@ class ProActivity : Activity() {
             textSize = 18f
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
-        titleRow.addView(TextView(this).apply {
-            text = if (unlocked && module.working) "OPEN ›" else "PRO"
-            textSize = 11f
-            letterSpacing = 0.18f
-            setTextColor(prefs.accent)
-        })
+        if (unlocked && module.working) {
+            titleRow.addView(TextView(this).apply {
+                text = "OPEN ›"
+                textSize = 11f
+                letterSpacing = 0.18f
+                setTextColor(prefs.accent)
+            })
+        } else {
+            titleRow.addView(Ui.proBadge(this, prefs.accent))
+        }
         card.addView(titleRow)
         card.addView(Ui.spacer(this, 4))
         card.addView(Ui.label(this, module.tagline, Ui.TEXT_DIM))
         card.addView(Ui.spacer(this, 8))
         card.addView(Ui.body(this, module.description, dim = true).apply { textSize = 14f })
+        if (!unlocked && module.name == "Velvet Browser") {
+            card.addView(Ui.spacer(this, 8))
+            card.addView(Ui.body(this,
+                "Velvet Browser is part of Sahaj Pro — preview it with " +
+                "the demo unlock below.",
+                dim = true).apply { textSize = 13f; setTextColor(prefs.accent) })
+        }
         card.setOnClickListener {
             when {
                 unlocked && module.working && module.action != null -> module.action.invoke()
                 unlocked && !module.working ->
                     Toast.makeText(this, "${module.name} is coming in the Pro release", Toast.LENGTH_SHORT).show()
+                module.name == "Velvet Browser" ->
+                    Toast.makeText(this,
+                        "Velvet Browser is part of Sahaj Pro — preview it with the demo unlock below",
+                        Toast.LENGTH_LONG).show()
                 else ->
-                    Toast.makeText(this, "This is a Pro module — preview it with the test unlock below", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "This is a Pro module — preview it with the demo unlock below", Toast.LENGTH_SHORT).show()
             }
         }
         Ui.pressable(card, premium)

@@ -1,20 +1,24 @@
 <div align="center">
 
-<img src="docs/assets/banner.png" alt="Sahaj Launcher — minimal Android launcher with 100 themes, 100 wallpapers, 100 icon styles and Velvet Browser built in" width="100%">
+<img src="docs/assets/banner.png" alt="Sahaj Launcher — minimal Android launcher; Free includes 10 themes, 10 wallpapers and 10 icon styles, Pro unlocks 100 themes, 112 wallpapers, 100 icon styles and Velvet Browser" width="100%">
 
 # Sahaj Launcher
 
 ### Simple phone. A calm home screen.
 
-**A minimal, premium Android launcher** — **Clean Home**: no apps on the home
-screen, just a premium AMOLED wallpaper, flip clock (6 styles), date,
-weather, widgets and a Google search bar. Swipe up for the one-handed app drawer with alphabet rail and
-Hinglish search. 100 themes, 100 wallpapers, 100 icon styles and the
-**Velvet private browser** built in. No ads. No tracking.
+**A minimal, premium Android launcher** — **Clean Home**: a premium
+Signature mesh wallpaper, flip clock (2 styles free, 10 with Pro), date, a
+**live weather scene around the clock** (clouds, rain, sun, wind, stars +
+real moon phase), widgets, **5 favourite apps** you choose, and a clean
+search bar with no Google label. Swipe up for the one-handed app drawer with
+alphabet rail and Hinglish search. **Free** includes 10 themes, 10 wallpapers
+and 10 icon styles; **Pro** unlocks 100 themes, 112 wallpapers, 100 icon
+styles, advanced customisation and the **Velvet private browser**.
+No ads. No tracking.
 
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/itspsr/sahaj-launcher)
 [![Kotlin](https://img.shields.io/badge/Kotlin-native-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://github.com/itspsr/sahaj-launcher)
-[![Version](https://img.shields.io/badge/version-0.4.0%20beta-C9A86A?style=flat-square)](https://github.com/itspsr/sahaj-launcher/releases)
+[![Version](https://img.shields.io/badge/version-0.6.0%20beta-C9A86A?style=flat-square)](https://github.com/itspsr/sahaj-launcher/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ea4aaa?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/itspsr)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/bharatboxcloud)
@@ -27,14 +31,35 @@ Hinglish search. 100 themes, 100 wallpapers, 100 icon styles and the
 
 </div>
 
-> **Beta honesty:** Sahaj v0.4.0 is a working early beta. v0.1.0 was
-> device-tested and app icons were reported blank on that device — v0.2.0
-> fixes icon rendering (density-correct adaptive-icon layers, fallback
-> chain, letter-avatar placeholders so a cell is never blank). Core logic
-> is unit-tested (13 tests). Please report issues. Screenshots below are UI
-> previews rendered from the design, not device screenshots.
+## Free vs Pro
 
-<img src="docs/assets/demo.gif" alt="Sahaj Launcher demo — alphabet rail scrubbing, Hinglish search, theme change and Velvet Browser" width="320">
+| Feature | Free | Pro |
+|---|:---:|:---:|
+| **Themes** | 10 themes | **100 themes** |
+| **Wallpapers** | 10 wallpapers (Signature Aurora Mesh + 9 classic) | **112 wallpapers** (100 classic + 12 Signature) |
+| **Icon styles** | 10 icon styles (Original treatment, all 10 shapes) | **100 icon styles** (10 shapes × 10 treatments) |
+| **Clock styles** | 2 clock styles (Flip Clock, Thin Minimal) | **10 clock styles** |
+| **Velvet Browser** | — (Pro upsell shown) | ✅ **Velvet Browser (Pro-only)** |
+| **Core customisation** | ✅ Clean Home, drawer list/grid, alphabet rail, Hinglish search, 5 favourites, widgets, live weather scene, labels, accent colours, font/icon size, Parents/Senior Mode, focus modes, backup/restore, AMOLED wallpaper variant, Screen-resolution wallpaper apply, double-tap Search | ✅ Everything in Free |
+| **Advanced customisation** | — | ✅ Auto icon-theme matching, 2K/4K/8K wallpaper resolution, swipe left/right actions, Floating Glass/Minimal Line search bar styles, home layout presets |
+| **Pro modules** | — | ✅ Ruko Shield (working); Train, FormReady, BharatBox, Seller and Security modules coming |
+
+> **Pro payment is not live yet.** There is no price and no purchase flow.
+> In v0.6.0 the Pro screen has a **“Preview Pro (demo unlock for testing —
+> payment coming soon)”** toggle. It defaults to Free; turn it on only to
+> preview Pro features for testing.
+
+> **Beta honesty:** Sahaj v0.6.0 is a working early beta for Android 8.0+
+> (~1 MB, 3 permissions). v0.1.0 was device-tested and app icons were
+> reported blank on that device — v0.2.0 fixes icon rendering
+> (density-correct adaptive-icon layers, fallback chain, letter-avatar
+> placeholders so a cell is never blank). A device retest of the current
+> build is still pending, so please report issues. Pro payment is not live:
+> the in-app “Preview Pro (demo unlock for testing — payment coming soon)”
+> toggle defaults to Free and is only a local demo unlock, not a purchase.
+> Screenshots/previews below are design renders, not device screenshots.
+
+<img src="docs/assets/demo.gif" alt="Sahaj Launcher demo — alphabet rail scrubbing, Hinglish search, theme change and Velvet Browser (Pro)" width="320">
 
 ---
 
@@ -46,7 +71,7 @@ customization depth power users expect — and an Indian soul: search for
 *"photo wala"* and Gallery opens, *"paisa"* finds your UPI apps.
 
 If you are looking for a **Niagara Launcher alternative** with a list **and**
-grid mode, free core customization, a built-in private browser and
+grid mode, free core customization, a Pro private browser (Velvet) and
 Hindi/Hinglish-friendly search, Sahaj is made for you.
 *(Sahaj is an independent open-source project, not affiliated with Niagara
 Launcher.)*
@@ -55,26 +80,29 @@ Launcher.)*
 
 | Home (Premium) | Grid mode | Themes & wallpapers |
 |---|---|---|
-| <img src="docs/assets/preview-home.png" width="240" alt="Sahaj premium minimal home screen preview"> | <img src="docs/assets/preview-grid.png" width="240" alt="Sahaj grid mode preview"> | <img src="docs/assets/preview-themes.png" width="240" alt="Sahaj 100 themes and wallpapers preview"> |
+| <img src="docs/assets/preview-home.png" width="240" alt="Sahaj premium minimal home screen preview"> | <img src="docs/assets/preview-grid.png" width="240" alt="Sahaj grid mode preview"> | <img src="docs/assets/preview-themes.png" width="240" alt="Sahaj themes and wallpapers preview (10 free, 100 themes / 112 wallpapers with Pro)"> |
 
-| Velvet Browser | Sahaj Pro modules |
+| Velvet Browser (Pro) | Sahaj Pro modules |
 |---|---|
-| <img src="docs/assets/preview-velvet.png" width="240" alt="Velvet private browser preview"> | <img src="docs/assets/preview-pro.png" width="240" alt="Sahaj Pro ecosystem modules preview"> |
+| <img src="docs/assets/preview-velvet.png" width="240" alt="Velvet private browser (Pro) preview"> | <img src="docs/assets/preview-pro.png" width="240" alt="Sahaj Pro ecosystem modules preview"> |
 
 ## Features
 
 ### Home screen & productivity
-- **Clean Home (default)** — no apps on the home screen: full-screen
-  premium wallpaper, clock, date, weather (city name only, **no location
-  permission**, Open-Meteo, 30-min cache), widgets and a Google search bar
-  (tap = Google search, mic = voice search). Swipe up = app drawer,
+- **Clean Home (default)** — full-screen Signature wallpaper, clock,
+  date, live weather scene (city name only, **no location permission**,
+  Open-Meteo, 30-min cache), widgets, 5 favourite apps and a clean
+  search bar with no Google label (tap = search, mic = voice search).
+  Swipe up = app drawer,
   swipe down = notifications, long-press = home menu, back/home returns
   to Clean Home. Classic home is one Settings toggle away; Senior Mode
   keeps the classic big-icon home.
-- **6 clock styles (new in v0.4)** — flip clock style (two big tiles with a
-  split-flap line and a subtle flip each minute), Thin Minimal, Bold
-  Modern, Analog Premium, LED Digital and Stacked. Long-press the clock to
-  cycle; size, position (top/center) and colour are adjustable.
+- **Clock styles — 2 free, 10 with Pro** — Free: Flip Clock (two big
+  tiles with a split-flap line and a subtle flip each minute) and Thin
+  Minimal. Pro adds Bold Modern, Analog Premium, LED Digital, Stacked,
+  Neon Glow, Serif Elegant, Outline and Gradient Pop (10 total).
+  Long-press the clock to cycle; size, position (top/center) and colour
+  are adjustable.
 - **Real widgets (new in v0.4)** — long-press home → Add widget: up to 3
   app widgets under the clock via the system picker, with S/M/L heights,
   plus the built-in battery/storage/safety card.
@@ -92,35 +120,71 @@ Launcher.)*
 - **Calculator in search** — type `250*4`, tap the answer to copy; `call`, `wifi`, 5-digit train numbers also work
 - **Backup & Restore** — settings, favourites and folders as a JSON file you own
 - **Premium clock header** — large light-weight time, date, battery %, wallpaper-aware accent colour
-- **Gestures** — double-tap (Velvet / search / off), swipe down for notifications, swipe up for search
+- **Gestures** — double-tap Search (free; Velvet is a Pro double-tap option), swipe down for notifications, swipe up for search; swipe left/right actions are Pro
 - **Work profile & dual apps** supported via Android `LauncherApps`
 - **Set-as-default flow** built in (Android home-role request)
 
-### Customization — 100 / 100 / 100
-- **100 themes** — wallpaper + icon style + accent + AMOLED in one tap
-- **100 wallpapers, all with an AMOLED pure-black variant** — premium
-  minimal set first: charcoal, AMOLED black, soft aurora, champagne gold,
-  muted violet; generated on-device, zero bundled photos. Apply at
-  **Screen / 2K / 4K / 8K** resolution (procedural rendering stays sharp;
-  your phone may downscale to its screen)
-- **Auto icon theme (new in v0.4, default on)** — every app icon follows
-  the current wallpaper/theme colours and changes when you change
-  wallpaper; manual override with the 100 icon styles stays available
-- **100 icon styles** — 10 shapes × 10 treatments applied to *every* app icon at draw time
-- **More customisation (v0.4)** — accent presets + auto-from-wallpaper,
-  font scale, drawer columns (3/4/5), drawer dim, search-bar styles
-  (white/glass/dark/hidden), date formats, weather °C/°F, swipe-left/right
-  gesture actions, haptics toggle, hide-hints toggle
+### Customisation — Free: 10 themes / 10 wallpapers / 10 icon styles · Pro: 100 / 112 / 100
+- **Live weather scene (v0.5)** — the sky around your clock follows the
+  weather: drifting clouds, falling rain, a glowing sun, wind streaks,
+  snow, fog, subtle lightning, and on a clear night stars with the
+  **real moon phase** (crescent/half/full, computed from the date).
+  Effects On/Subtle/Off + a preview picker to try every scene;
+  animates only while home is visible (~30fps, ≤60 particles), still
+  in Lite mode
+- **5 favourite apps on home (v0.5)** — glass dock above the search bar,
+  long-press any slot (or Settings) to change it to your work apps;
+  smart defaults Phone / Messages / Camera / WhatsApp / browser (Velvet with Pro)
+- **Clean search bar, no Google label (v0.5)** — search glyph + "Search"
+  + mic; styles White / Glass / Dark / Hidden free,
+  Floating Glass / Minimal Line with Pro
+- **Labels your way (v0.5)** — drawer/favourite labels on-off, size,
+  colour (auto/white/accent/black), style (plain/pill/bold), 1–2 lines,
+  plus a custom greeting label under the date
+- **Clock styles** — Free: Flip Clock and Thin Minimal. Pro: all 10
+  (Flip, Thin, Bold, Analog, LED, Stacked, Neon Glow, Serif Elegant,
+  Outline, Gradient Pop)
+- **Home layout presets (Pro)** — Classic Clean / Clock Top /
+  Minimal Center / Dock Focus, one tap in Settings or the home menu
+- **Signature wallpapers** — Signature Aurora Mesh is free and the
+  default home wallpaper; Pro unlocks all 12 Signature gradient-mesh
+  designs with soft glow orbs, shown first in the picker
+- **Themes** — 10 free; Pro unlocks 100 themes (wallpaper + icon style +
+  accent + AMOLED in one tap)
+- **Wallpapers** — 10 free (Signature Aurora Mesh + 9 classic); Pro
+  unlocks 112 (100 classic + 12 Signature), all with an AMOLED
+  pure-black variant. Premium minimal set first: charcoal, AMOLED black,
+  soft aurora, champagne gold, muted violet; generated on-device, zero
+  bundled photos. Free applies at **Screen** resolution; Pro adds
+  **2K / 4K / 8K** apply (procedural rendering stays sharp; your phone
+  may downscale to its screen)
+- **Auto icon-theme matching (Pro)** — every app icon follows the
+  current wallpaper/theme colours and changes when you change wallpaper;
+  manual icon-style choice stays available
+- **Icon styles** — Free: 10 styles (Original treatment in all 10
+  shapes). Pro: 100 styles (10 shapes × 10 treatments) applied to
+  *every* app icon at draw time. The in-app picker previews all 100
+  styles, and the [website gallery](https://itspsr.github.io/sahaj-launcher/)
+  showcases every style too:
+
+  <img src="docs/assets/icon-styles.png" alt="All 100 Sahaj icon styles — 10 shapes by 10 treatments (design preview, not a device screenshot)" width="640">
+- **More customisation** — accent colours, font/icon size, drawer
+  columns (3/4/5), drawer dim, search-bar styles (White/Glass/Dark/Hidden
+  free; Floating Glass/Minimal Line Pro), date formats, weather °C/°F,
+  haptics toggle, hide-hints toggle; swipe left/right actions are Pro
 - **AMOLED true-black mode**, dynamic accent colour from your wallpaper, icon/label size controls
 
-### Velvet Browser — built in
+### Velvet Browser — Pro
+Velvet Browser is **Pro-only**: free users see a Pro upsell instead of the
+browser. With Pro (or the demo unlock for testing):
 - Private by default: **no history or cookies kept after exit**
 - Basic **tracker-host blocking**, desktop-site toggle, tabs-lite, share page
 - Can be chosen as your default browser for http/https links
 - **Connect your own Velvet Onion server** for full Tor browsing inside Sahaj
   — *Velvet Lite alone is **not** Tor, and we label it honestly in-app*
 
-### Premium vs Lite — high-end feel, low-end friendly
+### Premium vs Lite experience mode — high-end feel, low-end friendly
+*(Experience mode is separate from Free vs Pro: it only controls visual effects for your hardware.)*
 | | Premium | Lite |
 |---|---|---|
 | Auto-detected on | 90Hz+ display and/or 6GB+ RAM | Everything else |
@@ -144,28 +208,19 @@ Sahaj is engineered to sip battery and never hang:
 - Wallpapers/themes/icon styles are **data, not assets** — rendered only when previewed or applied
 - Premium effects are one-shot and GPU-cheap; **no continuous animation, no sensor listeners, no per-frame blur**
 
-## Free vs Pro
+## Free vs Pro — Pro modules
 
-The launcher is free forever, without ads. **Sahaj Pro** adds Pratik's own
-tools as modules inside the launcher (one-time purchase planned, no
-subscription):
+See the [Free vs Pro table at the top](#free-vs-pro) for the full
+comparison. The core launcher is free, without ads. **Sahaj Pro** also adds
+Pratik's own tools as modules inside the launcher:
 
-| Feature | Free | Pro |
-|---|:---:|:---:|
-| List + Grid home screen, alphabet rail, Hinglish search | ✅ | ✅ |
-| 100 themes · 100 wallpapers · 100 icon styles | ✅ | ✅ |
-| Velvet Browser (private, tracker blocking) | ✅ | ✅ |
-| Premium / Lite modes, gestures, hide & rename apps | ✅ | ✅ |
-| **Ruko Shield** (RukoCheck India) — Hindi scam checker | — | ✅ |
-| **Train Widget** (TrainKahaHai) — train status on home | — | ✅ |
-| **FormReady Tools** — exact-KB exam photo/signature resize | — | ✅ |
-| **BharatBox Connector** — family photos widget | — | ✅ |
-| **Seller Mode** (DukaanDost) — orders & udhaar reminders | — | ✅ |
-| **Phone Security Check** (SurakshaAI) | — | ✅ |
+- **Ruko Shield** (RukoCheck India) — Hindi scam checker — **working today**
+- **Train** (TrainKahaHai), **FormReady Tools**, **BharatBox Connector**,
+  **Seller Mode** (DukaanDost) and **Security** (SurakshaAI) — **coming**
 
-*Ruko Shield works today behind a clearly-labelled developer test unlock.
-Other modules are in development; Play Billing integration is the next step —
-there is no fake payment flow.*
+*Pro payment is not live yet: no price, no purchase flow. The Pro screen's
+“Preview Pro (demo unlock for testing — payment coming soon)” toggle
+(default Free) unlocks Pro features locally for testing only.*
 
 ## Install (Android 8.0+)
 
@@ -173,7 +228,7 @@ there is no fake payment flow.*
    (beta — if no release is published yet, build from source below).
 2. Open the APK and allow **"Install unknown apps"** for your browser/file manager when Android asks.
 3. Open **Sahaj**, tap **"Set Sahaj as your default home app"**, and confirm.
-4. Long-press any app to favourite, rename or hide it. Double-tap opens Velvet.
+4. Long-press any app to favourite, rename or hide it. Double-tap opens Search (Velvet Browser is Pro).
 
 To switch back anytime: **Settings → Apps → Default apps → Home app**.
 
@@ -190,16 +245,19 @@ cd sahaj-launcher
 
 Tech: Kotlin, Android framework Views, `LauncherApps`, `WallpaperManager`,
 `WallpaperColors`, WebView (Velvet). minSdk 26 (Android 8.0), targetSdk 34.
-Package: `com.itspsr.sahaj`. Permissions: `SET_WALLPAPER`, `INTERNET` +
-`ACCESS_NETWORK_STATE` (Velvet Browser only — the launcher itself never uses
-the network). No accessibility service, no notification listener in v0.1.
+Package: `com.itspsr.sahaj`. Permissions (3): `SET_WALLPAPER`, `INTERNET` +
+`ACCESS_NETWORK_STATE` (Velvet Browser (Pro) page loads, and the Clean Home
+weather city-name lookup via Open-Meteo). No accessibility service, no
+notification listener in v0.6.0.
 
 ## Privacy
 
 Sahaj is **local-only**: no account, no analytics, no ads, no tracking, no
-background service. Your favourites, hidden apps, renames and theme live in
-on-device preferences and never leave the phone. Velvet Browser clears
-history/cookies on exit in private mode. Full policy:
+background service. Your favourites, hidden apps, renames, theme and the
+local Preview Pro demo-unlock flag live in on-device preferences and never
+leave the phone. No payment data is collected, because Pro payment is not
+live yet. Velvet Browser (Pro) clears history/cookies on exit in private
+mode. Full policy:
 [itspsr.github.io/sahaj-launcher/privacy.html](https://itspsr.github.io/sahaj-launcher/privacy.html)
 
 ## FAQ
@@ -207,7 +265,7 @@ history/cookies on exit in private mode. Full policy:
 **Is Sahaj a Niagara Launcher clone?**
 No. Sahaj is an original implementation with its own design and code. It
 shares the *idea* of a calm, one-handed home screen, then adds grid mode,
-Hinglish search, Velvet Browser and Pro ecosystem modules. Not affiliated
+Hinglish search, Velvet Browser (Pro) and Pro ecosystem modules. Not affiliated
 with Niagara Launcher.
 
 **Does it work on old / low-RAM phones?**
@@ -215,14 +273,17 @@ Yes — Android 8.0+, Lite mode auto-enables on modest hardware, ~1 MB APK,
 no background services.
 
 **Is Velvet Browser a Tor browser?**
-Velvet Lite is a private WebView browser (no history/cookies kept, tracker
-blocking) — **not Tor**. Connect your own self-hosted
+Velvet Browser is Pro-only (free users see a Pro upsell). Velvet Lite is a
+private WebView browser (no history/cookies kept, tracker blocking) —
+**not Tor**. Connect your own self-hosted
 [Velvet Onion](https://github.com/itspsr/velvet-onion) server inside Sahaj
 for full Tor browsing.
 
 **Why is Pro not purchasable yet?**
-Play Billing is being integrated next. Until then, Ruko Shield can be
-previewed with the in-app developer test unlock.
+Pro payment is not live yet, so there is no price and no purchase flow.
+Until payment launches, use the Pro screen's “Preview Pro (demo unlock for
+testing — payment coming soon)” toggle (default Free) to preview Pro
+features, including Velvet Browser and Ruko Shield, locally for testing.
 
 **Will it drain my battery?**
 It is designed not to: no polling, no services, no continuous animation.
@@ -230,17 +291,16 @@ See the architecture section above.
 
 ## Roadmap
 
-- [ ] Widget host (home-screen widgets + widget stacks)
 - [ ] Notification badges & home-screen replies (opt-in)
-- [ ] Play Billing for Sahaj Pro + remaining Pro modules
-- [ ] Focus modes (Study / Work / Sleep / Parents mode)
-- [ ] Backup & theme sharing via QR/link
+- [ ] Pro payment launch + remaining Pro modules (Train, FormReady,
+      BharatBox, Seller, Security)
+- [ ] Theme sharing via QR/link
 - [ ] GeckoView-based Velvet Android browser
 - [ ] Play Store release
 
 ## Support the project
 
-Sahaj is free and open source, built by [Pratik Kumar](https://github.com/itspsr).
+Sahaj's core is free and open source, built by [Pratik Kumar](https://github.com/itspsr).
 If it brings sukoon to your phone, consider supporting development:
 
 - ❤️ [GitHub Sponsors](https://github.com/sponsors/itspsr)
@@ -257,6 +317,56 @@ If it brings sukoon to your phone, consider supporting development:
 <sub>**Keywords:** android launcher, minimal launcher, minimalist home screen, Niagara alternative, one-handed launcher, alphabet rail, Hinglish search, AMOLED launcher, Material You, dynamic color, wallpaper, icon pack, icon styles, themes, private browser, Velvet Browser, Tor browser companion, digital wellbeing, focus launcher, productivity, privacy launcher, no ads, open source, Kotlin, Android 8, low RAM launcher, battery friendly, India, Hindi launcher, RukoCheck, TrainKahaHai, FormReady, BharatBox, DukaanDost, SurakshaAI.</sub>
 
 ## Changelog
+
+### v0.6.0
+- **Free vs Pro gating:** Free = 10 themes, 10 wallpapers (Signature
+  Aurora Mesh + 9 classic), 10 icon styles (Original treatment, all 10
+  shapes), 2 clock styles (Flip Clock, Thin Minimal) and core
+  customisation (Clean Home, drawer list/grid, alphabet rail, Hinglish
+  search, 5 favourites, widgets, live weather scene, labels, accent
+  colours, font/icon size, Parents/Senior Mode, focus modes,
+  backup/restore, AMOLED wallpaper variant, Screen-resolution wallpaper
+  apply, double-tap Search)
+- **Pro =** 100 themes, 112 wallpapers (100 classic + 12 Signature), 100
+  icon styles (10 shapes × 10 treatments, all-100 picker with previews),
+  Velvet Browser (Pro-only; free users see a Pro upsell), 10 clock styles,
+  advanced customisation (auto icon-theme matching, 2K/4K/8K wallpaper
+  resolution, swipe left/right actions, Floating Glass/Minimal Line
+  search bar styles, home layout presets) and Pro modules (Ruko Shield
+  working; Train/FormReady/BharatBox/Seller/Security coming)
+- **Honest beta:** Pro payment is not live yet — no price, no fake
+  purchase flow. The Pro screen has a “Preview Pro (demo unlock for
+  testing — payment coming soon)” toggle, default Free, stored only as a
+  local flag. Android 8.0+, ~1 MB, 3 permissions; device retest pending
+
+### v0.5.0
+- **Live weather scene around the clock:** cloudy = drifting clouds,
+  rain = falling streaks, sunny = glowing sun with rays, windy = wind
+  streaks + drifting leaves, clear night = stars + real moon phase
+  (crescent/half/gibbous/full with bright halo), snow, fog, subtle
+  lightning. Weather now also fetches wind speed + day/night from
+  Open-Meteo. Settings: effects On/Subtle/Off and a scene preview
+  picker. ~30fps cap, ≤60 particles, only while home is visible,
+  static in Lite mode — battery rule intact
+- **5 favourite apps dock** on Clean Home (glass row above the search
+  bar, auto icon theme applies, labels follow label settings);
+  long-press a slot or use Settings to change each app; smart defaults
+  Phone / Messages / Camera / WhatsApp (else browser) / Chrome (else
+  Velvet); show/hide toggle
+- **Google label removed** from the search bar — clean pill with search
+  glyph + "Search" + mic; new Floating Glass and Minimal Line styles
+- **More labels:** drawer/favourite label toggles, label size, colour,
+  style (plain/pill/bold), max lines, and a custom greeting label
+  under the date
+- **4 new clock styles (10 total):** Neon Glow, Serif Elegant, Outline,
+  Gradient Pop
+- **Home layout presets:** Classic Clean, Clock Top, Minimal Center,
+  Dock Focus
+- **12 Signature gradient-mesh wallpapers** (112 total), shown first in
+  the picker; new default home wallpaper
+- Still exactly 3 permissions; unit tests 16/16 (moon phase, weather
+  scene mapping, favourite-slot persistence added). Weather scene and
+  favourite dock are not yet device-verified
 
 ### v0.4.0
 - **English UI everywhere** — home, drawer, settings, menus, weather,

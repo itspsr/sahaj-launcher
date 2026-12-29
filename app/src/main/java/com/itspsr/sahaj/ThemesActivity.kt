@@ -4,6 +4,7 @@ import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
@@ -12,16 +13,18 @@ import android.view.ViewGroup
 import android.widget.BaseAdapter
 import android.widget.FrameLayout
 import android.widget.GridView
+import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ScrollView
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 
 /**
- * 100 themes · 100 wallpapers · 100 icon styles.
- * Previews are tiny rendered bitmaps / gradient drawables, generated
- * on demand and recycled by the grid. Applying a theme sets wallpaper,
- * icon shape+treatment, accent and AMOLED in one tap.
+ * 100 themes · 112 wallpapers · 100 icon styles.
+ * Free plan: 10 / 10 / 10 (see [ProGate]); locked items show a PRO
+ * badge, a dimmed preview, and open the Pro screen when tapped —
+ * they are never applied. Previews are tiny rendered bitmaps /
+ * gradient drawables, generated on demand.
  */
 class ThemesActivity : Activity() {
 
@@ -29,23 +32,42 @@ class ThemesActivity : Activity() {
     private var premium = false
     private lateinit var content: FrameLayout
     private var tab = 0 // 0 themes, 1 wallpapers, 2 icons
+    private var appIcon: Drawable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        prefs.enforceProGate()
         premium = prefs.isPremium()
+        buildUi()
+    }
 
+    override fun onResume() {
+        super.onResume()
+        // Plan may have changed on the Pro screen.
+        prefs.enforceProGate()
+        buildUi()
+    }
+
+    private fun buildUi() {
+        val pro = prefs.isPro()
         val root = Ui.column(this).apply {
             setBackgroundColor(Ui.background(prefs))
             setPadding(Ui.dp(this@ThemesActivity, 24f), Ui.dp(this@ThemesActivity, 48f),
                 Ui.dp(this@ThemesActivity, 24f), Ui.dp(this@ThemesActivity, 16f))
         }
-        root.addView(Ui.label(this, "Sahaj", prefs.accent))
+        root.addView(Ui.logoHeader(this, prefs, "Sahaj"))
         root.addView(Ui.spacer(this, 8))
         root.addView(Ui.title(this, "Themes"))
         root.addView(Ui.spacer(this, 6))
         root.addView(Ui.body(this,
-            "100 themes · 100 AMOLED wallpapers (2K/4K/8K) · 100 icon styles — all on your phone, no downloads.",
+            if (pro)
+                "Pro Preview: all 100 themes · 112 wallpapers · 100 icon styles · " +
+                "Velvet Browser included."
+            else
+                "Free plan: 10 themes · 10 wallpapers · 10 icon styles. " +
+                "Velvet Browser and the full 100 / 112 / 100 catalogue are Pro — " +
+                "tap a PRO item to see Sahaj Pro.",
             dim = true))
         root.addView(Ui.spacer(this, 20))
 
@@ -95,7 +117,7 @@ class ThemesActivity : Activity() {
         when (tab) {
             0 -> content.addView(themeGrid())
             1 -> content.addView(wallpaperGrid())
-            else -> content.addView(iconStyleList())
+            else -> content.addView(iconStyleGrid())
         }
     }
 
@@ -108,19 +130,36 @@ class ThemesActivity : Activity() {
             setStroke(1, Ui.HAIRLINE)
         }
 
-    private fun card(title: String, subtitle: String, bg: android.graphics.drawable.Drawable): View {
+    private fun card(
+        title: String, subtitle: String,
+        bg: Drawable, locked: Boolean = false
+    ): View {
         val col = Ui.column(this)
-        val preview = View(this).apply {
-            background = bg
+        val previewWrap = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this@ThemesActivity, 120f))
         }
-        col.addView(preview)
+        previewWrap.addView(View(this).apply {
+            background = bg
+            alpha = if (locked) 0.45f else 1f
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        })
+        if (locked) {
+            previewWrap.addView(Ui.proBadge(this, prefs.accent), FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP or Gravity.END
+            ).apply {
+                topMargin = Ui.dp(this@ThemesActivity, 8f)
+                marginEnd = Ui.dp(this@ThemesActivity, 8f)
+            })
+        }
+        col.addView(previewWrap)
         col.addView(Ui.spacer(this, 8))
         col.addView(TextView(this).apply {
             text = title
             textSize = 13f
-            setTextColor(Ui.TEXT)
+            setTextColor(if (locked) Ui.TEXT_DIM else Ui.TEXT)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
         })
@@ -147,6 +186,7 @@ class ThemesActivity : Activity() {
         }
 
     private fun themeGrid(): View {
+        val pro = prefs.isPro()
         val adapter = object : BaseAdapter() {
             override fun getCount() = Data100.themes.size
             override fun getItem(p: Int) = Data100.themes[p]
@@ -155,42 +195,65 @@ class ThemesActivity : Activity() {
                 val theme = Data100.themes[p]
                 val wp = Data100.wallpapers[theme.wallpaperId]
                 val selected = prefs.themeId == theme.id
+                val locked = !ProGate.themeAllowed(pro, theme.id)
                 return card(
                     (if (selected) "● " else "") + theme.name,
-                    "${IconStyles.name(theme.iconShape, theme.iconTreatment)}" +
+                    (if (locked) "PRO · " else "") +
+                        IconStyles.name(theme.iconShape, theme.iconTreatment) +
                         if (theme.amoled) " · AMOLED" else "",
-                    previewDrawable(wp)
+                    previewDrawable(wp),
+                    locked = locked
                 )
             }
         }
         return grid(2, adapter) { pos ->
             val theme = Data100.themes[pos]
+            if (!ProGate.themeAllowed(prefs.isPro(), theme.id)) {
+                Ui.openPro(this,
+                    "This theme is part of Sahaj Pro — 100 themes, 112 wallpapers, " +
+                    "100 icon styles and Velvet Browser.")
+                return@grid
+            }
             prefs.themeId = theme.id
-            prefs.wallpaperId = theme.wallpaperId
+            // A free theme never applies a locked wallpaper/treatment:
+            // e.g. free theme 9 points at classic wallpaper 9 (Pro),
+            // so it keeps the free Signature default instead.
+            val wallpaperId = if (ProGate.wallpaperAllowed(prefs.isPro(), theme.wallpaperId))
+                theme.wallpaperId else ProGate.DEFAULT_WALLPAPER_ID
+            prefs.wallpaperId = wallpaperId
             prefs.iconShape = theme.iconShape
-            prefs.iconTreatment = theme.iconTreatment
+            prefs.iconTreatment =
+                if (ProGate.iconStyleAllowed(prefs.isPro(), theme.iconShape, theme.iconTreatment))
+                    theme.iconTreatment else 0
             prefs.accent = theme.accent
             prefs.amoled = theme.amoled
             prefs.dynamicAccent = false
             IconStyler.clearCache()
-            applyWallpaperAsync(Data100.wallpapers[theme.wallpaperId], "Theme applied: ${theme.name}")
+            applyWallpaperAsync(Data100.wallpaperById(wallpaperId),
+                "Theme applied: ${theme.name}")
             showTab()
         }
     }
 
     private fun wallpaperGrid(): View {
+        val pro = prefs.isPro()
         val wrap = Ui.column(this)
         val controls = Ui.column(this)
         controls.addView(Ui.body(this,
-            "Every wallpaper has an AMOLED pure-black variant and renders " +
-            "at Screen / 2K / 4K / 8K when applied (your phone may downscale).",
+            if (pro)
+                "Every wallpaper has an AMOLED pure-black variant and renders " +
+                "at Screen / 2K / 4K / 8K when applied (your phone may downscale)."
+            else
+                "Free includes 10 wallpapers at Screen resolution, each with an " +
+                "AMOLED pure-black variant. All 112 wallpapers and 2K/4K/8K " +
+                "rendering are Pro (your phone may downscale).",
             dim = true))
         controls.addView(Ui.spacer(this, 10))
         val toggleRow = Ui.row(this)
         toggleRow.addView(Ui.body(this, "AMOLED variant").apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
-        toggleRow.addView(android.widget.Switch(this).apply {
+        toggleRow.addView(Switch(this).apply {
             isChecked = prefs.wallpaperAmoled
             setOnCheckedChangeListener { _, v ->
                 prefs.wallpaperAmoled = v
@@ -201,48 +264,65 @@ class ThemesActivity : Activity() {
         controls.addView(Ui.spacer(this, 10))
         val resRow = Ui.row(this)
         Customise.RESOLUTION_NAMES.forEachIndexed { i, name ->
+            val locked = !ProGate.resolutionAllowed(pro, i)
             resRow.addView(TextView(this).apply {
-                text = name.uppercase()
-                textSize = 12f
-                letterSpacing = 0.12f
+                text = if (locked) "$name · PRO" else name.uppercase()
+                textSize = if (locked) 10.5f else 12f
+                letterSpacing = 0.1f
                 gravity = Gravity.CENTER
-                setTextColor(if (i == prefs.wallpaperRes) prefs.accent else Ui.TEXT_DIM)
+                setTextColor(
+                    if (i == prefs.wallpaperRes) prefs.accent else Ui.TEXT_DIM)
                 background = Ui.glass(this@ThemesActivity, 14f,
                     if (i == prefs.wallpaperRes) 0x33 else 0x14)
-                setPadding(Ui.dp(this@ThemesActivity, 12f), Ui.dp(this@ThemesActivity, 11f),
-                    Ui.dp(this@ThemesActivity, 12f), Ui.dp(this@ThemesActivity, 11f))
+                setPadding(Ui.dp(this@ThemesActivity, 8f), Ui.dp(this@ThemesActivity, 11f),
+                    Ui.dp(this@ThemesActivity, 8f), Ui.dp(this@ThemesActivity, 11f))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     .apply { if (i > 0) marginStart = Ui.dp(this@ThemesActivity, 8f) }
                 setOnClickListener {
-                    prefs.wallpaperRes = i
-                    showTab()
+                    if (locked) {
+                        Ui.openPro(this@ThemesActivity,
+                            "2K / 4K / 8K wallpaper rendering is part of Sahaj Pro — " +
+                            "100 themes, 112 wallpapers, 100 icon styles and Velvet Browser.")
+                    } else {
+                        prefs.wallpaperRes = i
+                        showTab()
+                    }
                 }
             })
         }
         controls.addView(resRow)
         controls.addView(Ui.spacer(this, 14))
         wrap.addView(controls)
+        val pickerWallpapers = Data100.wallpapersForPicker
         val adapter = object : BaseAdapter() {
-            override fun getCount() = Data100.wallpapers.size
-            override fun getItem(p: Int) = Data100.wallpapers[p]
+            override fun getCount() = pickerWallpapers.size
+            override fun getItem(p: Int) = pickerWallpapers[p]
             override fun getItemId(p: Int) = p.toLong()
             override fun getView(p: Int, convertView: View?, parent: ViewGroup): View {
-                val wp = Data100.wallpapers[p]
+                val wp = pickerWallpapers[p]
                 // Small real render (pattern included), cheap at preview size.
                 val bmp: Bitmap = WallpaperRenderer.render(wp, 180, 320, amoledVariant = prefs.wallpaperAmoled)
-                val bg = BitmapDrawable(resources, bmp).apply {
-                    // Rounded corners via layering is overkill; hairline frame instead.
-                }
+                val bg = BitmapDrawable(resources, bmp)
                 val selected = prefs.wallpaperId == wp.id
+                val locked = !ProGate.wallpaperAllowed(pro, wp.id)
                 return card(
                     (if (selected) "● " else "") + wp.name,
-                    (if (wp.premium) "Premium · " else "") + "AMOLED · 2K · 4K · 8K",
-                    bg
+                    (if (locked) "PRO · " else "") +
+                        (if (wp.signature) "Signature · " else if (wp.premium) "Premium · " else "") +
+                        "AMOLED" + if (pro) " · 2K · 4K · 8K" else "",
+                    bg,
+                    locked = locked
                 )
             }
         }
         val g = grid(3, adapter) { pos ->
-            val wp = Data100.wallpapers[pos]
+            val wp = pickerWallpapers[pos]
+            if (!ProGate.wallpaperAllowed(prefs.isPro(), wp.id)) {
+                Ui.openPro(this,
+                    "This wallpaper is part of Sahaj Pro — 100 themes, 112 wallpapers, " +
+                    "100 icon styles and Velvet Browser.")
+                return@grid
+            }
             prefs.wallpaperId = wp.id
             IconStyler.clearCache() // icons follow the new wallpaper
             applyWallpaperAsync(wp, "Wallpaper applied: ${wp.name}")
@@ -253,39 +333,55 @@ class ThemesActivity : Activity() {
         return wrap
     }
 
-    private fun iconStyleList(): View {
-        val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
-        val col = Ui.column(this)
-        col.addView(Ui.body(this,
-            "10 shapes × 10 treatments = 100 styles, applied to every app icon. " +
-            "With Auto icon theme on (Settings), icons follow the wallpaper instead.",
+    /** All 100 icon styles in one grid, previewed on Sahaj's own icon. */
+    private fun iconStyleGrid(): View {
+        val pro = prefs.isPro()
+        val wrap = Ui.column(this)
+        wrap.addView(Ui.body(this,
+            if (pro)
+                "10 shapes × 10 treatments = 100 styles, applied to every app icon."
+            else
+                "Free includes the 10 Original-treatment styles (every shape). " +
+                "All 100 styles and auto icon-theme matching are Pro.",
             dim = true))
-        col.addView(Ui.spacer(this, 14))
+        wrap.addView(Ui.spacer(this, 12))
+
+        // Auto icon theme matching: Pro only.
         val autoRow = Ui.row(this)
         autoRow.addView(Ui.body(this, "Match icons to wallpaper (auto)").apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
-        autoRow.addView(android.widget.Switch(this).apply {
-            isChecked = prefs.autoIconTheme
-            setOnCheckedChangeListener { _, v ->
-                prefs.autoIconTheme = v
-                IconStyler.clearCache()
-                showTab()
+        if (!pro) {
+            autoRow.addView(Ui.proBadge(this, prefs.accent).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = Ui.dp(this@ThemesActivity, 10f) }
+            })
+        }
+        var resettingAuto = false
+        autoRow.addView(Switch(this).apply {
+            isChecked = prefs.autoIconTheme && pro
+            setOnCheckedChangeListener { sw, v ->
+                if (resettingAuto) return@setOnCheckedChangeListener
+                if (v && !prefs.isPro()) {
+                    resettingAuto = true
+                    (sw as Switch).isChecked = false
+                    resettingAuto = false
+                    Ui.openPro(this@ThemesActivity,
+                        "Auto icon-theme matching is part of Sahaj Pro — 100 themes, " +
+                        "112 wallpapers, 100 icon styles and Velvet Browser.")
+                } else {
+                    prefs.autoIconTheme = v
+                    IconStyler.clearCache()
+                    showTab()
+                }
             }
         })
-        col.addView(autoRow)
-        col.addView(Ui.spacer(this, 18))
+        wrap.addView(autoRow)
+        wrap.addView(Ui.spacer(this, 16))
 
-        col.addView(Ui.label(this, "Shape", prefs.accent))
-        col.addView(Ui.spacer(this, 10))
-        col.addView(chipGrid(IconStyles.SHAPES, prefs.iconShape) { prefs.iconShape = it })
-        col.addView(Ui.spacer(this, 20))
-        col.addView(Ui.label(this, "Treatment", prefs.accent))
-        col.addView(Ui.spacer(this, 10))
-        col.addView(chipGrid(IconStyles.TREATMENTS, prefs.iconTreatment) { prefs.iconTreatment = it })
-        col.addView(Ui.spacer(this, 20))
-        col.addView(Ui.label(this, "Accent colour", prefs.accent))
-        col.addView(Ui.spacer(this, 10))
+        wrap.addView(Ui.label(this, "Accent colour", prefs.accent))
+        wrap.addView(Ui.spacer(this, 10))
         val accentRow = Ui.row(this)
         for ((name, color) in Data100.accents) {
             val swatch = View(this).apply {
@@ -308,40 +404,104 @@ class ThemesActivity : Activity() {
             }
             accentRow.addView(swatch)
         }
-        col.addView(accentRow)
-        scroll.addView(col)
-        return scroll
+        wrap.addView(accentRow)
+        wrap.addView(Ui.spacer(this, 16))
+
+        val iconPx = Ui.dp(this, 52f)
+        val adapter = object : BaseAdapter() {
+            override fun getCount() = IconStyles.count
+            override fun getItem(p: Int) = p
+            override fun getItemId(p: Int) = p.toLong()
+            override fun getView(p: Int, convertView: View?, parent: ViewGroup): View {
+                val shapeIdx = ProGate.iconShapeOf(p)
+                val treatmentIdx = ProGate.iconTreatmentOf(p)
+                val locked = !ProGate.iconStyleAllowed(pro, shapeIdx, treatmentIdx)
+                val selected = prefs.iconShape == shapeIdx &&
+                    prefs.iconTreatment == treatmentIdx && !prefs.autoIconTheme
+                val cell = Ui.column(this@ThemesActivity).apply {
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    setPadding(Ui.dp(this@ThemesActivity, 4f), Ui.dp(this@ThemesActivity, 10f),
+                        Ui.dp(this@ThemesActivity, 4f), Ui.dp(this@ThemesActivity, 8f))
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        cornerRadius = Ui.dp(this@ThemesActivity, 16f).toFloat()
+                        setColor(Color.argb(if (selected) 0x2E else 0x0D, 255, 255, 255))
+                        if (selected) setStroke(
+                            Ui.dp(this@ThemesActivity, 1.5f).coerceAtLeast(1), prefs.accent)
+                    }
+                }
+                val iconWrap = FrameLayout(this@ThemesActivity).apply {
+                    layoutParams = LinearLayout.LayoutParams(iconPx, iconPx)
+                }
+                val preview = ImageView(this@ThemesActivity).apply {
+                    alpha = if (locked) 0.45f else 1f
+                    layoutParams = FrameLayout.LayoutParams(iconPx, iconPx)
+                }
+                val drawable = sahajIcon()
+                if (drawable != null) {
+                    preview.setImageBitmap(IconStyler.styled(
+                        "sahaj-preview", drawable, iconPx,
+                        shapeIdx, treatmentIdx, prefs.accent, "Sahaj"))
+                } else {
+                    preview.setImageBitmap(
+                        IconStyler.placeholder("Sahaj", iconPx, prefs.accent))
+                }
+                iconWrap.addView(preview)
+                if (locked) {
+                    iconWrap.addView(Ui.proBadge(this@ThemesActivity, prefs.accent),
+                        FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            Gravity.TOP or Gravity.END))
+                }
+                cell.addView(iconWrap)
+                cell.addView(Ui.spacer(this@ThemesActivity, 6))
+                cell.addView(TextView(this@ThemesActivity).apply {
+                    text = (if (selected) "● " else "") + IconStyles.name(shapeIdx, treatmentIdx)
+                    textSize = 10f
+                    gravity = Gravity.CENTER
+                    setTextColor(when {
+                        selected -> prefs.accent
+                        locked -> Ui.TEXT_DIM
+                        else -> Ui.TEXT
+                    })
+                    maxLines = 2
+                })
+                Ui.pressable(cell, premium)
+                return cell
+            }
+        }
+        wrap.addView(grid(4, adapter) { pos ->
+            val shapeIdx = ProGate.iconShapeOf(pos)
+            val treatmentIdx = ProGate.iconTreatmentOf(pos)
+            if (!ProGate.iconStyleAllowed(prefs.isPro(), shapeIdx, treatmentIdx)) {
+                Ui.openPro(this,
+                    "This icon style is part of Sahaj Pro — 100 themes, 112 wallpapers, " +
+                    "100 icon styles and Velvet Browser.")
+                return@grid
+            }
+            val autoWasOn = prefs.autoIconTheme
+            prefs.iconShape = shapeIdx
+            prefs.iconTreatment = treatmentIdx
+            if (autoWasOn) prefs.autoIconTheme = false
+            IconStyler.clearCache()
+            Toast.makeText(this,
+                if (autoWasOn)
+                    "Auto icon theme off — ${IconStyles.name(shapeIdx, treatmentIdx)} applied"
+                else "Icon style: ${IconStyles.name(shapeIdx, treatmentIdx)}",
+                Toast.LENGTH_SHORT).show()
+            showTab()
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+        return wrap
     }
 
-    private fun chipGrid(items: List<String>, selected: Int, onPick: (Int) -> Unit): View {
-        val col = Ui.column(this)
-        var row = Ui.row(this)
-        items.forEachIndexed { i, name ->
-            if (i % 3 == 0 && i > 0) {
-                col.addView(row)
-                col.addView(Ui.spacer(this, 8))
-                row = Ui.row(this)
-            }
-            val chip = TextView(this).apply {
-                text = name
-                textSize = 13f
-                gravity = Gravity.CENTER
-                setTextColor(if (i == selected) prefs.accent else Ui.TEXT)
-                background = Ui.glass(this@ThemesActivity, 14f, if (i == selected) 0x33 else 0x14)
-                setPadding(Ui.dp(this@ThemesActivity, 10f), Ui.dp(this@ThemesActivity, 11f),
-                    Ui.dp(this@ThemesActivity, 10f), Ui.dp(this@ThemesActivity, 11f))
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                    .apply { if (i % 3 > 0) marginStart = Ui.dp(this@ThemesActivity, 8f) }
-                setOnClickListener {
-                    onPick(i)
-                    IconStyler.clearCache()
-                    showTab()
-                }
-            }
-            row.addView(chip)
+    private fun sahajIcon(): Drawable? {
+        if (appIcon == null) {
+            appIcon = try {
+                packageManager.getApplicationIcon(packageName)
+            } catch (_: Exception) { null }
         }
-        col.addView(row)
-        return col
+        return appIcon
     }
 
     private fun applyWallpaperAsync(def: Data100.WallpaperDef, successMsg: String) {

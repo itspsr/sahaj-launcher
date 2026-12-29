@@ -54,7 +54,7 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putInt("theme_id", v).apply()
 
     var wallpaperId: Int
-        get() = sp.getInt("wallpaper_id", 0)
+        get() = sp.getInt("wallpaper_id", 100) // v0.5 Signature default
         set(v) = sp.edit().putInt("wallpaper_id", v).apply()
 
     var iconShape: Int
@@ -92,6 +92,44 @@ class Prefs(context: Context) {
     var proTestUnlock: Boolean
         get() = sp.getBoolean("pro_test_unlock", false)
         set(v) = sp.edit().putBoolean("pro_test_unlock", v).apply()
+
+    /**
+     * Sahaj Pro entitlement (v0.6.0). Persistent flag, default Free.
+     * Today it is flipped only by the clearly-labelled demo-unlock
+     * toggle on the Pro screen — no payment is taken yet.
+     */
+    fun isPro(): Boolean = proTestUnlock
+
+    /**
+     * When not Pro, reset every locked selection to its free default
+     * so a locked theme/wallpaper/style can never stay applied:
+     * theme -> 0, wallpaper -> 100 (Signature Aurora Mesh),
+     * icon treatment -> Original, clock -> Flip Clock,
+     * auto icon theme -> off, wallpaper resolution -> Screen,
+     * swipe left/right -> Off, double-tap Velvet -> Search,
+     * Floating Glass/Minimal Line search bar -> White,
+     * home layout -> Classic Clean.
+     * Safe to call on every onCreate/onResume; no-op for Pro.
+     */
+    fun enforceProGate() {
+        if (isPro()) return
+        if (!ProGate.themeFree(themeId)) themeId = 0
+        if (!ProGate.wallpaperFree(wallpaperId)) {
+            wallpaperId = ProGate.DEFAULT_WALLPAPER_ID
+        }
+        if (!ProGate.iconStyleFree(iconShape, iconTreatment)) iconTreatment = 0
+        if (!ProGate.clockFree(clockStyle)) clockStyle = Customise.CLOCK_FLIP
+        if (autoIconTheme) autoIconTheme = false
+        if (!ProGate.resolutionFree(wallpaperRes)) wallpaperRes = Customise.RES_SCREEN
+        if (!ProGate.swipeActionFree(swipeLeftAction)) swipeLeftAction = "none"
+        if (!ProGate.swipeActionFree(swipeRightAction)) swipeRightAction = "none"
+        if (!ProGate.doubleTapFree(doubleTapAction)) doubleTapAction = "search"
+        if (!ProGate.searchBarStyleFree(searchBarStyle)) {
+            searchBarStyle = 0 // White
+            searchBarOn = true
+        }
+        if (!ProGate.homeLayoutFree(homeLayout)) homeLayout = 0
+    }
 
     var velvetServerUrl: String
         get() = sp.getString("velvet_server", "") ?: ""
@@ -189,10 +227,11 @@ class Prefs(context: Context) {
     fun exportJson(): String {
         val root = org.json.JSONObject()
         root.put("app", "sahaj-launcher")
-        root.put("version", 4)
+        root.put("version", 6)
         val values = org.json.JSONObject()
         for ((k, v) in sp.all) {
             if (k.startsWith("launch:")) continue // counts stay on this phone
+            if (k == "pro_test_unlock") continue // Pro entitlement is not backed up
             when (v) {
                 is String, is Int, is Boolean, is Long, is Float -> values.put(k, v)
                 is Set<*> -> values.put(k, org.json.JSONArray(v.map { it.toString() }))
@@ -212,6 +251,7 @@ class Prefs(context: Context) {
             val keys = values.keys()
             while (keys.hasNext()) {
                 val k = keys.next()
+                if (k == "pro_test_unlock") continue // never restore entitlement
                 when (val v = values.get(k)) {
                     is String -> e.putString(k, v)
                     is Int -> e.putInt(k, v)
@@ -226,6 +266,7 @@ class Prefs(context: Context) {
                 }
             }
             e.apply()
+            enforceProGate() // a restored backup cannot apply locked selections
             IconStyler.clearCache()
             true
         } catch (_: Exception) {
@@ -368,6 +409,77 @@ class Prefs(context: Context) {
             }
         set(v) = sp.edit().putString("home_widgets",
             v.take(3).joinToString(",") { "${it.first}:${it.second}" }).apply()
+
+    // ---------- v0.5: favourites dock, labels, weather scene, layouts ----------
+
+    /** Show the 5 favourite apps glass dock on Clean Home. */
+    var homeFavOn: Boolean
+        get() = sp.getBoolean("home_fav_on", true)
+        set(v) = sp.edit().putBoolean("home_fav_on", v).apply()
+
+    /** 5 home favourite slots; "" = smart auto default, see AppPicker. */
+    var homeFavSlots: List<String>
+        get() = Customise.decodeFavSlots(sp.getString("home_fav_slots", null))
+        set(v) = sp.edit().putString("home_fav_slots", Customise.encodeFavSlots(v)).apply()
+
+    var drawerLabels: Boolean
+        get() = sp.getBoolean("drawer_labels", true)
+        set(v) = sp.edit().putBoolean("drawer_labels", v).apply()
+
+    var favLabels: Boolean
+        get() = sp.getBoolean("fav_labels", true)
+        set(v) = sp.edit().putBoolean("fav_labels", v).apply()
+
+    /** 0 auto, 1 white, 2 accent, 3 black */
+    var labelColorMode: Int
+        get() = sp.getInt("label_color", 0)
+        set(v) = sp.edit().putInt("label_color", v).apply()
+
+    /** 0 plain, 1 pill background, 2 bold */
+    var labelStyle: Int
+        get() = sp.getInt("label_style", 0)
+        set(v) = sp.edit().putInt("label_style", v).apply()
+
+    var labelMaxLines: Int
+        get() = sp.getInt("label_lines", 1)
+        set(v) = sp.edit().putInt("label_lines", v.coerceIn(1, 2)).apply()
+
+    /** Custom greeting label under the date on Clean Home. */
+    var greetingOn: Boolean
+        get() = sp.getBoolean("greeting_on", false)
+        set(v) = sp.edit().putBoolean("greeting_on", v).apply()
+
+    var greetingText: String
+        get() = sp.getString("greeting_text", "") ?: ""
+        set(v) = sp.edit().putString("greeting_text", v.trim()).apply()
+
+    /** Live weather scene: 0 Off, 1 Subtle, 2 On. */
+    var weatherEffects: Int
+        get() = sp.getInt("weather_effects", 2)
+        set(v) = sp.edit().putInt("weather_effects", v.coerceIn(0, 2)).apply()
+
+    /** Weather scene preview picker: 0 Auto, 1..7 forced scene. */
+    var weatherPreview: Int
+        get() = sp.getInt("weather_preview", 0)
+        set(v) = sp.edit().putInt("weather_preview", v.coerceIn(0, 7)).apply()
+
+    // Last live weather, cached so the scene is right before any fetch.
+    var weatherCacheCode: Int
+        get() = sp.getInt("weather_cache_code", -1)
+        set(v) = sp.edit().putInt("weather_cache_code", v).apply()
+
+    var weatherCacheIsDay: Boolean
+        get() = sp.getBoolean("weather_cache_isday", true)
+        set(v) = sp.edit().putBoolean("weather_cache_isday", v).apply()
+
+    var weatherCacheWind: Float
+        get() = sp.getFloat("weather_cache_wind", 0f)
+        set(v) = sp.edit().putFloat("weather_cache_wind", v).apply()
+
+    /** Home layout preset, see Customise.HOME_LAYOUT_NAMES. */
+    var homeLayout: Int
+        get() = sp.getInt("home_layout", 0)
+        set(v) = sp.edit().putInt("home_layout", v.coerceIn(0, 3)).apply()
 
     /**
      * Premium = fluid animations, glass dock, haptics, staggered entrance.

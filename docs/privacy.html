@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacy Policy — Sahaj Launcher</title>
-<meta name="description" content="Sahaj Launcher privacy policy: local-only Android launcher, no account, no analytics, no ads, no tracking. Velvet Browser private mode clears history and cookies.">
+<meta name="description" content="Sahaj Launcher privacy policy: local-only Android launcher, no account, no analytics, no ads, no tracking. Velvet Browser (Pro) private mode clears history and cookies. No payment data is collected — Pro payment is not live yet.">
 <link rel="canonical" href="https://itspsr.github.io/sahaj-launcher/privacy.html">
 <meta property="og:title" content="Privacy Policy — Sahaj Launcher">
 <meta property="og:description" content="Local-only. No account, no analytics, no ads, no tracking.">
@@ -21,18 +21,22 @@
 <main><section><div class="wrap prose">
   <p class="eyebrow">Privacy</p>
   <h1 style="font-size:44px">Privacy Policy</h1>
-  <p>Last updated: 29 December 2026 · Applies to Sahaj Launcher v0.4.0 (Android)</p>
+  <p>Last updated: 29 December 2026 · Applies to Sahaj Launcher v0.6.0 (Android)</p>
 
   <h2>The short version</h2>
   <p><strong>Sahaj is local-only.</strong> No account, no analytics, no ads,
-  no tracking, no background service. The launcher itself never uses the
-  internet. Your data stays on your phone.</p>
+  no tracking, no background service. Apart from the Clean Home weather
+  city-name lookup and pages you open in Velvet Browser (Pro), Sahaj makes
+  no network requests. Your data stays on your phone.</p>
 
   <h2>What Sahaj stores on your device</h2>
   <ul>
     <li>Your favourites, hidden apps and custom app names</li>
     <li>Theme, wallpaper, icon style, accent colour and settings</li>
-    <li>Your Velvet Onion server URL, if you choose to connect one</li>
+    <li>Your weather city name, if you set one</li>
+    <li>Your Free/Pro state, including the local “Preview Pro” demo-unlock
+    flag (see below)</li>
+    <li>Your Velvet Onion server URL, if you choose to connect one (Pro)</li>
   </ul>
   <p>All of this lives in Android app preferences on your device. It is never
   uploaded anywhere. Uninstalling Sahaj deletes it.</p>
@@ -40,20 +44,28 @@
   <h2>Permissions</h2>
   <ul>
     <li><strong>SET_WALLPAPER</strong> — to apply the built-in wallpapers/themes you pick.</li>
-    <li><strong>INTERNET / ACCESS_NETWORK_STATE</strong> — used only by the
-    Velvet Browser to load web pages you open. The launcher home screen makes
-    no network requests.</li>
+    <li><strong>INTERNET / ACCESS_NETWORK_STATE</strong> — used by Velvet
+    Browser (Pro) to load web pages you open, and by Clean Home weather to
+    fetch conditions for the city name you type (no location permission).</li>
   </ul>
   <p>Sahaj does not request accessibility, notification access, location,
-  contacts, microphone, camera or storage permissions in v0.1.</p>
+  contacts, microphone, camera or storage permissions in v0.6.0.</p>
 
-  <h2>Velvet Browser</h2>
-  <p>Velvet Lite's private mode is on by default: history, cookies and web
+  <h2>Velvet Browser (Pro)</h2>
+  <p>Velvet Browser is a Pro feature; free users see a Pro upsell instead
+  of the browser. Velvet Lite's private mode is on by default: history, cookies and web
   storage are cleared when you exit, third-party cookies are blocked, and
   known tracker hosts are blocked. Pages you visit are loaded directly from
   those websites, which have their own privacy policies. Velvet Lite is
   <strong>not</strong> Tor. If you connect your own self-hosted Velvet Onion
   server, your browsing goes through that server under your control.</p>
+
+  <h2>Free, Pro and the demo unlock</h2>
+  <p>Pro payment is <strong>not live yet</strong>: there is no price, no
+  purchase flow, and <strong>no payment data is collected</strong>. The
+  Pro screen's “Preview Pro (demo unlock for testing — payment coming
+  soon)” toggle (default Free) only sets a local on-device flag so you can
+  preview Pro features for testing. It sends nothing anywhere.</p>
 
   <h2>Ruko Shield (Pro)</h2>
   <p>Scam checks run entirely on-device with local pattern matching. The
@@ -67,7 +79,7 @@
   <p>If this policy changes, the updated version will be published on this
   page with a new date. Questions: open an issue on
   <a href="https://github.com/itspsr/sahaj-launcher/issues">GitHub</a>.</p>
-</div></section>  <h2>Widgets</h2>
+  <h2>Widgets</h2>
   <p>Widgets you add to Clean Home are provided by your other apps and
   follow their own privacy policies. Sahaj only hosts them; it does not
   read their data.</p>
@@ -77,7 +89,7 @@
   city name is sent to Open-Meteo to fetch the current temperature. The result
   is cached on your phone for 30 minutes and fetched only while the home
   screen is visible. No account, no tracking.</p>
-</main>
+</div></section></main>
 <footer><div class="wrap">
   <span>© 2026 Pratik Kumar · Sahaj Launcher · MIT License</span>
   <span><a href="./">Home</a> · <a href="support.html">Support</a> ·

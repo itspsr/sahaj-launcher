@@ -115,6 +115,10 @@ class ClockView(context: Context) : View(context) {
             Customise.CLOCK_ANALOG -> drawAnalog(canvas, w, h)
             Customise.CLOCK_STACKED -> drawStacked(canvas, w, h)
             Customise.CLOCK_LED -> drawLed(canvas, w, h)
+            Customise.CLOCK_NEON -> drawNeon(canvas, w, h)
+            Customise.CLOCK_SERIF -> drawSerif(canvas, w, h)
+            Customise.CLOCK_OUTLINE -> drawOutline(canvas, w, h)
+            Customise.CLOCK_GRADIENT -> drawGradient(canvas, w, h)
             Customise.CLOCK_BOLD -> drawSimple(canvas, w, h, bold = true)
             else -> drawSimple(canvas, w, h, bold = false)
         }
@@ -133,6 +137,79 @@ class ClockView(context: Context) : View(context) {
         fitText(timeText(), w * 0.92f, h * 0.82f)
         val fm = textPaint.fontMetrics
         canvas.drawText(timeText(), w / 2f, h / 2f - (fm.ascent + fm.descent) / 2f, textPaint)
+        drawAmPm(canvas, w, h)
+    }
+
+    private fun drawNeon(canvas: Canvas, w: Float, h: Float) {
+        textPaint.typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+        fitText(timeText(), w * 0.92f, h * 0.82f)
+        val fm = textPaint.fontMetrics
+        val baseline = h / 2f - (fm.ascent + fm.descent) / 2f
+        // Layered glow passes, then a bright core.
+        textPaint.color = accentColor
+        textPaint.setShadowLayer(46f, 0f, 0f, accentColor)
+        canvas.drawText(timeText(), w / 2f, baseline, textPaint)
+        textPaint.setShadowLayer(24f, 0f, 0f, accentColor)
+        canvas.drawText(timeText(), w / 2f, baseline, textPaint)
+        textPaint.color = Color.WHITE
+        textPaint.setShadowLayer(10f, 0f, 0f, accentColor)
+        canvas.drawText(timeText(), w / 2f, baseline, textPaint)
+        textPaint.clearShadowLayer()
+        drawAmPm(canvas, w, h)
+    }
+
+    private fun drawSerif(canvas: Canvas, w: Float, h: Float) {
+        textPaint.typeface = Typeface.create("serif", Typeface.NORMAL)
+        textPaint.color = textColor
+        textPaint.setShadowLayer(12f, 0f, 3f, Color.argb(140, 0, 0, 0))
+        fitText(timeText(), w * 0.92f, h * 0.82f)
+        val fm = textPaint.fontMetrics
+        canvas.drawText(timeText(), w / 2f, h / 2f - (fm.ascent + fm.descent) / 2f, textPaint)
+        // Elegant hairline + accent diamond under the time.
+        val y = h * 0.9f
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 1.6f
+        paint.color = accentColor
+        canvas.drawLine(w * 0.32f, y, w * 0.46f, y, paint)
+        canvas.drawLine(w * 0.54f, y, w * 0.68f, y, paint)
+        paint.style = Paint.Style.FILL
+        val d = h * 0.035f
+        val path = android.graphics.Path().apply {
+            moveTo(w / 2f, y - d); lineTo(w / 2f + d, y)
+            lineTo(w / 2f, y + d); lineTo(w / 2f - d, y); close()
+        }
+        canvas.drawPath(path, paint)
+        drawAmPm(canvas, w, h)
+    }
+
+    private fun drawOutline(canvas: Canvas, w: Float, h: Float) {
+        textPaint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        fitText(timeText(), w * 0.94f, h * 0.84f)
+        val fm = textPaint.fontMetrics
+        val baseline = h / 2f - (fm.ascent + fm.descent) / 2f
+        textPaint.style = Paint.Style.STROKE
+        textPaint.strokeWidth = (textPaint.textSize * 0.022f).coerceAtLeast(2f)
+        textPaint.color = textColor
+        textPaint.setShadowLayer(10f, 0f, 2f, Color.argb(120, 0, 0, 0))
+        canvas.drawText(timeText(), w / 2f, baseline, textPaint)
+        textPaint.style = Paint.Style.FILL
+        textPaint.clearShadowLayer()
+        drawAmPm(canvas, w, h)
+    }
+
+    private fun drawGradient(canvas: Canvas, w: Float, h: Float) {
+        textPaint.typeface = Typeface.create("sans-serif", Typeface.BOLD)
+        fitText(timeText(), w * 0.92f, h * 0.82f)
+        val fm = textPaint.fontMetrics
+        val baseline = h / 2f - (fm.ascent + fm.descent) / 2f
+        textPaint.shader = android.graphics.LinearGradient(
+            w * 0.12f, 0f, w * 0.88f, 0f,
+            accentColor, Color.WHITE, android.graphics.Shader.TileMode.CLAMP
+        )
+        textPaint.setShadowLayer(14f, 0f, 3f, Color.argb(130, 0, 0, 0))
+        canvas.drawText(timeText(), w / 2f, baseline, textPaint)
+        textPaint.shader = null
+        textPaint.clearShadowLayer()
         drawAmPm(canvas, w, h)
     }
 

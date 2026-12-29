@@ -151,26 +151,49 @@ def rail(d, active="A", accent=GOLD):
 
 
 def mockup_home():
-    """v0.4 Clean Home preview: NO apps — premium AMOLED wallpaper, date,
-    flip-tile clock (HH | MM), weather, widget card, Google search bar,
-    swipe-up hint. English UI. Preview, not a device screenshot."""
-    img, d = phone_base(top=(10, 10, 12), bottom=(0, 0, 0))
-    # aurora-ish premium wallpaper bands
-    for i, (yy, col) in enumerate([(300, GOLD), (380, VIOLET), (470, (62, 124, 107))]):
-        overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
-        od = ImageDraw.Draw(overlay)
-        pts = [(x, yy + 60 * math.sin(x / PW * 3.4 + i * 1.3)) for x in range(-40, PW + 40, 20)]
-        od.line(pts, fill=col + (30 - i * 6,), width=64)
-        overlay = overlay.filter(ImageFilter.GaussianBlur(30))
-        img.paste(Image.alpha_composite(img.convert("RGBA"), overlay).convert("RGB"), (0, 0))
-    d = ImageDraw.Draw(img)
+    """v0.5 Clean Home preview: Signature mesh wallpaper, live weather
+    scene (stars + crescent moon + drifting clouds around the clock),
+    flip-tile clock, greeting label, 5 favourite apps dock, clean
+    search pill with NO Google label. Preview, not a device screenshot."""
+    img = gradient(PW, PH, (16, 24, 46), (3, 4, 10))
+    # Signature gradient-mesh orbs
+    img = glow(img, int(PW * 0.8), int(PH * 0.15), 300, (90, 123, 214), 74)
+    img = glow(img, int(PW * 0.12), int(PH * 0.52), 240, (150, 100, 200), 44)
+    img = glow(img, int(PW * 0.65), int(PH * 0.9), 280, (30, 50, 110), 60)
+    d = ImageDraw.Draw(img, "RGBA")
+    # stars
+    import random as _r
+    rnd = _r.Random(7)
+    for _ in range(70):
+        x, y = rnd.uniform(10, PW - 10), rnd.uniform(40, PH * 0.55)
+        r = rnd.uniform(0.8, 2.2)
+        d.ellipse([x - r, y - r, x + r, y + r], fill=(245, 246, 255, rnd.randint(90, 230)))
+    # crescent moon with halo, top-right near clock
+    mx, my, mr = PW - 86, 128, 34
+    img2 = glow(img, mx, my, 120, (220, 228, 255), 66)
+    img.paste(img2, (0, 0))
+    d = ImageDraw.Draw(img, "RGBA")
+    d.ellipse([mx - mr, my - mr, mx + mr, my + mr], fill=(240, 242, 248, 255))
+    d.ellipse([mx - mr - 18, my - mr - 4, mx + mr - 18, my + mr - 4],
+              fill=(14, 20, 40, 235))
+    # drifting clouds around the clock
+    for (cx, cy, cr, alpha) in [(90, 210, 46, 54), (150, 196, 36, 46),
+                                (452, 300, 42, 50), (60, 330, 34, 40)]:
+        for (dx, dy, rs) in [(0, 0, 1), (0.55, 0.12, 0.78), (-0.55, 0.14, 0.72)]:
+            rr = cr * rs
+            d.ellipse([cx + dx * cr - rr, cy + dy * cr - rr,
+                       cx + dx * cr + rr, cy + dy * cr + rr],
+                      fill=(205, 212, 228, alpha))
     d.ellipse([PW // 2 - 7, 22, PW // 2 + 7, 36], fill=(0, 0, 0), outline=(40, 40, 46))
-    # date, centered
+    # date + greeting label, centered
     date = "Tuesday, 29 December"
     f = regular(26)
-    d.text(((PW - d.textlength(date, font=f)) / 2, 128), date, font=f, fill=TEXT)
+    d.text(((PW - d.textlength(date, font=f)) / 2, 118), date, font=f, fill=TEXT)
+    greet = "Good evening, Pratik"
+    f = light(22)
+    d.text(((PW - d.textlength(greet, font=f)) / 2, 152), greet, font=f, fill=(150, 175, 235))
     # flip clock tiles HH | MM with split-flap line
-    tile_w, tile_h, gap, top = 196, 190, 16, 180
+    tile_w, tile_h, gap, top = 196, 190, 16, 196
     left = (PW - (tile_w * 2 + gap)) / 2
     for i, digits in enumerate(["09", "41"]):
         x0 = left + i * (tile_w + gap)
@@ -185,25 +208,35 @@ def mockup_home():
         mid = top + tile_h / 2
         d.line([(x0, mid), (x0 + tile_w, mid)], fill=(0, 0, 0), width=3)
         d.line([(x0, mid + 3), (x0 + tile_w, mid + 3)], fill=(70, 70, 78), width=1)
-    weather = "24\u00b0C \u00b7 Clear sky \u00b7 Noida"
-    f = light(25)
-    d.text(((PW - d.textlength(weather, font=f)) / 2, 398), weather, font=f, fill=TEXT)
-    batt = "Battery 86%"
-    f = light(19)
-    d.text(((PW - d.textlength(batt, font=f)) / 2, 438), batt, font=f, fill=DIM)
+    weather = "18\u00b0C \u00b7 Clear night \u00b7 Waxing Crescent \u00b7 Noida"
+    f = light(23)
+    d.text(((PW - d.textlength(weather, font=f)) / 2, 414), weather, font=f, fill=TEXT)
     # built-in widget card
-    glass(d, [44, 500, PW - 44, 586], 24)
-    d.text((72, 524), "Battery 86% \u00b7 42.1 GB free", font=light(22), fill=TEXT)
-    d.text((72, 552), "Tap for safety tip", font=light(18), fill=DIM)
-    # Google search bar pill (white, original drawing)
-    rounded(d, [44, PH - 210, PW - 44, PH - 126], 42, fill=(246, 246, 248))
-    d.text((76, PH - 190), "G", font=medium(34), fill=(66, 133, 244))
-    d.text((122, PH - 182), "Search", font=regular(26), fill=(95, 99, 104))
-    d.ellipse([PW - 104, PH - 188, PW - 84, PH - 156], outline=(95, 99, 104), width=3)
-    d.line([(PW - 94, PH - 156), (PW - 94, PH - 146)], fill=(95, 99, 104), width=3)
+    glass(d, [44, 478, PW - 44, 556], 24)
+    d.text((72, 498), "Battery 86% \u00b7 42.1 GB free", font=light(22), fill=TEXT)
+    d.text((72, 526), "Tap for safety tip", font=light(18), fill=DIM)
+    # 5 favourite apps glass dock with labels
+    dock_y = PH - 332
+    rounded(d, [36, dock_y, PW - 36, dock_y + 118], 30,
+            fill=(255, 255, 255, 26), outline=(255, 255, 255, 44), width=1)
+    favs = [("P", (90, 160, 110), "Phone"), ("M", (90, 130, 220), "Messages"),
+            ("C", (200, 170, 90), "Camera"), ("W", (60, 190, 120), "WhatsApp"),
+            ("V", (150, 120, 210), "Velvet")]
+    for i, (glyph, col, name) in enumerate(favs):
+        cx = 36 + (PW - 72) * (i + 0.5) / 5
+        app_icon(d, cx, dock_y + 44, 27, col, glyph)
+        f = light(17)
+        d.text((cx - d.textlength(name, font=f) / 2, dock_y + 80), name, font=f, fill=TEXT)
+    # clean search pill — search glyph + Search + mic, NO Google label
+    rounded(d, [44, PH - 192, PW - 44, PH - 112], 40, fill=(246, 246, 248))
+    d.ellipse([72, PH - 168, 96, PH - 144], outline=(95, 99, 104), width=4)
+    d.line([(92, PH - 148), (104, PH - 136)], fill=(95, 99, 104), width=4)
+    d.text((118, PH - 166), "Search", font=regular(26), fill=(95, 99, 104))
+    d.ellipse([PW - 104, PH - 172, PW - 84, PH - 140], outline=(95, 99, 104), width=3)
+    d.line([(PW - 94, PH - 140), (PW - 94, PH - 130)], fill=(95, 99, 104), width=3)
     hint = "Swipe up for apps"
     f = light(20)
-    d.text(((PW - d.textlength(hint, font=f)) / 2, PH - 92), hint, font=f, fill=DIM)
+    d.text(((PW - d.textlength(hint, font=f)) / 2, PH - 80), hint, font=f, fill=DIM)
     return img
 
 
@@ -400,6 +433,217 @@ def demo_gif():
     )
 
 
+# ---------- logo + favicon (v0.6) ----------
+# App logo mark: champagne ring + centre dot on charcoal.
+LOGO_BG = (16, 16, 19)        # #101013
+LOGO_RING = (201, 168, 106)   # #C9A86A
+LOGO_DOT = (242, 237, 228)    # #F2EDE4
+
+
+def logo_image(size):
+    """Ring + centre dot on charcoal, supersampled for clean edges."""
+    ss = 4
+    s = size * ss
+    img = Image.new("RGB", (s, s), LOGO_BG)
+    d = ImageDraw.Draw(img)
+    cx = cy = s / 2
+    r = s * 0.315
+    d.ellipse([cx - r, cy - r, cx + r, cy + r],
+              outline=LOGO_RING, width=max(2, round(s * 0.042)))
+    dr = s * 0.072
+    d.ellipse([cx - dr, cy - dr, cx + dr, cy + dr], fill=LOGO_DOT)
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def make_logo():
+    logo_image(512).save(os.path.join(ROOT, "logo.png"))
+    logo_image(64).save(os.path.join(ROOT, "favicon.png"))
+
+
+# ---------- icon styles sprite (v0.6): 10 treatments x 10 shapes ----------
+# index = treatment * 10 + shape. Rows = treatments, cols = shapes.
+# First row (Original treatment, all 10 shapes) is Free; the rest is Pro.
+ICON_TREATMENTS = ["Original", "Mono Accent", "Grayscale", "Pastel",
+                   "Neon Edge", "Glass", "Dark", "Light", "Duotone", "Dot"]
+ICON_SHAPES = ["Circle", "Rounded", "Squircle", "Square", "Teardrop",
+               "Hexagon", "Diamond", "Pill", "Arch", "Original"]
+ICON_CELL = 160  # sprite is 1600x1600
+
+
+def _shape_points(shape, box):
+    """Polygon points for shapes PIL has no primitive for."""
+    x0, y0, x1, y1 = box
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    rx, ry = (x1 - x0) / 2, (y1 - y0) / 2
+    if shape == "Squircle":  # superellipse |x|^4 + |y|^4 = 1
+        pts = []
+        for i in range(120):
+            t = 2 * math.pi * i / 120
+            c, s = math.cos(t), math.sin(t)
+            pts.append((cx + rx * math.copysign(abs(c) ** 0.5, c),
+                        cy + ry * math.copysign(abs(s) ** 0.5, s)))
+        return pts
+    if shape == "Hexagon":  # flat top/bottom
+        return [(cx + rx * math.cos(math.radians(60 * i)),
+                 cy + ry * math.sin(math.radians(60 * i))) for i in range(6)]
+    if shape == "Diamond":
+        return [(cx, y0), (x1, cy), (cx, y1), (x0, cy)]
+    if shape == "Teardrop":  # three round corners, pointed top-right
+        w = x1 - x0
+        radii = [w * 0.5, w * 0.10, w * 0.5, w * 0.5]  # TL TR BR BL
+        corners = [(x0 + radii[0], y0 + radii[0], 180),
+                   (x1 - radii[1], y0 + radii[1], 270),
+                   (x1 - radii[2], y1 - radii[2], 0),
+                   (x0 + radii[3], y1 - radii[3], 90)]
+        pts = []
+        for (ccx, ccy, start), r in zip(corners, radii):
+            for i in range(25):
+                t = math.radians(start + 90 * i / 24)
+                pts.append((ccx + r * math.cos(t), ccy + r * math.sin(t)))
+        return pts
+    return None
+
+
+def draw_shape(d, shape, box, **kw):
+    """Draw one icon shape (fill and/or outline) inside box."""
+    x0, y0, x1, y1 = box
+    w, h = x1 - x0, y1 - y0
+    pts = _shape_points(shape, box)
+    if pts is not None:
+        d.polygon(pts, **kw)
+    elif shape == "Circle":
+        d.ellipse(box, **kw)
+    elif shape == "Rounded":
+        d.rounded_rectangle(box, radius=w * 0.30, **kw)
+    elif shape == "Square":
+        d.rounded_rectangle(box, radius=w * 0.07, **kw)
+    elif shape == "Pill":
+        inset = h * 0.14
+        d.rounded_rectangle([x0, y0 + inset, x1, y1 - inset],
+                            radius=(h - 2 * inset) / 2, **kw)
+    elif shape == "Arch":
+        r = w / 2
+        if "fill" in kw:
+            d.pieslice([x0, y0, x1, y0 + 2 * r], 180, 360, fill=kw["fill"])
+            d.rectangle([x0, y0 + r, x1, y1], fill=kw["fill"])
+        if "outline" in kw:
+            wd = kw.get("width", 1)
+            d.arc([x0, y0, x1, y0 + 2 * r], 180, 360,
+                  fill=kw["outline"], width=wd)
+            d.line([(x0, y0 + r), (x0, y1), (x1, y1), (x1, y0 + r)],
+                   fill=kw["outline"], width=wd, joint="curve")
+    else:  # Original: the sample app's own rounded tile
+        d.rounded_rectangle(box, radius=w * 0.22, **kw)
+
+
+def _sample_tile(s):
+    """Colourful gradient tile + white 'S' glyph (the sample app icon)."""
+    top, bottom = (109, 91, 208), (46, 166, 160)  # violet -> teal
+    img = Image.new("RGB", (s, s))
+    px = img.load()
+    for y in range(s):
+        for x in range(s):
+            t = (x + y) / (2 * (s - 1))
+            px[x, y] = tuple(int(top[i] + (bottom[i] - top[i]) * t)
+                             for i in range(3))
+    d = ImageDraw.Draw(img)
+    f = font("NotoSans-Bold.ttf", int(s * 0.58))
+    bbox = d.textbbox((0, 0), "S", font=f)
+    d.text(((s - (bbox[2] - bbox[0])) / 2 - bbox[0],
+            (s - (bbox[3] - bbox[1])) / 2 - bbox[1]),
+           "S", font=f, fill=(255, 255, 255))
+    return img
+
+
+def _lum_map(img, shadow, highlight, gamma=1.0):
+    """Map luminance between two colours (mono / duotone treatments)."""
+    lum = img.convert("L")
+    lut = []
+    for i in range(256):
+        t = (i / 255) ** gamma
+        lut.append(tuple(int(shadow[c] + (highlight[c] - shadow[c]) * t)
+                         for c in range(3)))
+    out = Image.new("RGB", img.size)
+    out.putdata([lut[v] for v in lum.getdata()])
+    return out
+
+
+def _treat(tile, treatment):
+    """Approximate one icon treatment on the sample tile (RGB -> RGB)."""
+    from PIL import ImageEnhance
+    if treatment == "Original":
+        return tile
+    if treatment == "Mono Accent":  # charcoal -> champagne gold
+        return _lum_map(tile, (20, 18, 14), (248, 218, 152), gamma=2.2)
+    if treatment == "Grayscale":
+        return tile.convert("L").convert("RGB")
+    if treatment == "Pastel":
+        soft = ImageEnhance.Color(tile).enhance(0.45)
+        return Image.blend(soft, Image.new("RGB", tile.size, (252, 248, 244)), 0.34)
+    if treatment == "Neon Edge":  # near-black tile, neon glyph; edge added later
+        return _lum_map(tile, (6, 8, 14), (53, 240, 208), gamma=2.4)
+    if treatment == "Glass":
+        soft = ImageEnhance.Color(tile).enhance(0.55)
+        return Image.blend(soft, Image.new("RGB", tile.size, (210, 218, 232)), 0.30)
+    if treatment == "Dark":
+        return _lum_map(tile, (10, 11, 16), (178, 188, 198), gamma=1.7)
+    if treatment == "Light":
+        return _lum_map(tile, (240, 242, 246), (42, 44, 52), gamma=3.0)
+    if treatment == "Duotone":  # deep violet shadow -> gold highlight
+        return _lum_map(tile, (30, 20, 72), (252, 218, 142), gamma=2.1)
+    return tile  # Dot is drawn separately
+
+
+def _icon_cell(shape, treatment, cell=ICON_CELL):
+    """One gallery cell: treated sample icon clipped to the shape."""
+    ss = 2
+    s = cell * ss
+    canvas = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    pad = int(s * 0.11)
+    box = [pad, pad, s - pad, s - pad]
+    d = ImageDraw.Draw(canvas)
+    if treatment == "Dot":  # accent dot only, no tile
+        cx = cy = s / 2
+        r = s * 0.085
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=LOGO_RING + (255,))
+        return canvas.resize((cell, cell), Image.LANCZOS)
+    tile = _treat(_sample_tile(box[2] - box[0]), treatment).convert("RGBA")
+    if treatment == "Glass":
+        tile.putalpha(215)
+    mask = Image.new("L", (s, s), 0)
+    draw_shape(ImageDraw.Draw(mask), shape, box, fill=255)
+    canvas.paste(tile, (box[0], box[1]), mask.crop(
+        (box[0], box[1], box[2], box[3])))
+    d = ImageDraw.Draw(canvas)
+    if treatment == "Neon Edge":
+        draw_shape(d, shape, box, outline=(53, 240, 208, 255),
+                   width=max(3, s // 64))
+    elif treatment == "Glass":
+        # diagonal sheen clipped to the shape + bright rim
+        sheen = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+        sd = ImageDraw.Draw(sheen)
+        sd.polygon([(box[0], box[3]), (box[0] + (box[2] - box[0]) * 0.55, box[1]),
+                    (box[2], box[1]), (box[0] + (box[2] - box[0]) * 0.45, box[3])],
+                   fill=(255, 255, 255, 52))
+        sheen.putalpha(Image.composite(sheen.split()[3],
+                                       Image.new("L", (s, s), 0), mask))
+        canvas.alpha_composite(sheen)
+        d = ImageDraw.Draw(canvas)
+        draw_shape(d, shape, box, outline=(255, 255, 255, 170),
+                   width=max(2, s // 110))
+    return canvas.resize((cell, cell), Image.LANCZOS)
+
+
+def make_icon_styles():
+    """docs/assets/icon-styles.png: 10x10 sprite, transparent background."""
+    sprite = Image.new("RGBA", (ICON_CELL * 10, ICON_CELL * 10), (0, 0, 0, 0))
+    for t, treatment in enumerate(ICON_TREATMENTS):
+        for s, shape in enumerate(ICON_SHAPES):
+            sprite.paste(_icon_cell(shape, treatment),
+                         (s * ICON_CELL, t * ICON_CELL))
+    sprite.save(os.path.join(ROOT, "icon-styles.png"), optimize=True)
+
+
 def main():
     banner().save(os.path.join(ROOT, "banner.png"))
     mockup_home().save(os.path.join(ROOT, "preview-home.png"))
@@ -408,6 +652,8 @@ def main():
     mockup_velvet().save(os.path.join(ROOT, "preview-velvet.png"))
     mockup_pro().save(os.path.join(ROOT, "preview-pro.png"))
     demo_gif()
+    make_logo()
+    make_icon_styles()
     for name in sorted(os.listdir(ROOT)):
         size = os.path.getsize(os.path.join(ROOT, name))
         print(f"{name}: {size / 1024:.0f} KB")

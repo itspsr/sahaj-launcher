@@ -25,7 +25,8 @@ import android.widget.Toast
 import java.io.ByteArrayInputStream
 
 /**
- * Velvet Browser — built into Sahaj.
+ * Velvet Browser — built into Sahaj Pro (not part of Free; free
+ * users see an upsell screen here instead of the browser).
  *
  * Honest labelling:
  *  - "Velvet Lite" (this WebView browser) is private-by-default: no history
@@ -58,13 +59,81 @@ class VelvetActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        prefs.enforceProGate()
         premium = prefs.isPremium()
+        if (!ProGate.velvetAllowed(prefs.isPro())) {
+            buildUpsell()
+            return
+        }
         buildUi()
         val startUrl = intent?.data?.toString()
             ?: intent?.getStringExtra("url")
             ?: HOME
         tabs.add(startUrl)
         loadUrl(startUrl)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Pro Preview may have been switched on from the upsell screen.
+        if (::prefs.isInitialized && !::webView.isInitialized && prefs.isPro()) {
+            recreate()
+        }
+    }
+
+    /** Free plan: Velvet is Pro, so show the upsell instead of browsing. */
+    private fun buildUpsell() {
+        val col = Ui.column(this).apply {
+            setBackgroundColor(Ui.background(prefs))
+            setPadding(Ui.dp(this@VelvetActivity, 24f), Ui.dp(this@VelvetActivity, 48f),
+                Ui.dp(this@VelvetActivity, 24f), Ui.dp(this@VelvetActivity, 32f))
+        }
+        col.addView(Ui.logoHeader(this, prefs, "Sahaj Pro"))
+        col.addView(Ui.spacer(this, 16))
+        col.addView(Ui.title(this, "Velvet Browser is part of Sahaj Pro"))
+        col.addView(Ui.spacer(this, 12))
+        col.addView(Ui.body(this,
+            "Velvet is Sahaj's private-by-default browser: no history or " +
+            "cookies kept after exit, basic tracker blocking, and full Tor " +
+            "browsing through your own self-hosted Velvet Onion server.\n\n" +
+            "Sahaj Pro also unlocks all 100 themes, 112 wallpapers, " +
+            "100 icon styles, all 10 clock styles and full customisation. " +
+            "Free keeps 10 / 10 / 10 and the full Clean Home.",
+            dim = true))
+        col.addView(Ui.spacer(this, 24))
+        col.addView(TextView(this).apply {
+            text = "See Sahaj Pro"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(prefs.accent)
+            background = Ui.glass(this@VelvetActivity, 16f, 0x2E)
+            setPadding(Ui.dp(this@VelvetActivity, 18f), Ui.dp(this@VelvetActivity, 15f),
+                Ui.dp(this@VelvetActivity, 18f), Ui.dp(this@VelvetActivity, 15f))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            setOnClickListener {
+                Ui.openPro(this@VelvetActivity,
+                    "Velvet Browser is part of Sahaj Pro — 100 themes, " +
+                    "112 wallpapers and 100 icon styles included.")
+            }
+            Ui.pressable(this, premium)
+        })
+        col.addView(Ui.spacer(this, 12))
+        col.addView(TextView(this).apply {
+            text = "Back"
+            textSize = 15f
+            gravity = Gravity.CENTER
+            setTextColor(Ui.TEXT)
+            background = Ui.glass(this@VelvetActivity, 16f, 0x14)
+            setPadding(Ui.dp(this@VelvetActivity, 18f), Ui.dp(this@VelvetActivity, 15f),
+                Ui.dp(this@VelvetActivity, 18f), Ui.dp(this@VelvetActivity, 15f))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            setOnClickListener { finish() }
+            Ui.pressable(this, premium)
+        })
+        setContentView(col)
+        if (premium) Ui.entrance(col, true)
     }
 
     private fun buildUi() {
@@ -346,15 +415,18 @@ class VelvetActivity : Activity() {
 
     @Deprecated("Back navigates web history first")
     override fun onBackPressed() {
-        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
+        if (::webView.isInitialized && webView.canGoBack()) webView.goBack()
+        else super.onBackPressed()
     }
 
     override fun onDestroy() {
-        if (prefs.velvetPrivate) clearBrowsingData()
-        try {
-            (webView.parent as? ViewGroup)?.removeView(webView)
-            webView.destroy()
-        } catch (_: Exception) { }
+        if (::webView.isInitialized) {
+            if (prefs.velvetPrivate) clearBrowsingData()
+            try {
+                (webView.parent as? ViewGroup)?.removeView(webView)
+                webView.destroy()
+            } catch (_: Exception) { }
+        }
         super.onDestroy()
     }
 

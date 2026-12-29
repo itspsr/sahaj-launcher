@@ -17,7 +17,7 @@ object Data100 {
 
     const val DEFAULT_ACCENT = 0xFFC9A86A.toInt() // champagne gold
 
-    enum class Pattern { PLAIN, AURORA, LINES, DOTS, GRAIN }
+    enum class Pattern { PLAIN, AURORA, LINES, DOTS, GRAIN, MESH }
 
     data class WallpaperDef(
         val id: Int,
@@ -26,7 +26,8 @@ object Data100 {
         val bottomColor: Int,
         val glowColor: Int,
         val pattern: Pattern,
-        val premium: Boolean
+        val premium: Boolean,
+        val signature: Boolean = false
     )
 
     data class ThemeDef(
@@ -64,7 +65,10 @@ object Data100 {
     )
 
     private val patternNames = listOf("Plain", "Aurora", "Fine Lines", "Dots", "Grain")
-    private val patterns = Pattern.values()
+    // Classic 100 = 20 palettes x these 5 (MESH is Signature-only).
+    private val patterns = listOf(
+        Pattern.PLAIN, Pattern.AURORA, Pattern.LINES, Pattern.DOTS, Pattern.GRAIN
+    )
 
     val wallpapers: List<WallpaperDef> = buildList {
         var id = 0
@@ -84,6 +88,46 @@ object Data100 {
             }
         }
     }
+
+    // v0.5 Signature set: 12 richer gradient-mesh wallpapers (ids 100..111,
+    // shown first in the picker; id 100 is the new default home wallpaper).
+    // Total wallpapers = 112.
+    private val signaturePalettes: List<Array<Any>> = listOf(
+        arrayOf("Signature Aurora Mesh", 0xFF10182E.toInt(), 0xFF03040A.toInt(), 0xFF5A7BD6.toInt()),
+        arrayOf("Signature Midnight Gold", 0xFF1C1608.toInt(), 0xFF050302.toInt(), 0xFFD9B36A.toInt()),
+        arrayOf("Signature Violet Nebula", 0xFF1E1233.toInt(), 0xFF060310.toInt(), 0xFF9A7BD6.toInt()),
+        arrayOf("Signature Ocean Glow", 0xFF06222E.toInt(), 0xFF020A10.toInt(), 0xFF3FA8C9.toInt()),
+        arrayOf("Signature Rose Quartz", 0xFF2A1420.toInt(), 0xFF0D0409.toInt(), 0xFFD68AA8.toInt()),
+        arrayOf("Signature Emerald Mist", 0xFF0A241A.toInt(), 0xFF030D08.toInt(), 0xFF4FB286.toInt()),
+        arrayOf("Signature Sunset Ember", 0xFF2B150C.toInt(), 0xFF0E0503.toInt(), 0xFFE08A4E.toInt()),
+        arrayOf("Signature Arctic Blue", 0xFF0E2038.toInt(), 0xFF040A16.toInt(), 0xFF7FB2E0.toInt()),
+        arrayOf("Signature Plum Velvet", 0xFF24102C.toInt(), 0xFF0A0410.toInt(), 0xFFB06AC9.toInt()),
+        arrayOf("Signature Champagne Noir", 0xFF17130C.toInt(), 0xFF000000.toInt(), 0xFFC9A86A.toInt()),
+        arrayOf("Signature Teal Aurora", 0xFF062A28.toInt(), 0xFF02100E.toInt(), 0xFF3EC9B2.toInt()),
+        arrayOf("Signature Crimson Dusk", 0xFF2C0E14.toInt(), 0xFF0E0306.toInt(), 0xFFD65A6E.toInt())
+    )
+
+    val signatureWallpapers: List<WallpaperDef> = signaturePalettes.mapIndexed { i, p ->
+        WallpaperDef(
+            id = 100 + i,
+            name = p[0] as String,
+            topColor = p[1] as Int,
+            bottomColor = p[2] as Int,
+            glowColor = p[3] as Int,
+            pattern = Pattern.MESH,
+            premium = true,
+            signature = true
+        )
+    }
+
+    /** All wallpapers: 100 classic + 12 Signature = 112. */
+    val allWallpapers: List<WallpaperDef> = wallpapers + signatureWallpapers
+
+    /** Picker order: Signature first, then the classic 100. */
+    val wallpapersForPicker: List<WallpaperDef> = signatureWallpapers + wallpapers
+
+    fun wallpaperById(id: Int): WallpaperDef =
+        allWallpapers.firstOrNull { it.id == id } ?: signatureWallpapers[0]
 
     val accents: List<Pair<String, Int>> = listOf(
         "Champagne Gold" to 0xFFC9A86A.toInt(),

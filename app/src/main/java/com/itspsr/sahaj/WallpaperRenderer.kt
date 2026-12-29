@@ -64,6 +64,10 @@ object WallpaperRenderer {
                 softGlow(canvas, def, width, height, 0.18f)
                 grain(canvas, width, height)
             }
+            Data100.Pattern.MESH -> {
+                meshOrbs(canvas, def, width, height)
+                grain(canvas, width, height)
+            }
         }
         if (amoledVariant) {
             // Push the lower two-thirds to true black; glow survives up top.
@@ -95,6 +99,31 @@ object WallpaperRenderer {
             )
         }
         c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+    }
+
+    /**
+     * Signature gradient mesh: three soft glow orbs (glow colour, a
+     * shifted hue of it, and a deep shade) over the base gradient —
+     * richer than a plain gradient, still AMOLED-friendly dark.
+     */
+    private fun meshOrbs(c: Canvas, def: Data100.WallpaperDef, w: Int, h: Int) {
+        fun orb(cx: Float, cy: Float, radius: Float, color: Int, alpha: Int) {
+            val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = RadialGradient(
+                    cx, cy, radius,
+                    Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color)),
+                    Color.TRANSPARENT, Shader.TileMode.CLAMP
+                )
+            }
+            c.drawRect(0f, 0f, w.toFloat(), h.toFloat(), paint)
+        }
+        val glow = def.glowColor
+        // Hue-shifted companion colour (rotate channels for a mesh feel).
+        val companion = Color.rgb(Color.blue(glow), Color.red(glow), Color.green(glow))
+        orb(w * 0.78f, h * 0.16f, w * 0.95f, glow, 105)
+        orb(w * 0.14f, h * 0.52f, w * 0.8f, companion, 62)
+        orb(w * 0.62f, h * 0.88f, w * 0.9f, def.topColor, 90)
+        orb(w * 0.3f, h * 0.3f, w * 0.5f, glow, 38)
     }
 
     private fun auroraBands(c: Canvas, def: Data100.WallpaperDef, w: Int, h: Int) {

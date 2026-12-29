@@ -17,7 +17,10 @@ import java.net.URLEncoder
  */
 object Weather {
 
-    data class Now(val tempC: Double, val code: Int, val city: String)
+    data class Now(
+        val tempC: Double, val code: Int, val city: String,
+        val isDay: Boolean = true, val windKmh: Double = 0.0
+    )
 
     /** WMO weather code -> (glyph, English condition). Pure, unit-tested. */
     fun condition(code: Int): Pair<String, String> = when (code) {
@@ -65,13 +68,15 @@ object Weather {
             val name = first.optString("name", cityQuery.trim())
             val fc = JSONObject(get(
                 "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon" +
-                    "&current=temperature_2m,weather_code"
+                    "&current=temperature_2m,weather_code,is_day,wind_speed_10m"
             ) ?: return null)
             val current = fc.optJSONObject("current") ?: return null
             Now(
                 tempC = current.getDouble("temperature_2m"),
                 code = current.getInt("weather_code"),
-                city = name
+                city = name,
+                isDay = current.optInt("is_day", 1) == 1,
+                windKmh = current.optDouble("wind_speed_10m", 0.0)
             )
         } catch (_: Exception) {
             null
@@ -84,7 +89,7 @@ object Weather {
             conn = (URL(url).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 6000
                 readTimeout = 6000
-                setRequestProperty("User-Agent", "SahajLauncher/0.4 (Android)")
+                setRequestProperty("User-Agent", "SahajLauncher/0.5 (Android)")
             }
             if (conn.responseCode != 200) return null
             conn.inputStream.bufferedReader().use { it.readText() }

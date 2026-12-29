@@ -1,18 +1,35 @@
 # Sahaj Launcher
 
-> Sahaj is a minimal, premium Android launcher (Android 8.0+, Kotlin, MIT,
-> open source) by Pratik Kumar. One-handed favourites list + grid mode,
-> A–Z alphabet rail, Hinglish search ("photo wala" opens Gallery),
-> 100 themes, 100 wallpapers, 100 icon styles, and the Velvet private
-> browser built in. No ads, no tracking, local-only, ~1 MB APK.
+> Sahaj is a minimal, premium Android launcher (v0.6.0 early beta,
+> Android 8.0+, ~1 MB, 3 permissions, Kotlin, MIT, open source) by
+> Pratik Kumar. Clean Home with live weather scene, 5 favourite apps,
+> one-handed app drawer (list + grid), A–Z alphabet rail and Hinglish
+> search ("photo wala" opens Gallery). No ads, no tracking, local-only.
 > Premium mode (glass, fluid animations) auto-enables on 90Hz+/6GB+ phones;
 > Lite mode keeps low-end phones smooth and battery-friendly.
-> Velvet Lite is a private browser, not Tor; full Tor works via the user's
-> own self-hosted Velvet Onion server. Sahaj Pro adds ecosystem modules:
-> Ruko Shield (RukoCheck), Train Widget (TrainKahaHai), FormReady Tools,
-> BharatBox Connector, Seller Mode (DukaanDost), Phone Security Check
-> (SurakshaAI). v0.2.0 beta; v0.1.0 device-tested, icon rendering fixed in v0.2.0.
 > Independent project, not affiliated with Niagara Launcher.
+> Previews are design renders, not device screenshots; device retest pending.
+
+## Free vs Pro (v0.6.0)
+- Free: 10 themes, 10 wallpapers (Signature Aurora Mesh + 9 classic),
+  10 icon styles (Original treatment, all 10 shapes), 2 clock styles
+  (Flip Clock, Thin Minimal), and core customisation: Clean Home, drawer
+  list/grid, alphabet rail, Hinglish search, 5 favourites, widgets, live
+  weather scene, labels, accent colours, font/icon size, Parents/Senior
+  Mode, focus modes, backup/restore, AMOLED wallpaper variant,
+  Screen-resolution wallpaper apply, double-tap Search.
+- Pro: 100 themes, 112 wallpapers (100 classic + 12 Signature), 100 icon
+  styles (10 shapes x 10 treatments, all-100 picker with previews),
+  Velvet Browser (Pro-only; free users see a Pro upsell), 10 clock styles,
+  advanced customisation (auto icon-theme matching, 2K/4K/8K wallpaper
+  resolution, swipe left/right actions, Floating Glass/Minimal Line
+  search bar styles, home layout presets), and Pro modules: Ruko Shield
+  (working); Train, FormReady, BharatBox, Seller and Security coming.
+- Pro payment is NOT live yet: no price, no purchase flow, no payment data
+  collected. The Pro screen has a "Preview Pro (demo unlock for testing —
+  payment coming soon)" toggle, default Free, stored only as a local flag.
+- Velvet Lite is a private browser, not Tor; full Tor works via the user's
+  own self-hosted Velvet Onion server.
 
 ## Links
 - Website: https://itspsr.github.io/sahaj-launcher/
@@ -20,6 +37,7 @@
 - Releases (APK beta): https://github.com/itspsr/sahaj-launcher/releases
 - Privacy: https://itspsr.github.io/sahaj-launcher/privacy.html
 - Support: https://itspsr.github.io/sahaj-launcher/support.html
+- Velvet Onion: https://github.com/itspsr/velvet-onion
 - Sponsor: https://github.com/sponsors/itspsr
 - Ko-fi: https://ko-fi.com/bharatboxcloud
 - Buy Me a Coffee: https://buymeacoffee.com/Bharatboxcloud

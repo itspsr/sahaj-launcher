@@ -9,6 +9,7 @@ import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.view.animation.DecelerateInterpolator
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 
@@ -120,5 +121,47 @@ object Ui {
 
     fun spacer(ctx: Context, heightDp: Int): View = View(ctx).apply {
         layoutParams = LinearLayout.LayoutParams(1, dp(ctx, heightDp.toFloat()))
+    }
+
+    /** Small "PRO" pill shown on locked Free-plan items. */
+    fun proBadge(ctx: Context, accent: Int): TextView = TextView(ctx).apply {
+        text = "PRO"
+        textSize = 9.5f
+        letterSpacing = 0.16f
+        gravity = Gravity.CENTER
+        setTextColor(accent)
+        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(ctx, 8f).toFloat()
+            setColor(Color.argb(0x2E, Color.red(accent), Color.green(accent), Color.blue(accent)))
+            setStroke(dp(ctx, 0.7f).coerceAtLeast(1), accent)
+        }
+        setPadding(dp(ctx, 7f), dp(ctx, 3f), dp(ctx, 7f), dp(ctx, 3f))
+    }
+
+    /** Header row: the app's own launcher icon next to the eyebrow label. */
+    fun logoHeader(ctx: Context, prefs: Prefs, eyebrow: String): LinearLayout {
+        val row = row(ctx)
+        try {
+            val icon = ImageView(ctx).apply {
+                setImageDrawable(ctx.packageManager.getApplicationIcon(ctx.packageName))
+                val px = dp(ctx, 28f)
+                layoutParams = LinearLayout.LayoutParams(px, px)
+                    .apply { marginEnd = dp(ctx, 10f) }
+                contentDescription = "Sahaj logo"
+            }
+            row.addView(icon)
+        } catch (_: Exception) { /* label-only header still works */ }
+        row.addView(label(ctx, eyebrow, prefs.accent))
+        return row
+    }
+
+    /** Open the Pro screen with an upsell message explaining the lock. */
+    fun openPro(ctx: Context, upsell: String) {
+        ctx.startActivity(
+            android.content.Intent(ctx, ProActivity::class.java)
+                .putExtra("upsell", upsell)
+        )
     }
 }

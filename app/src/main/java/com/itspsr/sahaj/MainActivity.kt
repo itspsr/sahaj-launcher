@@ -94,6 +94,9 @@ class MainActivity : Activity() {
     private var builtSignature = ""
     private var builtClean = false
     private var weatherFetching = false
+    // v0.5: live weather scene + favourite dock
+    private var weatherScene: WeatherSceneView? = null
+    private var favDock: LinearLayout? = null
     private var infoCard: TextView? = null
     private var cardIndex = 0
 
@@ -129,6 +132,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        prefs.enforceProGate()
         widgetHost = AppWidgetHost(this, WIDGET_HOST_ID)
         widgetManager = AppWidgetManager.getInstance(this)
         premium = prefs.isPremium()
@@ -159,6 +163,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        prefs.enforceProGate()
         // Re-read prefs: user may have changed theme/mode in Settings.
         val newPremium = prefs.isPremium()
         val newAccent = effectiveAccent()
@@ -177,6 +182,7 @@ class MainActivity : Activity() {
         updateBattery()
         updateBanner()
         maybeRefreshWeather()
+        updateWeatherScene()
         val filter = IntentFilter().apply {
             addAction(Intent.ACTION_TIME_TICK)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
@@ -186,6 +192,7 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        weatherScene?.stop()
         super.onPause()
         try { unregisterReceiver(tickReceiver) } catch (_: Exception) { }
     }
@@ -225,7 +232,13 @@ class MainActivity : Activity() {
         prefs.wallpaperId, prefs.wallpaperAmoled, prefs.wallpaperDim, prefs.searchBarStyle,
         prefs.fontScalePct, prefs.drawerColumns, prefs.drawerDim, prefs.hideHints,
         prefs.builtInCards, prefs.homeWidgets.toString(), prefs.gridMode,
-        prefs.iconShape, prefs.autoIconTheme, prefs.seniorMode, prefs.dateFormat
+        prefs.iconShape, prefs.iconTreatment, prefs.autoIconTheme, prefs.isPro(),
+        prefs.seniorMode, prefs.dateFormat,
+        prefs.homeLayout, prefs.homeFavOn, prefs.homeFavSlots.toString(),
+        prefs.drawerLabels, prefs.favLabels, prefs.labelColorMode,
+        prefs.labelStyle, prefs.labelMaxLines, prefs.labelSizeSp,
+        prefs.greetingOn, prefs.greetingText, prefs.weatherEffects,
+        prefs.weatherPreview
     ).joinToString("|")
 
     // ---------- UI construction (programmatic, no layout inflation cost) ----------
@@ -413,7 +426,7 @@ class MainActivity : Activity() {
     private fun buildCleanHome(): FrameLayout {
         val frame = FrameLayout(this)
         // Full-screen premium wallpaper (generated, half-res render = light).
-        val def = Data100.wallpapers.getOrNull(prefs.wallpaperId) ?: Data100.wallpapers[0]
+        val def = Data100.wallpaperById(prefs.wallpaperId)
         val dm = resources.displayMetrics
         val bmp = WallpaperRenderer.render(
             def, (dm.widthPixels / 2).coerceAtLeast(360),
@@ -430,6 +443,15 @@ class MainActivity : Activity() {
         frame.addView(View(this).apply {
             setBackgroundColor(Color.argb(dimAlpha, 5, 5, 8))
         }, FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        // Live weather scene around the clock (clouds/rain/sun/moon...).
+        weatherScene = WeatherSceneView(this).apply {
+            intensity = prefs.weatherEffects
+            animated = premium // Lite mode: static scene, zero animation cost
+            accentColor = accent
+            scene = currentWeatherScene()
+        }
+        frame.addView(weatherScene, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         val col = Ui.column(this).apply {
@@ -451,11 +473,16 @@ class MainActivity : Activity() {
             setOnClickListener { requestDefaultHome() }
         }
         col.addView(cleanBanner)
-        // Clock position: top (small gap) or center (flexible gap above).
-        if (prefs.clockPosition == 1) {
-            col.addView(View(this), LinearLayout.LayoutParams(1, 0, 0.55f))
-        } else {
-            col.addView(Ui.spacer(this, 22))
+        // Layout preset + clock position decide the gap above the clock.
+        val layout = prefs.homeLayout
+        when {
+            layout == 2 -> // Minimal Center
+                col.addView(View(this), LinearLayout.LayoutParams(1, 0, 0.8f))
+            layout == 1 -> col.addView(Ui.spacer(this, 6)) // Clock Top
+            layout == 3 -> col.addView(Ui.spacer(this, 14)) // Dock Focus
+            prefs.clockPosition == 1 ->
+                col.addView(View(this), LinearLayout.LayoutParams(1, 0, 0.55f))
+            else -> col.addView(Ui.spacer(this, 22))
         }
 
         cleanDate = TextView(this).apply {
@@ -467,12 +494,24 @@ class MainActivity : Activity() {
             setShadowLayer(8f, 0f, 2f, Color.argb(140, 0, 0, 0))
         }
         col.addView(cleanDate)
+        if (prefs.greetingOn && prefs.greetingText.isNotBlank()) {
+            col.addView(Ui.spacer(this, 3))
+            col.addView(TextView(this).apply {
+                text = prefs.greetingText
+                textSize = 14.5f * fontScale()
+                setTextColor(accent)
+                gravity = Gravity.CENTER
+                typeface = Typeface.create("sans-serif-light", Typeface.ITALIC)
+                setShadowLayer(8f, 0f, 2f, Color.argb(140, 0, 0, 0))
+            })
+        }
         col.addView(Ui.spacer(this, 4))
 
         // The clock — 6 styles, long-press cycles to the next style.
         val clock = ClockView(this).apply {
             style = prefs.clockStyle
-            sizePct = prefs.clockSizePct
+            sizePct = if (prefs.homeLayout == 3)
+                (prefs.clockSizePct * 0.8f).toInt() else prefs.clockSizePct
             premium = this@MainActivity.premium
             accentColor = accent
             textColor = when (prefs.clockColorMode) {
@@ -482,7 +521,7 @@ class MainActivity : Activity() {
             }
             contentDescription = "Clock. Long-press to change clock style."
             setOnLongClickListener {
-                prefs.clockStyle = Customise.nextClockStyle(prefs.clockStyle)
+                prefs.clockStyle = ProGate.nextClockStyle(prefs.clockStyle, prefs.isPro())
                 Toast.makeText(this@MainActivity,
                     "Clock style: ${Customise.clockStyleName(prefs.clockStyle)}",
                     Toast.LENGTH_SHORT).show()
@@ -523,9 +562,16 @@ class MainActivity : Activity() {
         col.addView(buildWidgetArea(), LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
 
-        if (prefs.searchBarStyle != 3) {
+        if (prefs.homeFavOn) {
+            col.addView(Ui.spacer(this, 10))
+            favDock = buildFavDock()
+            col.addView(favDock)
+        } else {
+            favDock = null
+        }
+        if (prefs.searchBarStyle != Customise.SEARCH_HIDDEN) {
             col.addView(Ui.spacer(this, 12))
-            col.addView(buildGoogleBar())
+            col.addView(buildSearchBar())
             col.addView(Ui.spacer(this, 14))
         }
         if (!prefs.hideHints && prefs.cleanHintCount < 5) {
@@ -751,17 +797,28 @@ class MainActivity : Activity() {
 
     fun fontScale(): Float = prefs.fontScalePct / 100f
 
-    /** Google search pill in white / glass / dark style (original drawing). */
-    private fun buildGoogleBar(): View {
+    /**
+     * Clean search pill — NO Google label/branding (v0.5): just a search
+     * glyph, "Search" and a mic. Styles: White, Glass, Dark,
+     * Floating Glass (raised, stronger shadow), Minimal Line
+     * (transparent, hairline underline). Tap behaviour unchanged.
+     */
+    private fun buildSearchBar(): View {
         val style = prefs.searchBarStyle
         val bar = Ui.row(this).apply {
             background = when (style) {
-                1 -> Ui.glass(this@MainActivity, 30f, 0x2A)
+                1, 4 -> Ui.glass(this@MainActivity, 30f, if (style == 4) 0x3D else 0x2A)
                 2 -> android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                     cornerRadius = Ui.dp(this@MainActivity, 30f).toFloat()
                     setColor(Color.argb(0xE6, 24, 24, 28))
                     setStroke(1, Ui.HAIRLINE)
+                }
+                5 -> android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    cornerRadius = Ui.dp(this@MainActivity, 6f).toFloat()
+                    setColor(Color.TRANSPARENT)
+                    setStroke(Ui.dp(this@MainActivity, 1f), Color.argb(0x66, 255, 255, 255))
                 }
                 else -> android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.RECTANGLE
@@ -771,23 +828,29 @@ class MainActivity : Activity() {
             }
             setPadding(Ui.dp(this@MainActivity, 22f), Ui.dp(this@MainActivity, 15f),
                 Ui.dp(this@MainActivity, 22f), Ui.dp(this@MainActivity, 15f))
-            elevation = Ui.dp(this@MainActivity, 6f).toFloat()
+            elevation = Ui.dp(this@MainActivity, if (style == 4) 14f else 6f).toFloat()
+            if (style == 4) {
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginStart = Ui.dp(this@MainActivity, 14f)
+                    marginEnd = Ui.dp(this@MainActivity, 14f)
+                }
+            }
+            contentDescription = "Search"
             setOnClickListener { openGoogleSearch() }
         }
         Ui.pressable(bar, premium)
-        val g = TextView(this).apply {
-            textSize = 21f
-            typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            val span = android.text.SpannableString("G")
-            span.setSpan(android.text.style.ForegroundColorSpan(0xFF4285F4.toInt()),
-                0, 1, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            text = span
-        }
-        bar.addView(g)
+        val onWhite = style == 0
         bar.addView(TextView(this).apply {
-            text = "   Search"
+            text = "⌕"
+            textSize = 22f
+            setTextColor(if (onWhite) 0xFF5F6368.toInt() else Ui.TEXT_DIM)
+        })
+        bar.addView(TextView(this).apply {
+            text = "  Search"
             textSize = 16.5f
-            setTextColor(if (style == 0) 0xFF5F6368.toInt() else Ui.TEXT_DIM)
+            setTextColor(if (onWhite) 0xFF5F6368.toInt() else Ui.TEXT_DIM)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
         bar.addView(TextView(this).apply {
@@ -795,9 +858,208 @@ class MainActivity : Activity() {
             textSize = 17f
             gravity = Gravity.CENTER
             setPadding(Ui.dp(this@MainActivity, 10f), 0, 0, 0)
+            contentDescription = "Voice search"
             setOnClickListener { openVoiceSearch() }
         })
         return bar
+    }
+
+    // ---------- v0.5: 5 favourite apps dock ----------
+
+    /**
+     * Resolve the 5 home favourite slots. Stored component wins; empty
+     * slot = smart default: Phone, Messages, Camera,
+     * WhatsApp (else browser), Chrome (else Velvet).
+     * Returns (label, component) — component may be AppPicker.VELVET.
+     */
+    private fun resolveFavSlots(): List<Pair<String, String>> {
+        val byComponent = allApps.associateBy { it.component }
+        fun find(vararg words: String): AppEntry? =
+            allApps.firstOrNull { e -> words.any { e.label.lowercase().contains(it) } }
+        val defaults: List<Pair<String, String>> = listOf(
+            find("phone", "dialer")?.let { displayLabel(it) to it.component }
+                ?: ("Phone" to ""),
+            find("messages", "messaging", "sms")?.let { displayLabel(it) to it.component }
+                ?: ("Messages" to ""),
+            find("camera")?.let { displayLabel(it) to it.component }
+                ?: ("Camera" to ""),
+            (find("whatsapp") ?: find("chrome", "browser"))
+                ?.let { displayLabel(it) to it.component } ?: ("WhatsApp" to ""),
+            find("chrome")?.let { displayLabel(it) to it.component }
+                ?: ("Velvet" to AppPicker.VELVET)
+        )
+        return prefs.homeFavSlots.mapIndexed { i, stored ->
+            when {
+                stored == AppPicker.VELVET -> "Velvet" to AppPicker.VELVET
+                stored.isNotEmpty() && byComponent.containsKey(stored) ->
+                    displayLabel(byComponent.getValue(stored)) to stored
+                else -> defaults[i]
+            }
+        }
+    }
+
+    private fun buildFavDock(): LinearLayout {
+        val dock = Ui.row(this).apply {
+            background = Ui.glass(this@MainActivity, 28f, 0x22)
+            setPadding(Ui.dp(this@MainActivity, 10f), Ui.dp(this@MainActivity, 10f),
+                Ui.dp(this@MainActivity, 10f), Ui.dp(this@MainActivity, 8f))
+        }
+        fillFavDock(dock)
+        return dock
+    }
+
+    private fun fillFavDock(dock: LinearLayout) {
+        dock.removeAllViews()
+        val byComponent = allApps.associateBy { it.component }
+        val iconDp = if (prefs.homeLayout == 3) 56f else 50f
+        resolveFavSlots().forEachIndexed { slot, (label, component) ->
+            val cell = Ui.column(this).apply {
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                contentDescription = "$label. Long-press to change this favourite."
+                setOnClickListener { launchFav(component, label) }
+                setOnLongClickListener {
+                    if (premium && prefs.haptics)
+                        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    pickFavSlot(slot)
+                    true
+                }
+            }
+            Ui.pressable(cell, premium)
+            val icon = ImageView(this)
+            val px = Ui.dp(this, iconDp)
+            icon.layoutParams = LinearLayout.LayoutParams(px, px)
+                .apply { gravity = Gravity.CENTER_HORIZONTAL }
+            val entry = byComponent[component]
+            if (entry != null) bindIcon(icon, entry, px)
+            else icon.setImageBitmap(IconStyler.placeholder(label, px, iconAccentEff()))
+            cell.addView(icon)
+            if (prefs.favLabels) {
+                cell.addView(styledLabel(label, small = true).apply {
+                    gravity = Gravity.CENTER
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = Ui.dp(this@MainActivity, 4f) }
+                })
+            }
+            dock.addView(cell)
+        }
+    }
+
+    private fun refreshFavDock() {
+        favDock?.let { fillFavDock(it) }
+    }
+
+    /**
+     * The single Velvet Browser entry point. Velvet is Pro only:
+     * Free users get the Pro upsell instead, from every entry point
+     * (favourite dock, clean menu, dock button, gestures, search
+     * action, Google-search and Train fallbacks).
+     */
+    private fun openVelvet(url: String? = null) {
+        if (ProGate.velvetAllowed(prefs.isPro())) {
+            val intent = Intent(this, VelvetActivity::class.java)
+            if (url != null) intent.putExtra("url", url)
+            startActivity(intent)
+        } else {
+            Ui.openPro(this,
+                "Velvet Browser is part of Sahaj Pro — 100 themes, " +
+                "112 wallpapers and 100 icon styles included.")
+        }
+    }
+
+    private fun launchFav(component: String, label: String) {
+        when {
+            component == AppPicker.VELVET -> openVelvet()
+            component.isEmpty() ->
+                Toast.makeText(this,
+                    "Long-press to choose an app for this spot",
+                    Toast.LENGTH_SHORT).show()
+            else -> {
+                val entry = allApps.firstOrNull { it.component == component }
+                if (entry != null) launchApp(entry)
+                else Toast.makeText(this, "$label is not installed",
+                    Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun pickFavSlot(slot: Int) {
+        if (allApps.isEmpty()) {
+            Toast.makeText(this, "Apps are still loading…", Toast.LENGTH_SHORT).show()
+            return
+        }
+        AppPicker.show(this, allApps, "Favourite ${slot + 1} of 5",
+            velvetLabel = if (prefs.isPro()) "Velvet Browser" else "Velvet Browser · PRO",
+            labelOf = { displayLabel(it) }) { picked ->
+            if (picked == AppPicker.VELVET && !prefs.isPro()) {
+                openVelvet() // shows the Pro upsell; slot is not changed
+                return@show
+            }
+            prefs.homeFavSlots = Customise.withFavSlot(prefs.homeFavSlots, slot, picked)
+            refreshFavDock()
+            Toast.makeText(this, "Favourite ${slot + 1} updated", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Label with the user's label customisation applied. */
+    private fun styledLabel(text: String, small: Boolean = false): TextView {
+        val tv = TextView(this)
+        applyLabelStyle(tv, small)
+        tv.text = text
+        return tv
+    }
+
+    private fun applyLabelStyle(tv: TextView, small: Boolean = false) {
+        tv.setTextColor(when (prefs.labelColorMode) {
+            1 -> Color.WHITE
+            2 -> accent
+            3 -> Color.BLACK
+            else -> Ui.TEXT
+        })
+        tv.textSize = (if (small) 11f else prefs.labelSizeSp.toFloat()) * fontScale()
+        tv.maxLines = prefs.labelMaxLines
+        tv.ellipsize = android.text.TextUtils.TruncateAt.END
+        tv.typeface = Typeface.create(
+            if (prefs.labelStyle == 2) "sans-serif" else "sans-serif-light",
+            if (prefs.labelStyle == 2) Typeface.BOLD else Typeface.NORMAL
+        )
+        if (prefs.labelStyle == 1) {
+            tv.background = Ui.glass(this, 10f, 0x30)
+            tv.setPadding(Ui.dp(this, 8f), Ui.dp(this, 2f),
+                Ui.dp(this, 8f), Ui.dp(this, 2f))
+        } else {
+            tv.background = null
+            tv.setPadding(0, 0, 0, 0)
+        }
+        tv.setShadowLayer(6f, 0f, 1f, Color.argb(120, 0, 0, 0))
+    }
+
+    // ---------- v0.5: live weather scene ----------
+
+    private fun currentWeatherScene(): WeatherSceneLogic.Scene {
+        WeatherSceneLogic.previewScene(prefs.weatherPreview)?.let { return it }
+        val code = prefs.weatherCacheCode
+        if (code < 0) {
+            // No live weather yet: scene from time of day.
+            val hour = java.util.Calendar.getInstance()
+                .get(java.util.Calendar.HOUR_OF_DAY)
+            return if (hour in 6..18) WeatherSceneLogic.Scene.CLEAR_DAY
+                else WeatherSceneLogic.Scene.CLEAR_NIGHT
+        }
+        return WeatherSceneLogic.sceneFor(
+            code, prefs.weatherCacheIsDay, prefs.weatherCacheWind.toDouble())
+    }
+
+    private fun updateWeatherScene() {
+        val sceneView = weatherScene ?: return
+        sceneView.intensity = prefs.weatherEffects
+        sceneView.animated = premium
+        sceneView.accentColor = accent
+        sceneView.scene = currentWeatherScene()
+        if (cleanEnabled() && !drawerOpen) sceneView.start() else sceneView.stop()
     }
 
     private fun openGoogleSearch() {
@@ -813,8 +1075,7 @@ class MainActivity : Activity() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return
         } catch (_: Exception) { }
-        startActivity(Intent(this, VelvetActivity::class.java)
-            .putExtra("url", "https://www.google.com"))
+        openVelvet("https://www.google.com")
     }
 
     private fun openVoiceSearch() {
@@ -835,6 +1096,7 @@ class MainActivity : Activity() {
     private fun openDrawer() {
         if (drawerOpen) return
         drawerOpen = true
+        weatherScene?.stop() // animation pauses while drawer is open
         prefs.cleanHintCount = prefs.cleanHintCount + 1
         applyDrawerVisibility()
         if (premium) drawerView?.let { Ui.entrance(it, true) }
@@ -845,6 +1107,7 @@ class MainActivity : Activity() {
         applyDrawerVisibility()
         updateClock()
         maybeRefreshWeather()
+        updateWeatherScene()
         if (premium) cleanView?.let { Ui.entrance(it, true) }
     }
 
@@ -852,13 +1115,26 @@ class MainActivity : Activity() {
         showGlassMenu("Sahaj Home", listOf(
             "Add widget" to { addWidget() },
             "Clock style: ${Customise.clockStyleName(prefs.clockStyle)} (tap for next)" to {
-                prefs.clockStyle = Customise.nextClockStyle(prefs.clockStyle)
+                prefs.clockStyle = ProGate.nextClockStyle(prefs.clockStyle, prefs.isPro())
                 buildUi(); rebuildRows(); updateClock(); updateBanner()
+            },
+            (if (prefs.isPro())
+                "Home layout: ${Customise.HOME_LAYOUT_NAMES[prefs.homeLayout]} (tap for next)"
+             else "Home layout: Classic Clean · PRO layouts") to {
+                if (prefs.isPro()) {
+                    prefs.homeLayout = (prefs.homeLayout + 1) % Customise.HOME_LAYOUT_NAMES.size
+                    buildUi(); rebuildRows(); updateClock(); updateBanner(); updateWeatherScene()
+                } else {
+                    Ui.openPro(this,
+                        "Home layout presets beyond Classic Clean are part of " +
+                        "Sahaj Pro — 100 themes, 112 wallpapers, 100 icon styles " +
+                        "and Velvet Browser.")
+                }
             },
             "Wallpaper & Themes" to {
                 startActivity(Intent(this, ThemesActivity::class.java)) },
-            "Velvet Browser" to {
-                startActivity(Intent(this, VelvetActivity::class.java)) },
+            (if (prefs.isPro()) "Velvet Browser" else "Velvet Browser · PRO") to {
+                openVelvet() },
             "Pro" to { startActivity(Intent(this, ProActivity::class.java)) },
             "Settings" to {
                 startActivity(Intent(this, SettingsActivity::class.java)) },
@@ -892,11 +1168,20 @@ class MainActivity : Activity() {
             runOnUiThread {
                 weatherFetching = false
                 if (now != null) {
-                    val text = Weather.format(now, prefs.weatherFahrenheit)
+                    var text = Weather.format(now, prefs.weatherFahrenheit)
+                    if (!now.isDay && now.code <= 1) {
+                        val phase = WeatherSceneLogic.moonPhase(
+                            System.currentTimeMillis())
+                        text += " · " + WeatherSceneLogic.moonPhaseName(phase)
+                    }
                     prefs.weatherCacheText = text
                     prefs.weatherCacheCity = city
                     prefs.weatherCacheAt = System.currentTimeMillis()
+                    prefs.weatherCacheCode = now.code
+                    prefs.weatherCacheIsDay = now.isDay
+                    prefs.weatherCacheWind = now.windKmh.toFloat()
                     weatherView?.text = text
+                    updateWeatherScene()
                 } else if (prefs.weatherCacheText.isEmpty()) {
                     weatherView?.text = "☁ Weather offline · $city (tap to change city)"
                 }
@@ -999,7 +1284,7 @@ class MainActivity : Activity() {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://trainkahahai.live")))
         } catch (_: Exception) {
-            startActivity(Intent(this, VelvetActivity::class.java))
+            openVelvet()
         }
     }
 
@@ -1019,8 +1304,7 @@ class MainActivity : Activity() {
                 startActivity(Intent(Intent.ACTION_DIAL))
             } catch (_: Exception) { }
             "train" -> openTrain()
-            "velvet" -> startActivity(Intent(this, VelvetActivity::class.java)
-                .putExtra("url", row.payload))
+            "velvet" -> openVelvet(row.payload)
         }
     }
 
@@ -1045,9 +1329,7 @@ class MainActivity : Activity() {
                 Ui.pressable(this, premium)
             }
         val senior = prefs.seniorMode
-        dock.addView(dockButton("Velvet", true) {
-            startActivity(Intent(this, VelvetActivity::class.java))
-        })
+        dock.addView(dockButton("Velvet", true) { openVelvet() })
         dock.addView(dockButton("Search", false) { focusSearch() })
         dock.addView(dockButton("Themes", false) {
             startActivity(Intent(this, ThemesActivity::class.java))
@@ -1185,7 +1467,7 @@ class MainActivity : Activity() {
 
     private fun runGestureAction(action: String) {
         when (action) {
-            "velvet" -> startActivity(Intent(this, VelvetActivity::class.java))
+            "velvet" -> openVelvet()
             "themes" -> startActivity(Intent(this, ThemesActivity::class.java))
             "pro" -> startActivity(Intent(this, ProActivity::class.java))
             "settings" -> startActivity(Intent(this, SettingsActivity::class.java))
@@ -1217,6 +1499,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 allApps = apps
                 ensureDefaultFavourites()
+                refreshFavDock()
                 rebuildRows()
                 prefetchIcons()
                 handler.postDelayed({ entrancePlayed = true }, 900)
@@ -1345,7 +1628,9 @@ class MainActivity : Activity() {
                     q.all { it.isDigit() } && q.length == 5 ->
                         add(Row.Action("Train $q", "Check status on TrainKahaHai", "train", q))
                     q.contains(".") && !q.contains(" ") ->
-                        add(Row.Action("Open in Velvet", query, "velvet",
+                        add(Row.Action(
+                            if (prefs.isPro()) "Open in Velvet" else "Open in Velvet · PRO",
+                            query, "velvet",
                             if (q.startsWith("http")) query else "https://$query"))
                 }
                 visible
@@ -1593,10 +1878,6 @@ class MainActivity : Activity() {
                     addView(ImageView(this@MainActivity))
                     addView(TextView(this@MainActivity).apply {
                         gravity = Gravity.CENTER
-                        maxLines = 1
-                        ellipsize = android.text.TextUtils.TruncateAt.END
-                        setTextColor(Ui.TEXT)
-                        textSize = 11.5f
                     })
                 }
                 val icon = cell.getChildAt(0) as ImageView
@@ -1605,6 +1886,9 @@ class MainActivity : Activity() {
                 icon.layoutParams = LinearLayout.LayoutParams(px, px)
                     .apply { gravity = Gravity.CENTER_HORIZONTAL }
                 label.text = displayLabel(entry)
+                label.visibility = if (prefs.drawerLabels) View.VISIBLE else View.GONE
+                applyLabelStyle(label, small = true)
+                label.gravity = Gravity.CENTER
                 bindIcon(icon, entry, px)
                 return cell
             }
@@ -1639,14 +1923,20 @@ class MainActivity : Activity() {
      * OFF = the manual shape/treatment from Themes.
      */
     private fun iconTreatmentEff(): Int {
+        // Auto matching is Pro; a locked manual treatment never renders
+        // (enforceProGate already resets it — this is belt and braces).
+        if (!prefs.isPro()) {
+            return if (ProGate.iconStyleFree(prefs.iconShape, prefs.iconTreatment))
+                prefs.iconTreatment else 0
+        }
         if (!prefs.autoIconTheme) return prefs.iconTreatment
-        val def = Data100.wallpapers.getOrNull(prefs.wallpaperId) ?: Data100.wallpapers[0]
+        val def = Data100.wallpaperById(prefs.wallpaperId)
         return Customise.autoIconTreatment(def.topColor, def.bottomColor)
     }
 
     private fun iconAccentEff(): Int {
-        if (!prefs.autoIconTheme) return accent
-        val def = Data100.wallpapers.getOrNull(prefs.wallpaperId) ?: Data100.wallpapers[0]
+        if (!prefs.autoIconTheme || !prefs.isPro()) return accent
+        val def = Data100.wallpaperById(prefs.wallpaperId)
         return Customise.extractAccent(def.topColor, def.bottomColor, def.glowColor)
     }
 
@@ -1830,9 +2120,8 @@ class MainActivity : Activity() {
                             IconStyler.placeholder(row.folder.name, px0, accent))
                         holder0.label.text =
                             "${row.folder.name}  ·  ${row.folder.components.size} apps"
-                        holder0.label.textSize =
-                            (if (grid0) 12f else prefs.labelSizeSp.toFloat() +
-                                if (prefs.seniorMode) 4f else 0f) * fontScale()
+                        applyLabelStyle(holder0.label, small = grid0)
+                        if (prefs.seniorMode) holder0.label.textSize += 4f
                     }
                     is Row.Action -> {
                         holder0.icon.setImageBitmap(
@@ -1888,11 +2177,13 @@ class MainActivity : Activity() {
                 if (grid) gravity = Gravity.CENTER_HORIZONTAL
             }
             holder.label.text = row.label
-            holder.label.textSize = (if (grid) 12f else prefs.labelSizeSp.toFloat() + if (prefs.seniorMode) 4f else 0f) * fontScale()
-            holder.label.typeface = Typeface.create(
-                if (row.favourite && !grid) "sans-serif" else "sans-serif-light",
-                Typeface.NORMAL
-            )
+            holder.label.visibility =
+                if (prefs.drawerLabels || prefs.seniorMode) View.VISIBLE else View.GONE
+            applyLabelStyle(holder.label, small = grid)
+            if (prefs.seniorMode) holder.label.textSize += 4f
+            if (row.favourite && !grid && prefs.labelStyle != 2) {
+                holder.label.typeface = Typeface.create("sans-serif", Typeface.NORMAL)
+            }
             holder.label.layoutParams = LinearLayout.LayoutParams(
                 if (grid) ViewGroup.LayoutParams.MATCH_PARENT else 0,
                 ViewGroup.LayoutParams.WRAP_CONTENT,
