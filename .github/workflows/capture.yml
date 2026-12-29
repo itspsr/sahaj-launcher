@@ -24,7 +24,7 @@ jobs:
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
           sudo chown "$USER" /dev/kvm
-          sdkmanager "platforms;android-34" "build-tools;34.0.0" "emulator" "system-images;android-33;default;x86_64"
+          sdkmanager "platforms;android-36" "build-tools;35.0.0" "build-tools;34.0.0" "emulator" "system-images;android-33;default;x86_64"
 
           bash gradlew assembleDebug --console=plain
       - name: Run Sahaj and capture the interface

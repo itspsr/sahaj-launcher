@@ -5,18 +5,37 @@ plugins {
 
 android {
     namespace 'com.itspsr.sahaj'
-    compileSdk 34
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.itspsr.sahaj'
         minSdk 26
-        targetSdk 34
-        versionCode 6
-        versionName '0.6.0'
+        targetSdk 36
+        versionCode 7
+        versionName '1.0.0-alpha01'
+    }
+
+    // No fallback key for distribution. An empty environment produces an unsigned APK.
+    def signingEnv = ['SAHAJ_KEYSTORE', 'SAHAJ_STORE_PASSWORD', 'SAHAJ_KEY_ALIAS', 'SAHAJ_KEY_PASSWORD']
+        .collect { System.getenv(it) }
+    if (signingEnv.any { it } && !signingEnv.every { it }) {
+        throw new GradleException('Incomplete Sahaj signing environment. See README.md.')
+    }
+    def shouldSign = signingEnv.every { it }
+    signingConfigs {
+        if (shouldSign) {
+            distribution {
+                storeFile file(signingEnv[0])
+                storePassword signingEnv[1]
+                keyAlias signingEnv[2]
+                keyPassword signingEnv[3]
+            }
+        }
     }
 
     buildTypes {
         release {
+            if (shouldSign) signingConfig signingConfigs.distribution
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
