@@ -144,7 +144,11 @@ internal fun MainActivity.buildCleanHome(): FrameLayout {
         setTextColor(Ui.TEXT)
         gravity = Gravity.CENTER
         setShadowLayer(8f, 0f, 2f, Color.argb(140, 0, 0, 0))
-        text = prefs.weatherCacheText.ifEmpty { "Loading weather…" }
+        text = when {
+            !prefs.weatherEnabled -> "Set up weather"
+            prefs.weatherCacheCity == prefs.weatherCity -> prefs.weatherCacheText.ifEmpty { "Loading weather…" }
+            else -> "Loading weather…"
+        }
         setOnClickListener { startActivity(Intent(this@buildCleanHome, SettingsActivity::class.java)) }
     }
     col.addView(weatherView)
@@ -350,7 +354,7 @@ internal fun MainActivity.pickFavSlot(slot: Int) {
 
 internal fun MainActivity.currentWeatherScene(): WeatherSceneLogic.Scene {
     WeatherSceneLogic.previewScene(prefs.weatherPreview)?.let { return it }
-    val code = prefs.weatherCacheCode
+    val code = if (prefs.weatherEnabled && prefs.weatherCacheCity == prefs.weatherCity) prefs.weatherCacheCode else -1
     if (code < 0) {
         // No live weather yet: scene from time of day.
         val hour = java.util.Calendar.getInstance()
@@ -411,7 +415,7 @@ internal fun MainActivity.showCleanMenu() {
  * par hi). Koi polling/background service nahi — battery rule.
  */
 internal fun MainActivity.maybeRefreshWeather() {
-    if (!cleanEnabled() || drawerOpen) return
+    if (!prefs.weatherEnabled || !cleanEnabled() || drawerOpen) return
     val wv = weatherView ?: return
     val city = prefs.weatherCity.ifBlank { "Noida" }
     val fresh = prefs.weatherCacheText.isNotEmpty() &&
@@ -427,6 +431,8 @@ internal fun MainActivity.maybeRefreshWeather() {
         val now = Weather.fetch(city)
         runOnUiThread {
             weatherFetching = false
+            if (isDestroyed || isFinishing || !prefs.weatherEnabled || prefs.weatherCity != city)
+                return@runOnUiThread
             if (now != null) {
                 var text = Weather.format(now, prefs.weatherFahrenheit)
                 if (!now.isDay && now.code <= 1) {
@@ -441,8 +447,8 @@ internal fun MainActivity.maybeRefreshWeather() {
                 prefs.weatherCacheIsDay = now.isDay
                 prefs.weatherCacheWind = now.windKmh.toFloat()
                 weatherView?.text = text
-                updateWeatherScene()
-            } else if (prefs.weatherCacheText.isEmpty()) {
+                if (hasWindowFocus()) updateWeatherScene()
+            } else if (prefs.weatherCacheText.isEmpty() || prefs.weatherCacheCity != city) {
                 weatherView?.text = "☁ Weather offline · $city (tap to change city)"
             }
             // Fail + purana cache hai: purana hi dikhta rahega.

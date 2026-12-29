@@ -20,6 +20,7 @@ capture() {
 }
 sleep 7
 capture home
+grep -q 'text="Set up weather"' captures/home.xml
 adb shell input swipe 520 1580 520 480 180
 capture drawer
 sleep 1

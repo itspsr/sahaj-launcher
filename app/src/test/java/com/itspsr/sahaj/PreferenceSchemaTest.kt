@@ -21,6 +21,11 @@ class PreferenceSchemaTest {
         assertEquals(mapOf("weather_cache_at" to 0L, "weather_cache_wind" to 2f), decoded)
     }
 
+    @Test fun restoringABackupCannotEnableWeatherRequests() {
+        assertEquals(mapOf("weather_city" to "Patna"), PreferenceSchema.upgrade(7,
+            mapOf("weather_city" to "Patna", "weather_enabled" to true)))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectFutureBackup() {
         PreferenceSchema.upgrade(8, emptyMap<String, Any>())

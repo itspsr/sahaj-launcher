@@ -194,8 +194,11 @@ class SettingsActivity : Activity() {
             prefs.hideHints) { prefs.hideHints = it })
         col.addView(Ui.spacer(this, 16))
         col.addView(Ui.body(this,
-            "Weather city (no location permission needed — only this name " +
-            "is sent to Open-Meteo, cached for 30 minutes):", dim = true))
+            "Optional weather sends your saved city name and its map coordinates to Open-Meteo. " +
+            "No GPS access. Results are cached for 30 minutes.", dim = true))
+        col.addView(switchRow("Use online weather for the saved city", prefs.weatherEnabled) {
+            prefs.weatherEnabled = it
+        })
         col.addView(Ui.spacer(this, 8))
         val cityInput = android.widget.EditText(this).apply {
             setText(prefs.weatherCity)

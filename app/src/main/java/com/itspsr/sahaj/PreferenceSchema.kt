@@ -7,7 +7,7 @@ internal object PreferenceSchema {
     const val CURRENT = 7
     const val KEY = "_sahaj_schema"
 
-    fun portable(key: String) = key != KEY && key != "pro_test_unlock" && !key.startsWith("launch:")
+    fun portable(key: String) = key != KEY && key != "weather_enabled" && key != "pro_test_unlock" && !key.startsWith("launch:")
 
     fun upgrade(version: Int, source: Map<String, *>): Map<String, Any> {
         require(version in 1..CURRENT)

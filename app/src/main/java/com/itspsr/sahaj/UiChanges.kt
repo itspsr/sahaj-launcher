@@ -7,7 +7,7 @@ internal class UiChanges(before: Map<String, *>, after: Map<String, *>, styling:
     private val shared = styling || has("senior", "font_scale", "pro_test_unlock", "theme_id")
     val home = shared || has("clean_home", "wallpaper_id", "wallpaper_amoled", "wallpaper_dim",
         "home_layout", "home_widgets", "builtin_cards", "home_fav_on", "search_bar_style",
-        "hide_hints", "greeting_on", "greeting_text", "weather_effects", "weather_city",
+        "hide_hints", "greeting_on", "greeting_text", "weather_effects", "weather_enabled", "weather_city", "weather_fahrenheit",
         "clock_style", "clock_position", "clock_color", "clock_size")
     val drawer = shared || has("grid", "drawer_columns", "drawer_dim", "rail_left", "icon_dp",
         "drawer_labels", "label_lines", "label_sp", "label_style", "builtin_cards")

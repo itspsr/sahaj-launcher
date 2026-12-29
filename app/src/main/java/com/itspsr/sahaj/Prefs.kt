@@ -305,6 +305,10 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean("clock_bold", v).apply()
 
     /** City name typed by the user — weather needs no location permission. */
+    var weatherEnabled: Boolean
+        get() = sp.getBoolean("weather_enabled", false)
+        set(value) = sp.edit().putBoolean("weather_enabled", value).apply()
+
     var weatherCity: String
         get() = sp.getString("weather_city", "Noida") ?: "Noida"
         set(v) = sp.edit().putString("weather_city", v.trim()).apply()
