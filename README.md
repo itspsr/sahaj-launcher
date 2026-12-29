@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/assets/logo.png" width="80" alt="">
+<img src="docs/assets/banner.png" width="100%" alt="Sahaj Android Launcher">
 
 # Sahaj Launcher
 
@@ -17,7 +17,7 @@ Android 8.0+ · Kotlin · MIT · v0.6.0 beta
   <img src="docs/assets/sahaj-tour.gif" width="240" alt="Sahaj screen recording showing the app drawer and local search">
 </picture>
 
-*Android 13 emulator · [Open GIF](docs/assets/sahaj-tour.gif) · [Still image](docs/assets/sahaj-home.webp)*
+*[1.0 alpha preview](https://github.com/itspsr/sahaj-launcher/pull/2) · Android 13 emulator · [Open GIF](docs/assets/sahaj-tour.gif) · [Still image](docs/assets/sahaj-home.webp)*
 
 </div>
 
@@ -43,10 +43,15 @@ To switch back, open **Settings → Apps → Default apps → Home app** and sel
 
 *Local search · Grid view*
 
+<a href="docs/assets/sahaj-landscape.webp"><img src="docs/assets/sahaj-landscape.webp" width="57%" alt="Camera search in landscape"></a>
+<a href="docs/assets/sahaj-tablet.webp"><img src="docs/assets/sahaj-tablet.webp" width="28%" alt="Two-column Home on a tablet-sized emulator"></a>
+
+*Landscape search · Wide Home*
+
 
 </div>
 
-Captured from the debug APK on an Android 13 emulator. Tap a screenshot to enlarge it. [See the theme picker](docs/assets/sahaj-themes.webp) · [Capture workflow](https://github.com/itspsr/sahaj-launcher/actions/runs/52530136087)
+Captured from the debug APK on an Android 13 emulator. Tap a screenshot to enlarge it. [See the theme picker](docs/assets/sahaj-themes.webp) · [Capture workflow](https://github.com/itspsr/sahaj-launcher/actions/runs/52587055259)
 
 - **Find apps** with the alphabet rail on either side, or search using Hinglish words like `gaana` and `paisa`.
 - **Make it yours** with widgets, clock styles, wallpapers and adjustable labels.
