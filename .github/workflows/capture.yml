@@ -1,0 +1,41 @@
+name: Capture Sahaj on Android
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/capture.yml'
+      - 'tools/capture.sh'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android 13 and build the debug APK
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          sudo chown "$USER" /dev/kvm
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "emulator" "system-images;android-33;default;x86_64"
+          echo no | avdmanager create avd -n sahaj -k "system-images;android-33;default;x86_64" -d pixel_5
+          bash gradlew assembleDebug --console=plain
+      - name: Run Sahaj and capture the interface
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          "$ANDROID_HOME/emulator/emulator" -avd sahaj -no-window -no-snapshot -no-audio -no-boot-anim -gpu swiftshader_indirect > /tmp/avd.log 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 300 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = "1" ]; do sleep 3; done' || { tail -80 /tmp/avd.log; exit 1; }
+          bash tools/capture.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sahaj-android-33
+          path: captures/
+          if-no-files-found: error
