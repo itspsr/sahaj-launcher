@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0-alpha01 · Phase 1 · Unreleased
+
+- Target SDK 36, retain minSdk 26 and the existing application ID.
+- Separate home, drawer, search, gesture, folder and widget code. Update affected views after settings changes and reuse prepared search labels.
+- Apply system and keyboard insets, support predictive Back, restore search and widget state and use two columns on wide windows.
+- Migrate preferences and backups to schema 7, preserving folder and favourite formats. Keep launch counts and local Pro flags out of backups.
+- Make online weather opt-in, retaining the saved city. Enable it again in Settings after updating.
+- Add environment-based release signing, emulator captures and a [benchmark and manual test record](PHASE1.md). Physical-device checks are pending.
+
 ### v0.6.0
 - **Free vs Pro gating:** Free = 10 themes, 10 wallpapers (Signature
   Aurora Mesh + 9 classic), 10 icon styles (Original treatment, all 10

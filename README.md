@@ -10,7 +10,7 @@ Pin five favourites. Slide through the alphabet. Type **photo wala** to find you
 
 [Website](https://itspsr.github.io/sahaj-launcher/) · [Download](https://itspsr.github.io/sahaj-launcher/download.html) · [Install](#install) · [Support](https://itspsr.github.io/sahaj-launcher/support.html)
 
-Android 8.0+ · Kotlin · MIT · v0.6.0 beta
+Android 8.0+ · Kotlin · MIT · 1.0.0-alpha01 preview
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/assets/sahaj-home.webp">
@@ -20,6 +20,14 @@ Android 8.0+ · Kotlin · MIT · v0.6.0 beta
 *Android 13 emulator · [Open GIF](docs/assets/sahaj-tour.gif) · [Still image](docs/assets/sahaj-home.webp)*
 
 </div>
+
+## Phase 1 preview
+
+This branch targets Android 16. It adapts Home to wide windows, preserves an active search across resizing and updates individual views when settings change. Search reuses prepared app labels on the device.
+
+[Benchmark results and phone checklist](PHASE1.md) · [Review the changes](https://github.com/itspsr/sahaj-launcher/pull/2)
+
+The public download is still **0.6.0 beta**. The images above and below show the alpha build on an emulator. Physical phone behaviour is unverified.
 
 ## Install
 
@@ -43,10 +51,15 @@ To switch back, open **Settings → Apps → Default apps → Home app** and sel
 
 *Local search · Grid view*
 
+<a href="docs/assets/sahaj-landscape.webp"><img src="docs/assets/sahaj-landscape.webp" width="57%" alt="Camera search in landscape"></a>
+<a href="docs/assets/sahaj-tablet.webp"><img src="docs/assets/sahaj-tablet.webp" width="28%" alt="Two-column Home on a tablet-sized emulator"></a>
+
+*Landscape search · Wide Home*
+
 
 </div>
 
-Captured from the debug APK on an Android 13 emulator. Tap a screenshot to enlarge it. [See the theme picker](docs/assets/sahaj-themes.webp) · [Capture workflow](https://github.com/itspsr/sahaj-launcher/actions/runs/52530136087)
+Captured from the debug APK on an Android 13 emulator. Tap a screenshot to enlarge it. [See the theme picker](docs/assets/sahaj-themes.webp) · [Capture workflow](https://github.com/itspsr/sahaj-launcher/actions/runs/52587055259)
 
 - **Find apps** with the alphabet rail on either side, or search using Hinglish words like `gaana` and `paisa`.
 - **Make it yours** with widgets, clock styles, wallpapers and adjustable labels.
@@ -82,21 +95,35 @@ The beta starts in Free mode. Use **Preview Pro** to try the expanded library an
 
 ## Privacy
 
-No account, ads or analytics. App search, launch counts and favourites use on-device data. Weather uses Open-Meteo for the city you enter. Velvet loads websites you visit. Web and voice searches can open external apps.
+No account, ads or analytics. App search, launch counts and favourites use on-device data. Online weather is off by default in the alpha. Enable it in Settings to send your saved city and its map coordinates to Open-Meteo. Velvet loads websites you visit. Web and voice searches can open external apps.
 
 [Privacy policy](https://itspsr.github.io/sahaj-launcher/privacy.html) · [Android permissions](app/src/main/AndroidManifest.xml)
 
 ## Build from source
 
-Use JDK 17, Android SDK Platform 34 and Build Tools 34. The application ID is `com.itspsr.sahaj`.
+Use JDK 17, Android SDK Platform 36 and Build Tools 35.0.0. The application ID is `com.itspsr.sahaj`.
 
 ```bash
 git clone https://github.com/itspsr/sahaj-launcher.git
 cd sahaj-launcher
-bash gradlew testDebugUnitTest assembleDebug
+git switch phase-1/foundation
+bash gradlew testDebugUnitTest assembleDebug assembleRelease
 ```
 
 The debug APK is at `app/build/outputs/apk/debug/app-debug.apk`. On Windows use `gradlew.bat` in place of `bash gradlew`.
+
+### Release signing
+
+Set all four environment variables through your local secret manager or CI before running `bash gradlew --no-daemon assembleRelease`.
+
+| Variable | Value |
+| --- | --- |
+| `SAHAJ_KEYSTORE` | Absolute path to a private keystore outside this checkout |
+| `SAHAJ_STORE_PASSWORD` | Keystore password |
+| `SAHAJ_KEY_ALIAS` | Signing key alias |
+| `SAHAJ_KEY_PASSWORD` | Key password |
+
+With all four unset, the release is unsigned. Partial configuration fails the build. CI generates a disposable certificate for verification and publishes only a debug artifact. Keep the original installation's signing key for upgrades.
 
 [Build workflow](https://github.com/itspsr/sahaj-launcher/actions/workflows/build.yml) · [Report a bug](https://github.com/itspsr/sahaj-launcher/issues/new)
 
