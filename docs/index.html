@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sahaj Launcher v0.6.0 — Minimal Android Launcher, 100 Themes, 112 Wallpapers, 100 Icon Styles</title>
-<meta name="description" content="Sahaj v0.6.0 is a minimal, premium Android launcher: Clean Home, flip clock, live weather scene, Hinglish search and alphabet rail. Free: 10 themes, 10 wallpapers, 10 icon styles. Pro: 100 themes, 112 wallpapers, 100 icon styles, 10 clock styles and the Velvet private browser. No ads, no tracking, local-only, Android 8.0+.">
+<title>Sahaj Launcher — A minimal Android home screen</title>
+<meta name="description" content="Find Android apps with one hand using Sahaj Launcher. Pin five favourites, search in Hinglish and personalise your home screen. Open source for Android 8.0+.">
 <meta name="keywords" content="android launcher, minimal launcher, minimalist home screen, Niagara alternative, one-handed launcher, alphabet rail, Hinglish search, AMOLED launcher, wallpaper, icon pack, icon styles, themes, private browser, Velvet Browser, digital wellbeing, focus launcher, privacy launcher, no ads, open source, Kotlin, low RAM launcher, battery friendly, Hindi launcher, India, free launcher, pro launcher">
 <meta name="author" content="Pratik Kumar">
 <link rel="canonical" href="https://itspsr.github.io/sahaj-launcher/">
@@ -29,7 +29,7 @@
   "name": "Sahaj Launcher",
   "operatingSystem": "Android 8.0+",
   "applicationCategory": "UtilitiesApplication",
-  "description": "Minimal premium Android launcher with Clean Home, alphabet rail, Hinglish search, themes, wallpapers, icon styles and the Velvet private browser (Pro). Free tier: 10 themes, 10 wallpapers, 10 icon styles. Pro: 100 themes, 112 wallpapers, 100 icon styles, 10 clock styles. No ads, no tracking, local-only.",
+  "description": "Minimal premium Android launcher with Clean Home, alphabet rail, Hinglish search, themes, wallpapers, icon styles and the Velvet private browser (Pro). Free tier: 10 themes, 10 wallpapers, 10 icon styles. Pro: 100 themes, 112 wallpapers, 100 icon styles, 10 clock styles. No ads, no tracking, on-device preferences.",
   "url": "https://itspsr.github.io/sahaj-launcher/",
   "downloadUrl": "https://github.com/itspsr/sahaj-launcher/releases",
   "softwareVersion": "0.6.0",
@@ -44,15 +44,16 @@
 <header>
   <div class="wrap nav">
     <a class="logo" href="./"><img src="assets/logo.png" alt="Sahaj Launcher logo — champagne ring with centre dot" width="34" height="34">Sahaj</a>
-    <nav aria-label="Primary">
+    <a class="nav-cta" href="#download">Get Sahaj</a>
+    <button class="menu" aria-expanded="false" aria-controls="links" hidden>Menu</button>
+    <nav aria-label="Primary" id="links">
       <a href="#features">Features</a>
-      <a href="#customize">100 / 112 / 100</a>
-      <a href="#icons">Icon Gallery</a>
-      <a href="#velvet">Velvet</a>
+      <a href="#customize">Themes</a>
+      <a href="#icons">Icons</a>
       <a href="#pro">Free vs Pro</a>
       <a href="#faq">FAQ</a>
+      <a href="support.html">Support</a>
       <a href="https://github.com/itspsr/sahaj-launcher">GitHub</a>
-      <a class="nav-cta" href="https://github.com/itspsr/sahaj-launcher/releases">Download</a>
     </nav>
   </div>
 </header>
@@ -62,44 +63,30 @@
 <section class="hero">
   <div class="wrap hero-grid">
     <div>
-      <p class="eyebrow reveal">Minimal Android Launcher · v0.6.0 Beta</p>
-      <h1 class="reveal d1">Simple phone.<br><span class="grad">A calm home screen.</span></h1>
-      <p class="lede reveal d2">Sahaj replaces clutter with calm: a Clean Home with flip
-      clock, live weather scene and the real moon phase, 5 favourite apps, widgets and a
-      one-handed drawer with an A–Z thumb rail and Hinglish search. Start free with
-      <strong>10 themes, 10 wallpapers and 10 icon styles</strong> — Pro opens up
-      <strong>100 themes, 112 wallpapers, 100 icon styles</strong> and the Velvet
-      private browser.</p>
-      <div class="cta reveal d3">
-        <a class="btn primary" href="https://github.com/itspsr/sahaj-launcher/releases">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15 7.5 10.5"/><path d="M4 19h16"/></svg>
-          Download APK (beta)</a>
-        <a class="btn" href="https://github.com/itspsr/sahaj-launcher">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>
-          View on GitHub</a>
-        <a class="btn" href="https://github.com/sponsors/itspsr">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.4 5 7.8 5c1.7 0 3.3.9 4.2 2.3C12.9 5.9 14.5 5 16.2 5c2.4 0 4.3 2 4.3 4.6 0 3.7-3.5 6.9-8.5 10.9Z"/></svg>
-          Sponsor</a>
+      <p class="eyebrow">Sahaj Launcher &nbsp; / &nbsp; Android 8.0+</p>
+      <h1>Less clutter.<br><span class="grad">More room.</span></h1>
+      <p class="lede">Keep five favourite apps within reach. Find the rest with a slide of your thumb or a few words in Hinglish.</p>
+      <div class="cta">
+        <a class="btn primary" href="#download">Get the beta ↓</a>
+        <a class="btn" href="https://github.com/itspsr/sahaj-launcher">GitHub</a>
       </div>
-      <p class="hero-note reveal d3">No ads · No tracking · Local-only · Android 8.0+ · ~1 MB</p>
-      <div class="hero-stats reveal d3" aria-label="Free and Pro summary">
-        <span><b>Free</b> 10 themes · 10 wallpapers · 10 icons</span>
-        <span><b>Pro</b> 100 · 112 · 100 + Velvet Browser</span>
-      </div>
+      <p class="hero-note">Open source · No ads · No tracking</p>
     </div>
 
-    <div class="phone-stage reveal d2">
+    <div class="phone-stage">
       <div class="phone-tilt" id="heroPhone">
         <div class="phone-frame">
-          <img src="assets/preview-home.png" width="540" height="1080"
+          <img id="preview" fetchpriority="high" src="assets/preview-home.png" width="540" height="1080"
                alt="Sahaj Launcher Clean Home preview with flip clock, live weather scene, moon, favourite apps dock and clean search bar">
         </div>
-        <div class="chip c1"><b>100</b><small>Themes · Pro</small></div>
-        <div class="chip c2"><b>112</b><small>Wallpapers · Pro</small></div>
-        <div class="chip c3"><b>100</b><small>Icon styles · Pro</small></div>
-        <div class="chip c4"><b>Velvet</b><small>Private browser · Pro</small></div>
-        <div class="phone-shadow" aria-hidden="true"></div>
       </div>
+      <div class="switcher" role="group" aria-label="Design previews" hidden>
+        <button aria-pressed="true" data-shot="preview-home.png">Home</button>
+        <button aria-pressed="false" data-shot="preview-grid.png">Grid</button>
+        <button aria-pressed="false" data-shot="preview-themes.png">Themes</button>
+        <button aria-pressed="false" data-shot="demo.gif">Play GIF</button>
+      </div>
+      <small id="caption" aria-live="polite">Design preview · Clean Home</small>
     </div>
   </div>
 </section>
@@ -108,14 +95,14 @@
 <section id="features">
   <div class="wrap">
     <p class="eyebrow reveal">Features</p>
-    <h2 class="reveal d1">Calm by design, <span class="grad">capable by default</span></h2>
-    <p class="sub reveal d2">Everything a modern home screen needs, nothing it doesn't.
-    The core launcher is free — no paywall on the basics. Pro is for the full
+    <h2 class="reveal d1">A home screen <span class="grad">you can shape</span></h2>
+    <p class="sub reveal d2">
+    The core launcher is free. Pro is for the full
     customization library and the Velvet Browser.</p>
     <div class="grid">
       <article class="card reveal" data-tilt>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 4l8 7.5"/><path d="M6 10v9h12v-9"/></svg></div>
-        <span class="tag">Clean Home</span><h3>Calm, not cluttered</h3>
+        <span class="tag">Clean Home</span><h3>Your home screen</h3>
         <p>Signature Aurora Mesh wallpaper, clock, date, live weather, your 5 favourite
         apps and a clean search bar with no Google label. Swipe up for all apps.
         Weather needs only a city name, never location permission.</p></article>
@@ -168,7 +155,7 @@
 
       <article class="card reveal d2" data-tilt>
         <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="15" height="8" rx="2.5"/><path d="M21 11v2"/><rect x="5.5" y="10.5" width="8" height="3" rx="1" fill="currentColor" stroke="none"/></svg></div>
-        <span class="tag">Battery</span><h3>Built to sip, never hang</h3>
+        <span class="tag">Battery</span><h3>Designed for lighter use</h3>
         <p>Native Kotlin, zero background services, zero polling, zero wakelocks.
         ~1 MB APK with zero third-party dependencies. Lite mode auto-enables on
         modest hardware.</p></article>
@@ -199,7 +186,7 @@
         <div class="l">Clock styles</div><div class="s">Flip Clock + Thin Minimal free · 10 with Pro</div></div>
     </div>
 
-    <div class="carousel reveal" aria-label="Sahaj Launcher previews — scroll sideways">
+    <div class="carousel reveal" tabindex="0" role="region" aria-label="Sahaj Launcher previews — scroll sideways">
       <figure><div class="shot"><img src="assets/preview-home.png" width="540" height="1080" loading="lazy"
         alt="Sahaj Clean Home preview with flip clock, weather scene and favourite apps"></div>
         <figcaption>Clean Home</figcaption></figure>
@@ -215,12 +202,8 @@
       <figure><div class="shot"><img src="assets/preview-pro.png" width="540" height="1080" loading="lazy"
         alt="Sahaj Pro preview"></div>
         <figcaption>Sahaj Pro</figcaption></figure>
-      <figure><div class="shot"><img src="assets/demo.gif" width="270" height="540" loading="lazy"
-        alt="Sahaj demo animation — alphabet rail, Hinglish search, themes and Velvet"></div>
-        <figcaption>Demo</figcaption></figure>
     </div>
-    <p class="sub" style="margin:6px 0 0">Screenshots on this page are UI previews
-    rendered from the design, not device screenshots.</p>
+    <p class="sub">Illustrated interface previews · <a href="assets/demo.gif">Open animated demo</a></p>
   </div>
 </section>
 
@@ -228,12 +211,13 @@
 <section id="icons">
   <div class="wrap">
     <p class="eyebrow reveal">Icon Gallery</p>
-    <h2 class="reveal d1">All <span class="grad">100 icon styles</span>, shown honestly</h2>
+    <h2 class="reveal d1">Choose an <span class="grad">icon style</span></h2>
     <p class="sub reveal d2">10 shapes × 10 treatments, applied to every app icon at draw
     time. The first row — the <strong>Original treatment in all 10 shapes</strong> — is
     free. The other 90 styles are Pro. Every style is below, with its name.</p>
 
-    <div class="gallery-tools reveal" role="group" aria-label="Filter icon styles">
+    <details class="gallery-panel"><summary>Explore all 100 icon styles</summary>
+    <div class="gallery-tools reveal" hidden role="group" aria-label="Filter icon styles">
       <button class="chip-btn" type="button" data-filter="all" aria-pressed="true">All 100</button>
       <button class="chip-btn" type="button" data-filter="free" aria-pressed="false">Free · 10</button>
       <button class="chip-btn" type="button" data-filter="pro" aria-pressed="false">Pro · 90</button>
@@ -254,6 +238,7 @@
       <img class="sprite-fallback" src="assets/icon-styles.png" width="1600" height="1600"
            alt="All 100 Sahaj icon styles in a 10 by 10 grid — 10 treatments by 10 shapes" loading="lazy">
     </noscript>
+    </details>
   </div>
 </section>
 
@@ -279,13 +264,12 @@
         <a class="btn" href="#pro">See Free vs Pro</a>
       </div>
     </div>
-    <div class="phone-stage reveal d2">
+    <div class="phone-stage">
       <div class="phone-tilt">
         <div class="phone-frame">
           <img src="assets/preview-velvet.png" width="540" height="1080" loading="lazy"
                alt="Velvet private browser preview inside Sahaj Launcher (Pro feature)">
         </div>
-        <div class="chip c2"><b>Velvet</b><small>Pro only</small></div>
         <div class="phone-shadow" aria-hidden="true"></div>
       </div>
     </div>
@@ -354,7 +338,7 @@
     and both modes are available on Free and Pro alike.</p>
     <div class="table-wrap reveal">
       <table>
-        <thead><tr><th scope="col"></th><th scope="col">Premium</th><th scope="col">Lite</th></tr></thead>
+        <thead><tr><th scope="col">Feature</th><th scope="col">Premium</th><th scope="col">Lite</th></tr></thead>
         <tbody>
           <tr><td>Auto-detected on</td><td>90Hz+ display and/or 6GB+ RAM</td><td>Everything else</td></tr>
           <tr><td>Design</td><td>Glass dock &amp; search, thin typography, one accent, minimal aesthetic</td><td>Flat, calm, no blur</td></tr>
@@ -370,20 +354,19 @@
 <section id="privacy-battery">
   <div class="wrap">
     <p class="eyebrow reveal">Battery &amp; Privacy</p>
-    <h2 class="reveal d1">Engineered to sip battery <span class="grad">and never hang</span></h2>
+    <h2 class="reveal d1">How Sahaj uses <span class="grad">your phone</span></h2>
     <div class="grid" style="margin-top:36px">
-      <article class="card reveal" data-tilt><h3>Zero background work</h3>
+      <article class="card reveal" data-tilt><h3>Clock updates</h3>
         <p>No services, no polling, no wakelocks, no analytics. The clock ticks
         only while your home screen is visible.</p></article>
-      <article class="card reveal d1" data-tilt><h3>~1 MB, zero dependencies</h3>
+      <article class="card reveal d1" data-tilt><h3>Native Android</h3>
         <p>Native Kotlin with framework Views. No Compose, no AppCompat, no
         third-party SDKs phoning home.</p></article>
       <article class="card reveal d2" data-tilt><h3>Cached, not churned</h3>
         <p>Apps load once and cache; icons decode at display size into a small
-        memory cache. Wallpapers render only when applied.</p></article>
-      <article class="card reveal d3" data-tilt><h3>Local-only privacy</h3>
-        <p>No account, no ads, no tracking. The launcher never uses the
-        internet — only the Velvet Browser (Pro) does. See the
+        memory cache. Sahaj renders wallpapers on demand.</p></article>
+      <article class="card reveal d3" data-tilt><h3>Network access</h3>
+        <p>No account, no ads, no tracking. Weather uses Open-Meteo and Velvet loads websites you visit. See the
         <a href="privacy.html">privacy policy</a>.</p></article>
     </div>
   </div>
@@ -414,7 +397,7 @@
 <section class="faq" id="faq">
   <div class="wrap">
     <p class="eyebrow reveal">FAQ</p>
-    <h2 class="reveal d1">Questions, <span class="grad">answered honestly</span></h2>
+    <h2 class="reveal d1">Questions, <span class="grad">answered</span></h2>
     <div class="reveal d2">
     <details><summary>What is free, and what is Pro?</summary>
       <p>Free: 10 themes, 10 wallpapers (Signature Aurora Mesh + 9 classic), 10 icon
@@ -447,7 +430,7 @@
       hardware, and there are no background services. Premium/Lite is about your
       device and is separate from Free/Pro.</p></details>
     <details><summary>Does Sahaj collect my data?</summary>
-      <p>No. Local-only: no account, analytics, ads or tracking. See the
+      <p>No. On-device preferences: no account, analytics, ads or tracking. See the
       <a href="privacy.html">privacy policy</a>.</p></details>
     </div>
   </div>
@@ -496,11 +479,50 @@
   var reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var finePointer = window.matchMedia("(pointer: fine)").matches;
 
+  const menu = document.querySelector(".menu");
+  const nav = document.querySelector(".nav");
+  menu.hidden = false;
+  nav.classList.add("ready");
+  function toggleMenu(open) {
+    menu.setAttribute("aria-expanded", String(open));
+    menu.textContent = open ? "Close" : "Menu";
+  }
+  menu.onclick = () => toggleMenu(menu.getAttribute("aria-expanded") !== "true");
+  document.addEventListener("click", e => {
+    if (!menu.contains(e.target)) toggleMenu(false);
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && menu.getAttribute("aria-expanded") === "true") {
+      toggleMenu(false);
+      menu.focus();
+    }
+  });
+  nav.addEventListener("focusout", e => {
+    if (e.relatedTarget && !nav.contains(e.relatedTarget)) toggleMenu(false);
+  });
+
+  const preview = document.getElementById("preview");
+  const shots = document.querySelectorAll("[data-shot]");
+  const captions = ["Clean Home", "App grid", "Theme picker", "Animated tour"];
+  document.querySelector(".switcher").hidden = false;
+  shots.forEach((button, index) => {
+    button.onclick = () => {
+      const stop = index === 3 && button.getAttribute("aria-pressed") === "true";
+      const next = stop ? 0 : index;
+      shots.forEach((el, i) => el.setAttribute("aria-pressed", String(next === i)));
+      shots[3].textContent = next === 3 ? "Stop GIF" : "Play GIF";
+      preview.src = "assets/" + shots[next].dataset.shot;
+      preview.alt = "Sahaj Launcher · " + captions[next];
+      document.getElementById("caption").textContent = "Design preview · " + captions[next];
+    };
+  });
+
   /* ---- scroll reveal ---- */
   var revealEls = document.querySelectorAll(".reveal");
-  if (reduced || !("IntersectionObserver" in window)) {
+  if (reduced || !finePointer || !("IntersectionObserver" in window)) {
     revealEls.forEach(function (el) { el.classList.add("in"); });
   } else {
+    document.body.classList.add("animate");
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (entry.isIntersecting) {
@@ -508,7 +530,7 @@
           io.unobserve(entry.target);
         }
       });
-    }, { threshold: 0.12, rootMargin: "0px 0px -6% 0px" });
+    }, { threshold: 0.01, rootMargin: "0px 0px -6% 0px" });
     revealEls.forEach(function (el) { io.observe(el); });
   }
 
@@ -593,6 +615,7 @@
     }
   }
 
+  document.querySelector(".gallery-tools").hidden = false;
   var tierFilter = "all";
   function applyFilter() {
     var treatment = select.value;
@@ -612,13 +635,19 @@
   document.querySelectorAll("[data-filter]").forEach(function (btn) {
     btn.addEventListener("click", function () {
       tierFilter = btn.dataset.filter;
+      select.value = "all";
       document.querySelectorAll("[data-filter]").forEach(function (b) {
         b.setAttribute("aria-pressed", b === btn ? "true" : "false");
       });
       applyFilter();
     });
   });
-  select.addEventListener("change", applyFilter);
+  select.addEventListener("change", () => {
+    tierFilter = "all";
+    document.querySelectorAll("[data-filter]").forEach(btn =>
+      btn.setAttribute("aria-pressed", String(btn.dataset.filter === "all")));
+    applyFilter();
+  });
   applyFilter();
 })();
 </script>

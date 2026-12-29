@@ -1,0 +1,99 @@
+# Changelog
+
+### v0.6.0
+- **Free vs Pro gating:** Free = 10 themes, 10 wallpapers (Signature
+  Aurora Mesh + 9 classic), 10 icon styles (Original treatment, all 10
+  shapes), 2 clock styles (Flip Clock, Thin Minimal) and core
+  customisation (Clean Home, drawer list/grid, alphabet rail, Hinglish
+  search, 5 favourites, widgets, live weather scene, labels, accent
+  colours, font/icon size, Parents/Senior Mode, focus modes,
+  backup/restore, AMOLED wallpaper variant, Screen-resolution wallpaper
+  apply, double-tap Search)
+- **Pro =** 100 themes, 112 wallpapers (100 classic + 12 Signature), 100
+  icon styles (10 shapes × 10 treatments, all-100 picker with previews),
+  Velvet Browser (Pro-only; free users see a Pro upsell), 10 clock styles,
+  advanced customisation (auto icon-theme matching, 2K/4K/8K wallpaper
+  resolution, swipe left/right actions, Floating Glass/Minimal Line
+  search bar styles, home layout presets) and Pro modules (Ruko Shield
+  working; Train/FormReady/BharatBox/Seller/Security coming)
+- **Honest beta:** Pro payment is not live yet — no price, no fake
+  purchase flow. The Pro screen has a “Preview Pro (demo unlock for
+  testing — payment coming soon)” toggle, default Free, stored only as a
+  local flag. Android 8.0+, ~1 MB, 3 permissions; device retest pending
+
+### v0.5.0
+- **Live weather scene around the clock:** cloudy = drifting clouds,
+  rain = falling streaks, sunny = glowing sun with rays, windy = wind
+  streaks + drifting leaves, clear night = stars + real moon phase
+  (crescent/half/gibbous/full with bright halo), snow, fog, subtle
+  lightning. Weather now also fetches wind speed + day/night from
+  Open-Meteo. Settings: effects On/Subtle/Off and a scene preview
+  picker. ~30fps cap, ≤60 particles, only while home is visible,
+  static in Lite mode — battery rule intact
+- **5 favourite apps dock** on Clean Home (glass row above the search
+  bar, auto icon theme applies, labels follow label settings);
+  long-press a slot or use Settings to change each app; smart defaults
+  Phone / Messages / Camera / WhatsApp (else browser) / Chrome (else
+  Velvet); show/hide toggle
+- **Google label removed** from the search bar — clean pill with search
+  glyph + "Search" + mic; new Floating Glass and Minimal Line styles
+- **More labels:** drawer/favourite label toggles, label size, colour,
+  style (plain/pill/bold), max lines, and a custom greeting label
+  under the date
+- **4 new clock styles (10 total):** Neon Glow, Serif Elegant, Outline,
+  Gradient Pop
+- **Home layout presets:** Classic Clean, Clock Top, Minimal Center,
+  Dock Focus
+- **12 Signature gradient-mesh wallpapers** (112 total), shown first in
+  the picker; new default home wallpaper
+- Still exactly 3 permissions; unit tests 16/16 (moon phase, weather
+  scene mapping, favourite-slot persistence added). Weather scene and
+  favourite dock are not yet device-verified
+
+### v0.4.0
+- **English UI everywhere** — home, drawer, settings, menus, weather,
+  Senior Mode and Ruko Shield (Hinglish search aliases still work)
+- **6 clock styles**, default flip clock style: Flip Clock, Thin Minimal,
+  Bold Modern, Analog Premium, LED Digital, Stacked — long-press the clock
+  to cycle; size/position/colour settings
+- **Auto icon theme (default on):** all app icons follow the wallpaper/
+  theme colours and update when the wallpaper changes; manual 100-style
+  override remains
+- **Real home widgets:** system widget picker + bind/configure flow, up to
+  3 widgets under the clock, S/M/L heights, long-press to resize/remove;
+  built-in info card toggle in the same area. No extra permission needed
+- **AMOLED variant for all 100 wallpapers** (pure-black base) and
+  **Screen/2K/4K/8K** wallpaper apply resolution, with AMOLED/2K/4K/8K
+  badges in the picker
+- Extra customisation: accent presets, font scale, drawer columns/dim,
+  search-bar styles, date formats, weather °C/°F, swipe-left/right
+  actions, haptics and hide-hints toggles
+- Still exactly 3 permissions; unit tests 13/13. Widget bind flow, flip
+  animation and 8K apply are not yet device-verified
+
+### v0.3.0
+- **Clean Home redesign (default):** no apps on home — premium wallpaper
+  background, large clock (thin/bold, system 12/24h), date, weather info
+  and Google search bar with voice-search mic
+- Weather via Open-Meteo: type your city in Settings (default Noida), no
+  location permission, cached 30 minutes, fetched only while home is
+  visible, graceful offline fallback to last cached value
+- Swipe up opens the full v0.2 app drawer (list/grid, alphabet rail,
+  Hinglish search, shortcuts, folders, Smart Favourites, Focus Modes);
+  back/home returns to Clean Home; long-press home = wallpaper/settings menu
+- Settings: Clean Home toggle, search-bar toggle, clock style, weather city
+- Still exactly 3 permissions; unit tests 10/10
+
+### v0.2.0
+- **Icon fix:** app logos now render density-correct with proper adaptive-icon
+  layer overscan, a LauncherApps → PackageManager fallback chain, instant
+  letter-avatar placeholders and 3-thread icon loading. A cell is never blank.
+- App shortcuts in long-press glass menu; pop-up folders
+- Smart Favourites, Focus Modes, Usage Breaker, Senior Mode
+- Widget-lite card stack, calculator + actions in search
+- Backup & Restore (JSON via Storage Access Framework)
+- Wallpaper dim slider, dock Search button, press ripple
+
+### v0.1.0
+- First beta: list + grid, alphabet rail, Hinglish search, 100/100/100
+  themes/wallpapers/icon styles, Velvet Browser, Pro modules, Premium/Lite.
