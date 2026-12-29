@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run only on a fresh, disposable Android emulator.
 set -euo pipefail
-[[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]] || exit 1
+[[ "$(adb get-serialno)" == emulator-* ]] || exit 1
 mkdir -p captures
 pkg=com.itspsr.sahaj
 adb shell wm size 1080x2340
@@ -52,3 +52,32 @@ sleep 2
 adb shell input swipe 520 1580 520 480 180
 sleep 2
 if tap_label "themes"; then capture themes; fi
+# Record live transitions on the same fresh emulator, with no overlays.
+adb shell input keyevent HOME
+sleep 2
+adb shell screenrecord --size 720x1560 --bit-rate 4000000 --time-limit 14 /sdcard/tour.mp4 &
+recorder=$!
+sleep 3
+adb shell input swipe 520 1580 520 480 180
+sleep 3
+adb shell input keyevent HOME
+sleep 2
+adb shell input tap 440 2010
+sleep 1
+for key in c a m; do
+  adb shell input text "$key"
+  sleep .4
+done
+sleep 2
+adb shell input keyevent HOME
+if wait "$recorder"; then adb pull /sdcard/tour.mp4 captures/; fi
+
+# Exercise the grid using the debug build's normal saved setting.
+adb shell am force-stop "$pkg"
+adb shell run-as "$pkg" mkdir -p shared_prefs
+printf '%s\n' '<map><boolean name="grid" value="true" /></map>' |
+  adb shell -T run-as "$pkg" tee shared_prefs/sahaj.xml >/dev/null
+adb shell am start -W -n "$pkg/.MainActivity"
+sleep 3
+adb shell input swipe 520 1580 520 480 180
+capture grid
