@@ -100,6 +100,9 @@ class WeatherSceneView(context: Context) : View(context) {
         }
     /** 0 = off (draw nothing), 1 = subtle, 2 = full. */
     var intensity: Int = 2
+    private val wide = with(resources.configuration) {
+        WindowPolicy.twoColumns(screenWidthDp, screenHeightDp)
+    }
     var animated: Boolean = true
     var accentColor: Int = Data100.DEFAULT_ACCENT
 
@@ -203,9 +206,9 @@ class WeatherSceneView(context: Context) : View(context) {
         (base * scale).toInt().coerceIn(0, 255)
 
     private fun drawSun(canvas: Canvas, w: Float, h: Float, t: Float, scale: Float) {
-        val cx = w * 0.82f
-        val cy = h * 0.13f
-        val r = w * 0.075f
+        val cx = w * (if (wide) 0.50f else 0.82f)
+        val cy = h * (if (wide) 0.48f else 0.13f)
+        val r = minOf(w, h) * 0.075f
         // Glow
         paint.style = Paint.Style.FILL
         paint.shader = RadialGradient(
@@ -238,9 +241,9 @@ class WeatherSceneView(context: Context) : View(context) {
     }
 
     private fun drawMoon(canvas: Canvas, w: Float, h: Float, scale: Float) {
-        val cx = w * 0.82f
-        val cy = h * 0.13f
-        val r = w * 0.07f
+        val cx = w * (if (wide) 0.50f else 0.82f)
+        val cy = h * (if (wide) 0.48f else 0.13f)
+        val r = minOf(w, h) * 0.07f
         val phase = WeatherSceneLogic.moonPhase(System.currentTimeMillis())
         val illum = WeatherSceneLogic.moonIllumination(phase).toFloat()
         // Bright halo, stronger near full moon

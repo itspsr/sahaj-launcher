@@ -65,7 +65,12 @@ internal fun MainActivity.buildWidgetArea(): View {
         holder.addView(hostView, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         col.addView(holder)
-        updateWidgetSize(widgetId, heightDp)
+        holder.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            val width = right - left
+            if (width > 0 && width != oldRight - oldLeft) {
+                updateWidgetSize(widgetId, heightDp, (width / resources.displayMetrics.density).toInt())
+            }
+        }
     }
     return scroll
 }
@@ -84,10 +89,8 @@ internal fun MainActivity.builtInCardText(): String = when (cardIndex % 3) {
     else -> "🚆 TrainKahaHai — check train status. Tap to open"
 }
 
-internal fun MainActivity.updateWidgetSize(widgetId: Int, heightDp: Int) {
+internal fun MainActivity.updateWidgetSize(widgetId: Int, heightDp: Int, widthDp: Int) {
     try {
-        val widthDp = (resources.displayMetrics.widthPixels /
-            resources.displayMetrics.density).toInt() - 56
         val options = android.os.Bundle().apply {
             putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, widthDp)
             putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, widthDp)

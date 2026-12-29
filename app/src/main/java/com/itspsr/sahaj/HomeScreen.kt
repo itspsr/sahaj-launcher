@@ -59,7 +59,13 @@ internal fun MainActivity.buildCleanHome(): FrameLayout {
     val panes = Ui.row(this)
     frame.addView(panes, FrameLayout.LayoutParams(-1, -1))
     fun addPane(content: LinearLayout) {
-        val pane = if (compact) android.widget.ScrollView(this).apply {
+        val pane = if (compact) object : android.widget.ScrollView(this) {
+            override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+                if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN &&
+                    !canScrollVertically(-1) && !canScrollVertically(1)) return false
+                return super.onTouchEvent(event)
+            }
+        }.apply {
             isFillViewport = true
             addView(content)
         } else content
