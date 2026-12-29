@@ -23,9 +23,14 @@ s=f.read_text()
 needle='prefetchIcons()\n                handler.postDelayed'
 assert s.count(needle)==1
 s=s.replace(needle,'''prefetchIcons()
-                if (revision == 1) benchmark()
+                if (!probeStarted) {
+                    probeStarted = true
+                    benchmark()
+                }
                 handler.postDelayed''')
 s=s.replace('    companion object {','''
+    private var probeStarted = false
+
     private fun benchmark() {
         root.postOnAnimation {
             root.postOnAnimation {

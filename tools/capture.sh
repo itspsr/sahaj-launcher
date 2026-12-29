@@ -54,9 +54,14 @@ adb shell wm size 2340x1080
 capture landscape
 adb shell wm size 1080x2340
 sleep 2
-adb shell input keyevent BACK
-sleep 1
-adb shell input keyevent BACK
+# An IME may consume the first Back after recreation. Inspect each state.
+for step in 1 2 3; do
+  adb shell input keyevent BACK
+  sleep 1
+  adb shell uiautomator dump /sdcard/view.xml >/dev/null
+  adb pull /sdcard/view.xml "captures/back-$step.xml"
+  if grep -q 'text="Search apps"' "captures/back-$step.xml"; then break; fi
+done
 capture back
 adb shell input keyevent HOME
 sleep 2
