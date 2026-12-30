@@ -88,7 +88,7 @@ class SettingsActivity : Activity() {
             prefs.drawerMotion = it
             buildUi()
         })
-        col.addView(actionRow("Notification panel") {
+        col.addView(actionRow("Panel") {
             startActivity(Intent(this, PanelActivity::class.java))
         })
         // Jump chips: one tap to a section instead of endless scrolling.

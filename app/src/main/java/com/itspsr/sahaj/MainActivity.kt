@@ -1229,7 +1229,7 @@ class MainActivity : Activity() {
         showGlassMenu("Sahaj Home", listOf(
             "Add widget" to { addWidget() },
             "Themes and wallpapers" to { startActivity(Intent(this, ThemesActivity::class.java)) },
-            "Notification panel" to { openPanel() },
+            "Panel" to { openPanel() },
             "Settings" to { startActivity(Intent(this, SettingsActivity::class.java)) }
         ))
     }
