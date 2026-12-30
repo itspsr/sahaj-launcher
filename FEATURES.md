@@ -5,7 +5,7 @@
 - Nine free coordinated designs. Bloom and Tide use layered curves, Terminal uses a perspective grid, Petal uses geometric petals, and Summit and Orbit use offline photographs. Ink, Obsidian and Porcelain cover black, dark and light backgrounds.
 - Home has separate Settings and Panel buttons. Hold empty space for widgets, themes, the panel and settings.
 - Choose Slide, Fade, Zoom or Off for drawer motion. Lite mode and disabled Android animations take priority.
-- The optional notification listener reads active personal-profile alerts for the in-app panel. Allow access in Android settings to see content. No history is saved.
+- Standard provides settings shortcuts without notification access. In the developer build, the optional notification listener reads active personal-profile alerts for the in-app panel. Allow access in Android settings to see content. No history is saved.
 
 ## Home screen & productivity
 - **Clean Home (default)** — full-screen Signature wallpaper, clock,

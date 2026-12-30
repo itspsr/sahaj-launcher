@@ -1,5 +1,10 @@
 # Changelog
 
+## Standard beta
+
+- Offer an APK without a notification listener for direct installation. Retain all four panel styles and add Android settings shortcuts.
+- Check the signed APK manifest and exercise the Standard panel on Android 13 in CI.
+
 ## 0.8.0-beta01 · Studio
 
 - Add nine free themes and wallpapers with separate IDs to preserve existing selections. Refine icon backgrounds and masks.
