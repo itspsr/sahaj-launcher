@@ -1,17 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sahaj mark: a thin champagne ring with a calm centre dot on charcoal.
-     Pure vector, a few hundred bytes. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <path
-        android:pathData="M54,22 a32,32 0 1,0 0.01,0"
-        android:strokeColor="#C9A86A"
-        android:strokeWidth="3"
-        android:fillColor="#00000000" />
-    <path
-        android:pathData="M54,46 a8,8 0 1,0 0.01,0"
-        android:fillColor="#F2EDE4" />
-</vector>
+<!-- 432px canvas includes the adaptive icon mask and parallax margins. -->
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@drawable/sahaj_ribbon"
+    android:filter="true"
+    android:gravity="fill" />

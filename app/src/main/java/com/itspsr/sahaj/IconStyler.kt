@@ -78,7 +78,16 @@ object IconStyler {
         if (path != null) {
             oc.save()
             oc.clipPath(path)
-            oc.drawBitmap(raw, 0f, 0f, paint)
+            if (treatment == 0) {
+                val plate = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = android.graphics.LinearGradient(0f,0f,sizePx.toFloat(),sizePx.toFloat(),
+                        Color.argb(126,Color.red(accent),Color.green(accent),Color.blue(accent)),
+                        0xCC181A22.toInt(),android.graphics.Shader.TileMode.CLAMP)
+                }
+                oc.drawPath(path, plate)
+                val inset = sizePx * if (shape in 4..8) .14f else .075f
+                oc.drawBitmap(raw,null,RectF(inset,inset,sizePx-inset,sizePx-inset),paint)
+            } else oc.drawBitmap(raw, 0f, 0f, paint)
             oc.restore()
             // Hairline / neon edge
             val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply {

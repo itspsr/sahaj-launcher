@@ -141,6 +141,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         prefs.enforceProGate()
+        pendingWidgetId = savedInstanceState?.getInt("pendingWidget", -1) ?: -1
         widgetHost = AppWidgetHost(this, WIDGET_HOST_ID)
         widgetManager = AppWidgetManager.getInstance(this)
         premium = prefs.isPremium()
@@ -469,6 +470,8 @@ class MainActivity : Activity() {
     // ---------- v0.3 Clean Home: wallpaper + clock/date/weather + search ----------
 
     private fun buildCleanHome(): FrameLayout {
+        val light = prefs.wallpaperId == 202 && !prefs.wallpaperAmoled
+        val homeInk = if (light) 0xFF172036.toInt() else Ui.TEXT_DIM
         val frame = FrameLayout(this)
         // Full-screen premium wallpaper (generated, half-res render = light).
         val def = Data100.wallpaperById(prefs.wallpaperId)
@@ -476,7 +479,7 @@ class MainActivity : Activity() {
         val bmp = WallpaperRenderer.render(
             def, (dm.widthPixels / 2).coerceAtLeast(360),
             (dm.heightPixels / 2).coerceAtLeast(640),
-            amoledVariant = prefs.wallpaperAmoled)
+            amoledVariant = prefs.wallpaperAmoled, resources = resources)
         frame.addView(ImageView(this).apply {
             setImageBitmap(bmp)
             scaleType = ImageView.ScaleType.CENTER_CROP
@@ -484,14 +487,14 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         // Readability dim (same slider as classic home).
         val dim = prefs.wallpaperDim
-        val dimAlpha = if (dim >= 0) dim.coerceIn(0, 230) / 2 else 40
+        val dimAlpha = if (prefs.wallpaperId == 201) 0 else if (dim >= 0) dim.coerceIn(0, 230) / 2 else 40
         frame.addView(View(this).apply {
             setBackgroundColor(Color.argb(dimAlpha, 5, 5, 8))
         }, FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         // Live weather scene around the clock (clouds/rain/sun/moon...).
         weatherScene = WeatherSceneView(this).apply {
-            intensity = prefs.weatherEffects
+            intensity = if (Studio.find(prefs.wallpaperId) != null) 0 else prefs.weatherEffects
             animated = premium // Lite mode: static scene, zero animation cost
             accentColor = accent
             scene = currentWeatherScene()
@@ -532,7 +535,7 @@ class MainActivity : Activity() {
 
         cleanDate = TextView(this).apply {
             textSize = 13.5f * fontScale()
-            setTextColor(Ui.TEXT_DIM)
+            setTextColor(homeInk)
             gravity = Gravity.CENTER
             typeface = Ui.TF_MEDIUM
             letterSpacing = 0.18f
@@ -559,7 +562,7 @@ class MainActivity : Activity() {
                 (prefs.clockSizePct * 0.8f).toInt() else prefs.clockSizePct
             premium = this@MainActivity.premium
             accentColor = accent
-            textColor = when (prefs.clockColorMode) {
+            textColor = if (light && style != Customise.CLOCK_FLIP) homeInk else when (prefs.clockColorMode) {
                 1 -> Color.WHITE
                 2 -> accent
                 else -> Ui.TEXT
@@ -572,6 +575,7 @@ class MainActivity : Activity() {
                     Toast.LENGTH_SHORT).show()
                 // In-place clock swap; buildUi() re-rendered the wallpaper.
                 style = prefs.clockStyle
+                if (light) textColor = if (style == Customise.CLOCK_FLIP) Color.WHITE else homeInk
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     Ui.dp(this@MainActivity, desiredHeightDp().toFloat()))
@@ -587,7 +591,7 @@ class MainActivity : Activity() {
 
         weatherView = TextView(this).apply {
             textSize = 14.5f * fontScale()
-            setTextColor(Ui.TEXT_DIM)
+            setTextColor(homeInk)
             gravity = Gravity.CENTER
             setShadowLayer(8f, 0f, 2f, Color.argb(140, 0, 0, 0))
             text = prefs.weatherCacheText.ifEmpty { "Loading weather…" }
@@ -599,7 +603,7 @@ class MainActivity : Activity() {
             col.addView(Ui.spacer(this, 5))
             cleanBattery = TextView(this).apply {
                 textSize = 12.5f
-                setTextColor(Ui.TEXT_DIM)
+                setTextColor(homeInk)
                 gravity = Gravity.CENTER
                 text = batteryView.text
             }
@@ -608,7 +612,7 @@ class MainActivity : Activity() {
             cleanBattery = null
         }
 
-        // Widget area: up to 3 real app widgets + optional built-in card.
+        // Widget area: real app widgets + optional built-in card.
         col.addView(Ui.spacer(this, 14))
         col.addView(buildWidgetArea(), LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -625,21 +629,26 @@ class MainActivity : Activity() {
             col.addView(buildSearchBar())
             col.addView(Ui.spacer(this, 14))
         }
-        if (!prefs.hideHints && prefs.cleanHintCount < 5) {
-            col.addView(TextView(this).apply {
-                text = "⌃  Swipe up for apps"
-                setOnClickListener { openDrawer() }
-                textSize = 13f
-                setTextColor(Ui.TEXT_DIM)
+        val actions = Ui.row(this)
+        fun button(label: String, action: () -> Unit) {
+            actions.addView(TextView(this).apply {
+                text = label
                 gravity = Gravity.CENTER
-                alpha = (1f - prefs.cleanHintCount * 0.18f).coerceAtLeast(0.25f)
-            })
+                textSize = 13f
+                setTextColor(homeInk)
+                setOnClickListener { action() }
+                setOnLongClickListener { showCleanMenu(); true }
+            }, LinearLayout.LayoutParams(0, Ui.dp(this,48f),1f))
         }
+        button("All apps") { openDrawer() }
+        button("Panel") { openPanel() }
+        button("Settings") { startActivity(Intent(this, SettingsActivity::class.java)) }
+        col.addView(actions)
         frame.isClickable = true
         return frame
     }
 
-    /** Scrollable widget stack under the clock (max 3 app widgets). */
+    /** Scrollable widget stack under the clock (hosted app widgets). */
     private fun buildWidgetArea(): View {
         // Leave blank space below short widgets available for home gestures.
         val scroll = object : ScrollView(this) {
@@ -655,7 +664,7 @@ class MainActivity : Activity() {
             col.addView(TextView(this).apply {
                 textSize = 13.5f * fontScale()
                 setTextColor(Ui.TEXT)
-                background = Ui.glass(this@MainActivity, 18f, 0x16)
+                background = Ui.glass(this@MainActivity, 18f, 0x16).apply { setColor(0xB3191C26.toInt()) }
                 setPadding(Ui.dp(this@MainActivity, 18f), Ui.dp(this@MainActivity, 13f),
                     Ui.dp(this@MainActivity, 18f), Ui.dp(this@MainActivity, 13f))
                 text = builtInCardText()
@@ -744,23 +753,45 @@ class MainActivity : Activity() {
         buildUi(); rebuildRows(); updateClock(); updateBanner()
     }
 
-    /** Long-press home -> Add widget -> system picker -> bind -> configure. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("pendingWidget", pendingWidgetId)
+        super.onSaveInstanceState(outState)
+    }
+
     private fun addWidget() {
-        if (prefs.homeWidgets.size >= 3) {
-            Toast.makeText(this, "Home holds up to 3 widgets — remove one first",
-                Toast.LENGTH_LONG).show()
-            return
-        }
+        val choices = widgetManager.installedProviders
+            .filter { it.widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0 }
+            .map { info ->
+                val name = runCatching { info.loadLabel(packageManager) }.getOrNull()
+                    ?: info.provider.shortClassName
+                val app = runCatching {
+                    val source = packageManager.getApplicationInfo(info.provider.packageName, 0)
+                    packageManager.getApplicationLabel(source).toString()
+                }.getOrDefault("")
+                val label = if (app.isBlank() || app.equals(name, ignoreCase = true)) name else "$name  ·  $app"
+                label to { requestWidget(info) }
+            }.sortedBy { it.first.lowercase() }
+        if (choices.isEmpty()) {
+            Toast.makeText(this, "No home widgets installed", Toast.LENGTH_LONG).show()
+        } else showGlassMenu("Choose a widget", choices)
+    }
+
+    private fun requestWidget(info: AppWidgetProviderInfo) {
         try {
             pendingWidgetId = widgetHost.allocateAppWidgetId()
-            val pick = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).apply {
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId)
+            if (widgetManager.bindAppWidgetIdIfAllowed(pendingWidgetId, info.provider)) {
+                finishWidgetBind(pendingWidgetId)
+            } else {
+                val bind = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId)
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+                }
+                @Suppress("DEPRECATION")
+                startActivityForResult(bind, REQ_WIDGET_BIND)
             }
-            @Suppress("DEPRECATION")
-            startActivityForResult(pick, REQ_WIDGET_PICK)
         } catch (_: Exception) {
-            Toast.makeText(this, "Widget picker could not open on this phone",
-                Toast.LENGTH_LONG).show()
+            cancelPendingWidget()
+            Toast.makeText(this, "Widget unavailable. Try another widget.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -782,7 +813,11 @@ class MainActivity : Activity() {
                 @Suppress("DEPRECATION")
                 startActivityForResult(configure, REQ_WIDGET_CONFIGURE)
                 return
-            } catch (_: Exception) { /* fall through: add without configure */ }
+            } catch (_: Exception) {
+                cancelPendingWidget()
+                Toast.makeText(this,"Widget setup unavailable",Toast.LENGTH_LONG).show()
+                return
+            }
         }
         commitWidget(widgetId)
     }
@@ -807,34 +842,6 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         when (requestCode) {
-            REQ_WIDGET_PICK -> {
-                val id = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId)
-                    ?: pendingWidgetId
-                if (resultCode != RESULT_OK || id < 0) { cancelPendingWidget(); return }
-                pendingWidgetId = id
-                val info = try { widgetManager.getAppWidgetInfo(id) } catch (_: Exception) { null }
-                if (info == null) { cancelPendingWidget(); return }
-                val allowed = try {
-                    widgetManager.bindAppWidgetIdIfAllowed(id, info.provider)
-                } catch (_: Exception) { false }
-                if (allowed) {
-                    finishWidgetBind(id)
-                } else {
-                    // System bind dialog — no BIND_APPWIDGET permission needed.
-                    try {
-                        val bind = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
-                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
-                        }
-                        @Suppress("DEPRECATION")
-                        startActivityForResult(bind, REQ_WIDGET_BIND)
-                    } catch (_: Exception) {
-                        cancelPendingWidget()
-                        Toast.makeText(this, "Widget permission was not granted",
-                            Toast.LENGTH_LONG).show()
-                    }
-                }
-            }
             REQ_WIDGET_BIND -> {
                 if (resultCode == RESULT_OK && pendingWidgetId >= 0) {
                     finishWidgetBind(pendingWidgetId)
@@ -981,7 +988,7 @@ class MainActivity : Activity() {
 
     private fun buildFavDock(): LinearLayout {
         val dock = Ui.row(this).apply {
-            background = Ui.glass(this@MainActivity, 28f, 0x14)
+            background = Ui.glass(this@MainActivity, 28f, 0x14).apply { setColor(0xAA161A22.toInt()) }
             setPadding(Ui.dp(this@MainActivity, 10f), Ui.dp(this@MainActivity, 10f),
                 Ui.dp(this@MainActivity, 10f), Ui.dp(this@MainActivity, 8f))
         }
@@ -1133,7 +1140,7 @@ class MainActivity : Activity() {
 
     private fun updateWeatherScene() {
         val sceneView = weatherScene ?: return
-        sceneView.intensity = prefs.weatherEffects
+        sceneView.intensity = if (Studio.find(prefs.wallpaperId) != null) 0 else prefs.weatherEffects
         sceneView.animated = premium
         sceneView.accentColor = accent
         sceneView.scene = currentWeatherScene()
@@ -1177,14 +1184,7 @@ class MainActivity : Activity() {
         weatherScene?.stop() // animation pauses while drawer is open
         prefs.cleanHintCount = prefs.cleanHintCount + 1
         applyDrawerVisibility()
-        if (premium) drawerView?.let { v ->
-            v.animate().cancel()
-            v.alpha = 0f
-            v.translationY = Ui.dp(this, 36f).toFloat()
-            v.animate().alpha(1f).translationY(0f).setDuration(280)
-                .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
-                .withLayer().start()
-        }
+        animateSurface(drawerView, true)
     }
 
     private fun resetSearch() {
@@ -1204,55 +1204,33 @@ class MainActivity : Activity() {
         updateClock()
         maybeRefreshWeather()
         updateWeatherScene()
-        if (premium) cleanView?.let { v ->
-            v.animate().cancel()
-            v.alpha = 0f
-            v.translationY = Ui.dp(this, -18f).toFloat()
-            v.animate().alpha(1f).translationY(0f).setDuration(260)
-                .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
-                .withLayer().start()
-        }
+        animateSurface(cleanView, false)
     }
+
+    private fun animateSurface(target: View?, entering: Boolean) {
+        val v = target ?: return
+        v.animate().cancel()
+        v.alpha = 1f
+        v.translationY = 0f
+        v.scaleX = 1f
+        v.scaleY = 1f
+        val mode = prefs.drawerMotion
+        if (!premium || mode == 3 || !android.animation.ValueAnimator.areAnimatorsEnabled()) return
+        if (mode == 0) v.translationY = Ui.dp(this, 32f) * (if (entering) 1f else -0.6f)
+        if (mode == 2) { v.scaleX = .91f; v.scaleY = .91f }
+        v.alpha = .12f
+        v.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(225)
+            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+    }
+
+    private fun openPanel() = startActivity(Intent(this, PanelActivity::class.java))
 
     private fun showCleanMenu() {
         showGlassMenu("Sahaj Home", listOf(
             "Add widget" to { addWidget() },
-            "Clock style: ${Customise.clockStyleName(prefs.clockStyle)} (tap for next)" to {
-                prefs.clockStyle = ProGate.nextClockStyle(prefs.clockStyle, prefs.isPro())
-                cleanClock?.let { clock ->
-                    clock.style = prefs.clockStyle
-                    clock.layoutParams = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        Ui.dp(this, clock.desiredHeightDp().toFloat()))
-                    clock.requestLayout()
-                }
-                updateClock()
-            },
-            (if (prefs.isPro())
-                "Home layout: ${Customise.HOME_LAYOUT_NAMES[prefs.homeLayout]} (tap for next)"
-             else "Home layout: Classic Clean · PRO layouts") to {
-                if (prefs.isPro()) {
-                    prefs.homeLayout = (prefs.homeLayout + 1) % Customise.HOME_LAYOUT_NAMES.size
-                    buildUi(); rebuildRows(); updateClock(); updateBanner(); updateWeatherScene()
-                } else {
-                    Ui.openPro(this,
-                        "Home layout presets beyond Classic Clean are part of " +
-                        "Sahaj Pro — 100 themes, 112 wallpapers, 100 icon styles " +
-                        "and Velvet Browser.")
-                }
-            },
-            "Wallpaper & Themes" to {
-                startActivity(Intent(this, ThemesActivity::class.java)) },
-            (if (prefs.isPro()) "Velvet Browser" else "Velvet Browser · PRO") to {
-                openVelvet() },
-            "Pro" to { startActivity(Intent(this, ProActivity::class.java)) },
-            "Settings" to {
-                startActivity(Intent(this, SettingsActivity::class.java)) },
-            "Classic home (apps on home)" to {
-                prefs.cleanHome = false
-                drawerOpen = true
-                buildUi(); rebuildRows()
-            }
+            "Themes and wallpapers" to { startActivity(Intent(this, ThemesActivity::class.java)) },
+            "Notification panel" to { openPanel() },
+            "Settings" to { startActivity(Intent(this, SettingsActivity::class.java)) }
         ))
     }
 
@@ -1362,7 +1340,7 @@ class MainActivity : Activity() {
         val card = TextView(this).apply {
             textSize = if (prefs.seniorMode) 16f else 13.5f
             setTextColor(Ui.TEXT)
-            background = Ui.glass(this@MainActivity, 18f, 0x16)
+            background = Ui.glass(this@MainActivity, 18f, 0x16).apply { setColor(0xB3191C26.toInt()) }
             setPadding(Ui.dp(this@MainActivity, 18f), Ui.dp(this@MainActivity, 13f),
                 Ui.dp(this@MainActivity, 18f), Ui.dp(this@MainActivity, 13f))
             setOnClickListener {
@@ -1588,7 +1566,7 @@ class MainActivity : Activity() {
                         return true
                     }
                     if (velocityY < -900) { openDrawer(); return true }
-                    if (velocityY > 900) { expandNotifications(); return true }
+                    if (velocityY > 900) { openPanel(); return true }
                     return false
                 }
                 val list: AbsListView = if (prefs.gridMode) gridView else listView
@@ -1854,7 +1832,7 @@ class MainActivity : Activity() {
     ) {
         val dialog = android.app.Dialog(this)
         val col = Ui.column(this).apply {
-            background = Ui.glass(this@MainActivity, 24f, 0xE6)
+            background = Ui.glass(this@MainActivity, 24f).apply { setColor(0xFF181A22.toInt()) }
             setPadding(Ui.dp(this@MainActivity, 22f), Ui.dp(this@MainActivity, 20f),
                 Ui.dp(this@MainActivity, 22f), Ui.dp(this@MainActivity, 14f))
         }
@@ -1863,22 +1841,26 @@ class MainActivity : Activity() {
         for ((label, action) in items) {
             col.addView(TextView(this).apply {
                 text = label
+                minimumHeight = Ui.dp(this@MainActivity, 50f)
+                gravity = Gravity.CENTER_VERTICAL
                 textSize = if (prefs.seniorMode) 18f else 15.5f
                 setTextColor(Ui.TEXT)
                 setPadding(0, Ui.dp(this@MainActivity, 11f), 0, Ui.dp(this@MainActivity, 11f))
                 setOnClickListener { dialog.dismiss(); action() }
             })
         }
-        dialog.setContentView(col)
+        dialog.setContentView(android.widget.ScrollView(this).apply { addView(col) })
         dialog.window?.setBackgroundDrawable(
             android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
         )
+        dialog.window?.setGravity(Gravity.BOTTOM)
+        dialog.window?.let { it.attributes = it.attributes.apply { y = Ui.dp(this@MainActivity,24f) } }
         dialog.window?.setLayout(
             (resources.displayMetrics.widthPixels * 0.86).toInt(),
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
         dialog.show()
-        if (premium) Ui.entrance(col, true)
+
     }
 
     private fun showAppMenu(row: Row.App) {
@@ -2033,7 +2015,7 @@ class MainActivity : Activity() {
         }
         val dialog = android.app.Dialog(this)
         val col = Ui.column(this).apply {
-            background = Ui.glass(this@MainActivity, 26f, 0xE6)
+            background = Ui.glass(this@MainActivity, 26f).apply { setColor(0xFF181A22.toInt()) }
             setPadding(Ui.dp(this@MainActivity, 22f), Ui.dp(this@MainActivity, 20f),
                 Ui.dp(this@MainActivity, 22f), Ui.dp(this@MainActivity, 18f))
         }
@@ -2417,7 +2399,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val WIDGET_HOST_ID = 1024
-        private const val REQ_WIDGET_PICK = 501
         private const val REQ_WIDGET_BIND = 502
         private const val REQ_WIDGET_CONFIGURE = 503
     }

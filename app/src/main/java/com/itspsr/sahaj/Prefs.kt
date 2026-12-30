@@ -49,6 +49,14 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("dynamic_accent", true)
         set(v) = sp.edit().putBoolean("dynamic_accent", v).apply()
 
+    var panelStyle: Int
+        get() = sp.getInt("panel_style", 0).coerceIn(0,3)
+        set(v) = sp.edit().putInt("panel_style", v).apply()
+
+    var drawerMotion: Int
+        get() = sp.getInt("drawer_motion", 0).coerceIn(0,3)
+        set(v) = sp.edit().putInt("drawer_motion", v).apply()
+
     var themeId: Int
         get() = sp.getInt("theme_id", 0)
         set(v) = sp.edit().putInt("theme_id", v).apply()
@@ -404,7 +412,7 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("builtin_cards", true)
         set(v) = sp.edit().putBoolean("builtin_cards", v).apply()
 
-    /** Home widgets: list of (appWidgetId, size 0=S 1=M 2=L), max 3. */
+    /** Home widgets: list of (appWidgetId, size 0=S 1=M 2=L). */
     var homeWidgets: List<Pair<Int, Int>>
         get() = (sp.getString("home_widgets", "") ?: "").split(",")
             .filter { it.isNotBlank() }
@@ -414,7 +422,7 @@ class Prefs(context: Context) {
                 id to (bits.getOrNull(1)?.toIntOrNull() ?: 1)
             }
         set(v) = sp.edit().putString("home_widgets",
-            v.take(3).joinToString(",") { "${it.first}:${it.second}" }).apply()
+            v.joinToString(",") { "${it.first}:${it.second}" }).apply()
 
     // ---------- v0.5: favourites dock, labels, weather scene, layouts ----------
 

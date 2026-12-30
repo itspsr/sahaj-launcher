@@ -1,17 +1,18 @@
 # Sahaj Launcher
 
-> Sahaj is a minimal, premium Android launcher (v0.7.1 early beta,
-> Android 8.0+, ~1 MB, 3 permissions, Kotlin, MIT, open source) by
+> Sahaj is a minimal, premium Android launcher (v0.8.0-beta01 early beta,
+> Android 8.0+, Kotlin, MIT, open source) by
 > Pratik Kumar. Clean Home with live weather scene, 5 favourite apps,
 > one-handed app drawer (list + grid), A–Z alphabet rail and Hinglish
 > search ("photo wala" finds Gallery). No ads or tracking.
 > Premium mode (glass, fluid animations) auto-enables on 90Hz+/6GB+ phones;
 > Lite mode keeps low-end phones smooth and battery-friendly.
 > Independent project, not affiliated with Niagara Launcher.
-> Sahaj 1.0 alpha screenshots and the GIF come from the Android 13 emulator. Physical phone testing remains pending.
+> Sahaj Studio beta screenshots and the GIF come from the Android 13 emulator. Physical phone testing remains pending.
 
-## Free vs Pro (v0.7.1)
-- Free: 10 themes, 10 wallpapers (Signature Aurora Mesh + 9 classic),
+## Free vs Pro (v0.8.0-beta01)
+- Free includes nine Studio looks, an optional local notification panel,
+  ten classic themes, ten classic wallpapers,
   10 icon styles (Original treatment, all 10 shapes), 2 clock styles
   (Flip Clock, Thin Minimal), and core customisation: Clean Home, drawer
   list/grid, alphabet rail, Hinglish search, 5 favourites, widgets, live
@@ -28,8 +29,8 @@
 - Pro payment is NOT live yet: no price, no purchase flow, no payment data
   collected. The Pro screen has a "Preview Pro (demo unlock for testing —
   payment coming soon)" toggle, default Free, stored only as a local flag.
-- Velvet Lite is a private browser, not Tor; full Tor works via the user's
-  own self-hosted Velvet Onion server.
+- Velvet uses WebView for regular browsing. Optional .onion routes include Orbot or a
+  self-hosted Velvet Onion server.
 
 ## Links
 - Website: https://itspsr.github.io/sahaj-launcher/

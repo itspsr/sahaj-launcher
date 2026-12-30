@@ -61,10 +61,16 @@ class SettingsActivity : Activity() {
         return "Favourite ${slot + 1} — $name"
     }
 
+    private var pendingY: Int? = null
     private fun buildUi() {
-        val keepY = scrollView?.scrollY ?: 0
+        val first = scrollView == null
+        val keepY = pendingY ?: scrollView?.scrollY ?: 0
+        pendingY = keepY
         sectionAnchors.clear()
         val scroll = ScrollView(this).apply {
+            isFocusableInTouchMode = true
+            descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+            requestFocus()
             setBackgroundColor(Ui.background(prefs))
             isVerticalScrollBarEnabled = false
         }
@@ -77,6 +83,14 @@ class SettingsActivity : Activity() {
         col.addView(Ui.spacer(this, 8))
         col.addView(Ui.title(this, "Settings"))
         col.addView(Ui.spacer(this, 14))
+        col.addView(Ui.body(this, "Drawer animation", dim = true))
+        col.addView(segmented(Studio.motions, prefs.drawerMotion) {
+            prefs.drawerMotion = it
+            buildUi()
+        })
+        col.addView(actionRow("Notification panel") {
+            startActivity(Intent(this, PanelActivity::class.java))
+        })
         // Jump chips: one tap to a section instead of endless scrolling.
         val jumpRow = android.widget.HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
@@ -532,33 +546,37 @@ class SettingsActivity : Activity() {
         col.addView(Ui.label(this, "Privacy", prefs.accent))
         col.addView(Ui.spacer(this, 8))
         col.addView(Ui.body(this,
-            "Sahaj is local-only. No account, no analytics, no ads, no " +
-            "background services. Internet is used only for the Velvet " +
-            "Browser (Pro) and Clean Home weather — where only the city name you " +
-            "typed is sent to Open-Meteo (no location permission, " +
-            "30-minute cache). Widgets are provided by your other apps and " +
-            "follow their own privacy policies. Everything else stays on " +
-            "your phone.",
+            "The optional panel reads current notifications locally while open. No history is kept. " +
+            "Android controls notification access. Weather uses Open-Meteo with a city name and city coordinates. " +
+            "Velvet visits websites you open. Widgets follow their providers’ policies.",
             dim = true))
         col.addView(Ui.spacer(this, 28))
 
         col.addView(Ui.label(this, "About", prefs.accent))
         col.addView(Ui.spacer(this, 8))
         col.addView(Ui.body(this,
-            "Sahaj Launcher v0.7.0\nSimple phone. A calm home screen.\n" +
+            "Sahaj Launcher v${packageManager.getPackageInfo(packageName,0).versionName}\nSimple phone. A calm home screen.\n" +
             "Clean Home, live weather scene with real moon phase, 5 favourite " +
             "apps, widgets, clean search — apps on swipe up.\n" +
-            "Free: 10 themes · 10 wallpapers · 10 icon styles · Flip Clock + " +
+            "Free: 9 Studio looks + 10 classic themes · 19 wallpapers · 10 icon styles · Flip Clock + " +
             "Thin Minimal.\n" +
-            "Pro: 100 themes · 112 wallpapers · 100 icon styles · all 10 clock " +
+            "Pro: 109 themes · 121 wallpapers · 100 icon styles · all 10 clock " +
             "styles · Velvet Browser · full customisation.",
             dim = true))
 
         scroll.addView(col)
         setContentView(scroll)
-        // Rebuilds (every chip/switch) used to jump back to the top.
-        if (keepY > 0) scroll.post { scroll.scrollTo(0, keepY) }
-        else if (premium) Ui.entrance(col, true)
+        scroll.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+            override fun onLayoutChange(v: View, l: Int,t: Int,r: Int,b: Int,
+                                        ol: Int,ot: Int,oright: Int,ob: Int) {
+                scroll.removeOnLayoutChangeListener(this)
+                if (scrollView === scroll) {
+                    scroll.scrollTo(0,keepY)
+                    pendingY = null
+                }
+            }
+        })
+        if (first && premium) Ui.entrance(col, true)
     }
 
     /** Chips in rows of [perRow], for longer option lists.
@@ -666,6 +684,8 @@ class SettingsActivity : Activity() {
         }
         var resetting = false
         row.addView(Switch(this).apply {
+            contentDescription = title
+            minimumHeight = Ui.dp(this@SettingsActivity,48f)
             isChecked = checked && !locked
             setOnCheckedChangeListener { sw, v ->
                 if (resetting) return@setOnCheckedChangeListener

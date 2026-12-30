@@ -15,7 +15,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Renders a wallpaper definition to a bitmap on demand. Nothing is bundled,
+ * Renders a wallpaper definition to a bitmap on demand. Two photos are bundled,
  * nothing is rendered in the background.
  *
  * v0.7.0 "real aesthetic" composition — layered like a designed premium
@@ -36,14 +36,15 @@ object WallpaperRenderer {
     fun render(
         def: Data100.WallpaperDef, width: Int, height: Int,
         amoledVariant: Boolean = false,
-        config: Bitmap.Config = Bitmap.Config.ARGB_8888
+        config: Bitmap.Config = Bitmap.Config.ARGB_8888, resources: android.content.res.Resources
     ): Bitmap {
         val bmp = Bitmap.createBitmap(width, height, config)
         val canvas = Canvas(bmp)
+        if (Studio.find(def.id) != null) { StudioArt.draw(canvas, def, resources, amoledVariant); return bmp }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
         val w = width.toFloat()
         val h = height.toFloat()
-        val rnd = Random((def.id / 5) * 2654435761L) // palette family shares composition
+        val rnd = Random(def.id * 2654435761L)
 
         // 1) Deep diagonal base: top colour -> blended mid -> near-black.
         val top = if (amoledVariant) darken(def.topColor, 0.4f) else def.topColor
@@ -320,16 +321,14 @@ object WallpaperRenderer {
             try {
                 val (w, h) = Customise.wallpaperSize(screenW, screenH, mode)
                 // ARGB always: RGB_565 banded dark-red gradients badly.
-                val bmp = render(def, w, h, amoledVariant, Bitmap.Config.ARGB_8888)
+                val bmp = render(def, w, h, amoledVariant, Bitmap.Config.ARGB_8888, ctx.resources)
                 val wm = WallpaperManager.getInstance(ctx)
                 val crop = android.graphics.Rect(0, 0, w, h)
                 try {
-                    wm.setBitmap(bmp, crop, true,
-                        WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK)
-                } catch (_: Exception) {
                     wm.setBitmap(bmp, crop, true, WallpaperManager.FLAG_SYSTEM)
+                } finally {
+                    bmp.recycle()
                 }
-                bmp.recycle()
                 return true
             } catch (_: OutOfMemoryError) {
                 if (mode <= Customise.RES_SCREEN) return false

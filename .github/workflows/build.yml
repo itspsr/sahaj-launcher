@@ -26,14 +26,34 @@ jobs:
           "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Build debug APK
-        run: chmod +x gradlew && ./gradlew assembleDebug --console=plain
+        run: chmod +x gradlew && ./gradlew assembleDebug assembleRelease --console=plain
 
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --console=plain
 
+      - name: Report release size and JVM test count
+        run: |
+          stat -c "RELEASE_BYTES=%s" app/build/outputs/apk/release/app-release-unsigned.apk
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          print("UNIT_TESTS",sum(int(ET.parse(f).getroot().attrib["tests"]) for f in glob.glob("app/build/test-results/testDebugUnitTest/*.xml")))
+          PY
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: sahaj-launcher-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+  website:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check phone, tablet and desktop layouts in Chrome
+        run: |
+          python3 -m venv "$RUNNER_TEMP/site"
+          "$RUNNER_TEMP/site/bin/pip" install playwright==1.55.0
+          "$RUNNER_TEMP/site/bin/python" tools/check_site.py

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0-beta01 · Studio
+
+- Add nine free themes and wallpapers with separate IDs to preserve existing selections. Refine icon backgrounds and masks.
+- Add direct Settings and Panel controls and four drawer motion options. Restore the scroll position after changing a setting.
+- Replace the white Home popup with a dark, scrollable menu. Show installed widget providers in Sahaj and remove the three-widget cap.
+- Add an optional local notification panel in Normal, Dark, AMOLED and White. Android controls notification access.
+- Restore a compact homepage, separate guides and a motion-aware Download button. See [test coverage](TESTING.md) for device limitations.
+
 ### v0.7.1
 - Merge fix: v0.7.0 dark-minimal + parallel one-handed navigation work
   reconciled — work-profile identity (DrawerLogic/profileSerial, badged

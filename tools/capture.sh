@@ -30,8 +30,9 @@ tap_label() {
   local coords
   coords=$(python3 - "$1" <<'PY'
 import re,sys,xml.etree.ElementTree as ET
-for el in ET.parse('/tmp/current.xml').iter('node'):
-    if el.get('text','').lower().startswith(sys.argv[1]) or el.get('content-desc','').lower().startswith(sys.argv[1]):
+nodes=list(ET.parse('/tmp/current.xml').iter('node'))
+for el in sorted(nodes,key=lambda e:e.get('class')!='android.widget.Switch'):
+    if el.get('resource-id') == sys.argv[1] or el.get('text','').lower().startswith(sys.argv[1]) or el.get('content-desc','').lower().startswith(sys.argv[1]):
         x,y,r,b = map(int,re.findall(r'\d+',el.get('bounds')))
         print((x+r)//2,(y+b)//2)
         break
@@ -39,6 +40,7 @@ else:
     sys.exit(1)
 PY
   ) || return 1
+  if [[ "$1" == "search apps" ]]; then search_position=$coords; fi
   adb shell input tap $coords
 }
 adb shell input keyevent HOME
@@ -62,7 +64,7 @@ adb shell input swipe 520 1580 520 480 180
 sleep 3
 adb shell input keyevent HOME
 sleep 2
-adb shell input tap 440 2010
+adb shell input tap ${search_position:-440 2010}
 sleep 1
 for key in c a m; do
   adb shell input text "$key"
@@ -91,3 +93,91 @@ for view in search; do
 done
 grep -q 'class="android.widget.ListView"' captures/drawer.xml
 grep -q 'class="android.widget.GridView"' captures/grid.xml
+
+adb shell input keyevent HOME
+sleep 2
+adb shell input swipe 540 1350 540 1350 950
+capture menu
+grep -q 'Add widget' captures/menu.xml
+grep -q 'Settings' captures/menu.xml
+tap_label 'add widget'
+capture widgets
+grep -q 'Choose a widget' captures/widgets.xml
+adb shell input keyevent BACK
+sleep 1
+adb shell input swipe 540 1350 540 1350 950
+sleep 1
+tap_label 'themes and wallpapers'
+capture studio
+tap_label 'bloom'
+sleep 3
+adb shell input keyevent HOME
+sleep 3
+capture bloom
+adb shell run-as "$pkg" cat shared_prefs/sahaj.xml | grep -q 'name="theme_id" value="200"'
+tap_label 'panel'
+capture panel
+grep -q 'Optional access' captures/panel.xml
+for mode in dark amoled white normal; do
+  tap_label "$mode"
+  capture "panel-$mode"
+  grep -qi "text=\"$mode\"[^>]*selected=\"true\"" "captures/panel-$mode.xml"
+done
+adb shell input keyevent BACK
+sleep 2
+tap_label 'settings'
+capture settings
+tap_label 'fade'
+sleep 1
+adb shell run-as "$pkg" cat shared_prefs/sahaj.xml | grep -q 'name="drawer_motion" value="1"'
+tap_label 'zoom'
+sleep 1
+adb shell input swipe 500 1760 500 510 540
+capture scrolled
+# Toggle an actual rebuilding switch below the fold. Confirm it remains visible.
+for attempt in 1 2 3; do
+  if grep -q 'content-desc="Greeting label' captures/scrolled.xml; then break; fi
+  adb shell input swipe 530 1550 530 1060 500
+  capture scrolled
+done
+tap_label 'greeting label'
+capture toggled
+grep -q 'Greeting label' captures/toggled.xml
+adb shell run-as "$pkg" cat shared_prefs/sahaj.xml | grep -q 'name="greeting_on" value="true"'
+adb shell input keyevent HOME
+sleep 2
+adb shell cmd notification allow_listener "$pkg/.PanelListener"
+sleep 2
+adb shell 'cmd notification post -t "Sahaj test" sample "Local panel check"'
+adb shell input swipe 540 1380 540 2020 180
+capture inbox
+grep -q 'Local panel check' captures/inbox.xml
+adb shell cmd notification disallow_listener "$pkg/.PanelListener"
+if grep -q "Process: $pkg," captures/crash.txt; then exit 1; fi
+
+# Render every free Studio scene from its persisted wallpaper ID on this clean AVD.
+for id in 201 202 203 204 205 206 207 208; do
+  adb shell am force-stop "$pkg"
+  printf '<map><int name="wallpaper_id" value="%s"/><boolean name="wallpaper_amoled" value="false"/><int name="wallpaper_dim" value="0"/><int name="clock_style" value="1"/></map>\n' "$id" |
+    adb shell -T run-as "$pkg" tee shared_prefs/sahaj.xml >/dev/null
+  adb shell am start -W -n "$pkg/.MainActivity"
+  capture "look-$id"
+  grep -q 'text="Panel"' "captures/look-$id.xml"
+done
+if grep -q "Process: $pkg," captures/crash.txt; then exit 1; fi
+
+# Exercise a real system widget on the disposable AOSP image.
+adb shell input swipe 540 1350 540 1350 950
+sleep 1
+tap_label 'add widget'
+sleep 1
+tap_label 'analog clock'
+capture bind
+if grep -q 'package="com.android.settings"' captures/bind.xml; then
+  tap_label 'android:id/button1'
+fi
+capture hosted
+adb shell run-as "$pkg" cat shared_prefs/sahaj.xml | grep -Eq 'name="home_widgets">[0-9]+:1'
+adb shell dumpsys appwidget > captures/providers.txt
+grep -qi 'analog' captures/providers.txt
+if grep -q "Process: $pkg," captures/crash.txt; then exit 1; fi

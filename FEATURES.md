@@ -1,5 +1,12 @@
 # Features
 
+## Studio beta
+
+- Nine free coordinated designs. Bloom and Tide use layered curves, Terminal uses a perspective grid, Petal uses geometric petals, and Summit and Orbit use offline photographs. Ink, Obsidian and Porcelain cover black, dark and light backgrounds.
+- Home has separate Settings and Panel buttons. Hold empty space for widgets, themes, the panel and settings.
+- Choose Slide, Fade, Zoom or Off for drawer motion. Lite mode and disabled Android animations take priority.
+- The optional notification listener reads active personal-profile alerts for the in-app panel. Allow access in Android settings to see content. No history is saved.
+
 ## Home screen & productivity
 - **Clean Home (default)** — full-screen Signature wallpaper, clock,
   date, live weather scene (city name only, **no location permission**,
@@ -15,8 +22,8 @@
   Neon Glow, Serif Elegant, Outline and Gradient Pop (10 total).
   Long-press the clock to cycle; size, position (top/center) and colour
   are adjustable.
-- **Real widgets (new in v0.4)** — long-press home → Add widget: up to 3
-  app widgets under the clock via the system picker, with S/M/L heights,
+- **Real widgets (new in v0.4)** — long-press home → Add widget. Pick an installed provider
+  in Sahaj and approve binding in Android when prompted, with S/M/L heights,
   plus the built-in battery/storage/safety card.
 - **List + Grid modes** (app drawer me) — clean vertical favourites list *or* classic grid, one tap to switch
 - **Alphabet rail** — thumb-scrub A–Z with letter bubble and haptic ticks (left or right side)
@@ -36,7 +43,7 @@
 - **Work profile & dual apps** supported via Android `LauncherApps`
 - **Set-as-default flow** built in (Android home-role request)
 
-## Customisation — Free: 10 themes / 10 wallpapers / 10 icon styles · Pro: 100 / 112 / 100
+## Classic collection — Free: 10 themes / 10 wallpapers / 10 icon styles · Pro: 100 / 112 / 100
 - **Live weather scene (v0.5)** — the sky around your clock follows the
   weather: drifting clouds, falling rain, a glowing sun, wind streaks,
   snow, fog, subtle lightning, and on a clear night stars with the
@@ -57,12 +64,12 @@
   Outline, Gradient Pop)
 - **Home layout presets (Pro)** — Classic Clean / Clock Top /
   Minimal Center / Dock Focus, one tap in Settings or the home menu
-- **Signature wallpapers** — Signature Aurora Mesh is free and the
+- **Signature wallpapers** — Signature Crimson Noir is free and the
   default home wallpaper; Pro unlocks all 12 Signature gradient-mesh
   designs with soft glow orbs, shown first in the picker
 - **Themes** — 10 free; Pro unlocks 100 themes (wallpaper + icon style +
   accent + AMOLED in one tap)
-- **Wallpapers** — 10 free (Signature Aurora Mesh + 9 classic); Pro
+- **Wallpapers** — 10 free (Signature Crimson Noir + 9 classic); Pro
   unlocks 112 (100 classic + 12 Signature), all with an AMOLED
   pure-black variant. Premium minimal set first: charcoal, AMOLED black,
   soft aurora, champagne gold, muted violet; generated on-device, zero
@@ -111,7 +118,7 @@ You can override anytime: **Settings → Experience → Auto / Premium / Lite**.
 Sahaj limits repeated work in the following ways.
 
 - **Native Kotlin + framework Views** — no Compose, no AppCompat, **zero runtime dependencies**, ~1 MB APK
-- **Zero background services, zero polling, zero wakelocks**, no analytics/ads/trackers
+- **Event-driven notification updates**, no analytics/ads/trackers
 - Clock updates via `ACTION_TIME_TICK`, registered **only while the home screen is visible**
 - Battery % read from the sticky intent — never polled
 - App list loaded **once** on a background thread and cached; refreshed only when Android reports a package change

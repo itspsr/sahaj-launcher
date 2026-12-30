@@ -37,11 +37,11 @@ object ProGate {
     // ---------- catalogue ----------
 
     /** Free themes are ids 0-9. */
-    fun themeFree(id: Int): Boolean = id in 0 until FREE_LIMIT
+    fun themeFree(id: Int): Boolean = Studio.find(id) != null || id in 0 until FREE_LIMIT
 
     /** Free wallpapers: Signature Aurora Mesh (100) + classic ids 0-8. */
     fun wallpaperFree(id: Int): Boolean =
-        id == DEFAULT_WALLPAPER_ID || id in 0 until (FREE_LIMIT - 1)
+        Studio.find(id) != null || id == DEFAULT_WALLPAPER_ID || id in 0 until (FREE_LIMIT - 1)
 
     /** Icon style index = treatment * 10 + shape (0..99). */
     fun iconStyleIndex(shape: Int, treatment: Int): Int = treatment * 10 + shape
