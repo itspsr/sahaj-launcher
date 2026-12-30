@@ -1,5 +1,6 @@
 package com.itspsr.sahaj
 
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -211,16 +212,16 @@ class SahajLogicTest {
     @Test
     fun favSlotPersistenceLogic() {
         val empty = Customise.decodeFavSlots(null)
-        assertEquals(5, empty.size)
+        assertEquals(8, empty.size)
         assertTrue(empty.all { it.isEmpty() })
         val set = Customise.withFavSlot(empty, 2, "com.example/.Main")
         assertEquals("com.example/.Main", set[2])
         val roundTrip = Customise.decodeFavSlots(Customise.encodeFavSlots(set))
         assertEquals(set, roundTrip)
-        // Out-of-range index is a no-op; extra slots are trimmed to 5.
+        // Out-of-range index is a no-op; extra slots are trimmed to 8.
         assertEquals(set, Customise.withFavSlot(set, 9, "x/y"))
-        assertEquals(5, Customise.decodeFavSlots("a\nb\nc\nd\ne\nf\ng").size)
-        assertEquals(5, Customise.encodeFavSlots(listOf("a")).split("\n").size)
+        assertEquals(listOf("a","b","c","d","e","","",""), Customise.decodeFavSlots("a\nb\nc\nd\ne"))
+        assertEquals(8, Customise.encodeFavSlots(listOf("a")).split("\n").size)
     }
 
     @Test
@@ -245,32 +246,27 @@ class SahajLogicTest {
     // ---------- v0.6.0: Free vs Pro gating ----------
 
     @Test
-    fun proGateFreeCountsAreExactly10_10_10_2() {
-        assertEquals(10, ProGate.FREE_LIMIT)
-        assertEquals(10, (0 until 100).count { ProGate.themeFree(it) })
-        assertEquals(10, Data100.allWallpapers.count { ProGate.wallpaperFree(it.id) })
-        assertEquals(10, (0 until 100).count { ProGate.iconStyleIndexFree(it) })
-        assertEquals(2, Customise.CLOCK_STYLE_NAMES.indices.count { ProGate.clockFree(it) })
-        assertEquals(10, ProGate.themeCount(isPro = false))
-        assertEquals(10, ProGate.wallpaperCount(isPro = false))
-        assertEquals(10, ProGate.iconStyleCount(isPro = false))
-        assertEquals(2, ProGate.clockStyleCount(isPro = false))
+    fun freeCatalogueMatchesPicker() {
+        val themes = Studio.themes + Data100.themes
+        val papers = Studio.papers + Data100.allWallpapers
+        assertEquals(109, themes.map { it.id }.distinct().size)
+        assertEquals(121, papers.map { it.id }.distinct().size)
+        assertEquals(ProGate.themeCount(false), themes.count { ProGate.themeFree(it.id) })
+        assertEquals(ProGate.wallpaperCount(false), papers.count { ProGate.wallpaperFree(it.id) })
+        assertEquals(100, (0..99).count { ProGate.iconStyleIndexFree(it) })
+        assertEquals(2, ProGate.clockStyleCount(false))
     }
 
     @Test
     fun proGateFreeSetsMatchSpec() {
-        // Themes 0-9 free, 10+ locked.
-        assertTrue((0..9).all { ProGate.themeFree(it) })
-        assertTrue((10..99).none { ProGate.themeFree(it) })
-        // Wallpapers: Signature Crimson Noir (100) + classic 0-8 free.
-        assertTrue(ProGate.wallpaperFree(100))
-        assertTrue((0..8).all { ProGate.wallpaperFree(it) })
-        assertTrue(!ProGate.wallpaperFree(9))
-        assertTrue((101..111).none { ProGate.wallpaperFree(it) })
-        assertEquals("Signature Crimson Noir", Data100.wallpaperById(100).name)
-        // Icon styles: Original treatment, all 10 shapes.
-        assertTrue((0..9).all { shape -> ProGate.iconStyleFree(shape, 0) })
-        assertTrue((1..9).none { treatment -> ProGate.iconStyleFree(0, treatment) })
+        assertFalse(ProGate.themeFree(100))
+        assertFalse(ProGate.wallpaperFree(112))
+        assertFalse(ProGate.iconStyleFree(10,0))
+        assertFalse(ProGate.iconStyleFree(1,-1))
+        for (theme in Studio.themes + Data100.themes) {
+            assertTrue(ProGate.wallpaperAllowed(false,theme.wallpaperId))
+            assertTrue(ProGate.iconStyleAllowed(false,theme.iconShape,theme.iconTreatment))
+        }
         // Clocks: Flip + Thin only.
         assertTrue(ProGate.clockFree(Customise.CLOCK_FLIP))
         assertTrue(ProGate.clockFree(Customise.CLOCK_THIN))
@@ -281,8 +277,8 @@ class SahajLogicTest {
 
     @Test
     fun proGateProUnlocksEverything() {
-        assertEquals(100, ProGate.themeCount(isPro = true))
-        assertEquals(112, ProGate.wallpaperCount(isPro = true))
+        assertEquals(109, ProGate.themeCount(isPro = true))
+        assertEquals(121, ProGate.wallpaperCount(isPro = true))
         assertEquals(100, ProGate.iconStyleCount(isPro = true))
         assertEquals(10, ProGate.clockStyleCount(isPro = true))
         assertTrue((0 until 100).all { ProGate.themeAllowed(true, it) })

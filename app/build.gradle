@@ -11,11 +11,25 @@ android {
         applicationId 'com.itspsr.sahaj'
         minSdk 26
         targetSdk 34
-        versionCode 9
-        versionName '0.8.0'
+        versionCode 12
+        versionName '0.9.1'
     }
 
+    sourceSets {
+        ['debug', 'release'].each { variant ->
+            getByName(variant).java.srcDir 'src/alerts/java'
+            getByName(variant).manifest.srcFile 'src/alerts/AndroidManifest.xml'
+        }
+    }
     buildTypes {
+        standard {
+            initWith release
+            versionNameSuffix '-standard'
+            signingConfig signingConfigs.debug
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
         release {
             minifyEnabled true
             shrinkResources true

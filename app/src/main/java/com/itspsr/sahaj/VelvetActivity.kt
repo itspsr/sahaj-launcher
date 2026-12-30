@@ -106,9 +106,9 @@ class VelvetActivity : Activity() {
             "Velvet is Sahaj's private-by-default browser: no history or " +
             "cookies kept after exit, basic tracker blocking, and full Tor " +
             "browsing through your own self-hosted Velvet Onion server.\n\n" +
-            "Sahaj Pro also unlocks all 100 themes, 112 wallpapers, " +
-            "100 icon styles, all 10 clock styles and full customisation. " +
-            "Free keeps 10 / 10 / 10 and the full Clean Home.",
+            "Sahaj Pro (₹499 lifetime) also unlocks all 10 clock styles " +
+            "and full customisation. Free keeps all 109 themes, 121 " +
+            "wallpapers, 100 icon styles and the full Clean Home.",
             dim = true))
         col.addView(Ui.spacer(this, 24))
         col.addView(TextView(this).apply {
@@ -123,8 +123,8 @@ class VelvetActivity : Activity() {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             setOnClickListener {
                 Ui.openPro(this@VelvetActivity,
-                    "Velvet Browser is part of Sahaj Pro — 100 themes, " +
-                    "112 wallpapers and 100 icon styles included.")
+                    "Velvet Browser is part of Sahaj Pro — ₹499 lifetime, " +
+                    "with 10 clock styles and advanced customisation.")
             }
             Ui.pressable(this, premium)
         })

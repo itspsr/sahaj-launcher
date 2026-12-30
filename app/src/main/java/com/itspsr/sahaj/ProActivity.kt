@@ -17,9 +17,9 @@ import android.widget.TextView
 import android.widget.Toast
 
 /**
- * Sahaj Pro (v0.8.0) — Free vs Pro, real payment.
+ * Sahaj Pro (v0.9.1) — Free vs Pro, real payment.
  *
- * Free: 10 themes · 10 wallpapers · 10 icon styles · Flip Clock +
+ * Free: 109 themes · 121 wallpapers · 100 icon styles · Flip Clock +
  * Thin Minimal · full Clean Home. Velvet Browser and advanced
  * customisation are Pro. Pro: 100 / 112 / 100, all 10 clock styles,
  * Velvet Browser, full customisation, plus the maker's modules.
@@ -167,7 +167,7 @@ class ProActivity : Activity() {
         statusCard.addView(Ui.body(this,
             if (pro) "Pro ★ — everything unlocked · license " +
                 LicenseLogic.maskKey(prefs.licenseKey ?: "")
-            else "Free — 10 themes · 10 wallpapers · 10 icon styles",
+            else "Free — 109 themes · 121 wallpapers · 100 icon styles",
             dim = true).apply { textSize = 14f })
         col.addView(statusCard)
         col.addView(Ui.spacer(this, 16))
@@ -234,9 +234,9 @@ class ProActivity : Activity() {
         }
         val pro = prefs.isPro()
         card.addView(row("Feature", if (pro) "Free" else "Free ●", if (pro) "Pro ●" else "Pro", header = true))
-        card.addView(row("🎨 Themes", "10", "100"))
-        card.addView(row("🖼 Wallpapers", "10", "112"))
-        card.addView(row("⬢ Icon styles", "10", "100"))
+        card.addView(row("🎨 Themes", "109", "109"))
+        card.addView(row("🖼 Wallpapers", "121", "121"))
+        card.addView(row("⬢ Icon styles", "100", "100"))
         card.addView(row("◷ Clock styles", "2", "10"))
         card.addView(row("🧅 Velvet Browser + .onion", "—", "Included"))
         card.addView(row("✦ Auto icon-theme matching", "—", "Included"))

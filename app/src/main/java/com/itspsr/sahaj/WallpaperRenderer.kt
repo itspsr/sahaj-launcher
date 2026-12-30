@@ -15,7 +15,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Renders a wallpaper definition to a bitmap on demand. Nothing is bundled,
+ * Renders a wallpaper definition to a bitmap on demand. Two photos are bundled,
  * nothing is rendered in the background.
  *
  * v0.7.0 "real aesthetic" composition — layered like a designed premium
@@ -36,14 +36,15 @@ object WallpaperRenderer {
     fun render(
         def: Data100.WallpaperDef, width: Int, height: Int,
         amoledVariant: Boolean = false,
-        config: Bitmap.Config = Bitmap.Config.ARGB_8888
+        config: Bitmap.Config = Bitmap.Config.ARGB_8888, resources: android.content.res.Resources
     ): Bitmap {
         val bmp = Bitmap.createBitmap(width, height, config)
         val canvas = Canvas(bmp)
+        if (Studio.find(def.id) != null) { StudioArt.draw(canvas, def, resources, amoledVariant); return bmp }
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.DITHER_FLAG)
         val w = width.toFloat()
         val h = height.toFloat()
-        val rnd = Random((def.id / 5) * 2654435761L) // palette family shares composition
+        val rnd = Random(def.id * 2654435761L)
 
         // 1) Deep diagonal base: top colour -> blended mid -> near-black.
         val top = if (amoledVariant) darken(def.topColor, 0.4f) else def.topColor
@@ -89,6 +90,60 @@ object WallpaperRenderer {
             Data100.Pattern.GRAIN -> Unit // grain is global now (step 5)
             Data100.Pattern.MESH -> meshOrbs(canvas, def, width, height, glowScale)
         }
+
+        // One cached composition per wallpaper. Keep the lower third quiet for labels.
+        canvas.save()
+        if (def.id / 5 % 2 == 1) canvas.scale(-1f,1f,w/2f,h/2f)
+        val ink = Paint(Paint.ANTI_ALIAS_FLAG)
+        val tint = def.glowColor
+        val sky = lighten(tint,.45f)
+        val offset = rnd.nextFloat() * .07f
+        when (def.pattern) {
+            Data100.Pattern.DOTS, Data100.Pattern.MESH -> {
+                for (i in 0..3) {
+                    val cx = w * (.14f + i*.25f)
+                    val cy = h * (.35f + offset + (i%2)*.13f)
+                    val r = w * (.12f + rnd.nextFloat()*.2f)
+                    ink.style = if (def.pattern == Data100.Pattern.DOTS) Paint.Style.FILL else Paint.Style.STROKE
+                    ink.strokeWidth = w*.065f
+                    ink.shader = RadialGradient(cx-r*.44f,cy-r*.6f,r*1.8f,
+                        intArrayOf(sky,tint,darken(tint,.13f),sky),floatArrayOf(0f,.24f,.84f,1f), Shader.TileMode.CLAMP)
+                    ink.alpha = if (amoledVariant) 100 else 190
+                    canvas.drawCircle(cx,cy,r,ink)
+                }
+            }
+            else -> {
+                val dunes = def.pattern == Data100.Pattern.GRAIN
+                if (dunes) {
+                    ink.color = sky
+                    canvas.drawCircle(w*.64f,h*(.36f+offset),w*.18f,ink)
+                }
+                for (i in 0..4) {
+                    val y = h*((if (dunes) .39f else .26f)+offset+i*.058f)
+                    val curve = Path()
+                    curve.moveTo(-w*.1f,y)
+                    when (def.pattern) {
+                        Data100.Pattern.LINES -> for (j in 0..12) {
+                            curve.lineTo(w*j/12f,y + h*(rnd.nextFloat()*.053f-j*.005f))
+                        }
+                        Data100.Pattern.AURORA -> curve.cubicTo(w*.32f,y+h*.43f,w*.54f,y-h*.3f,w*1.1f,y+h*.08f)
+                        else -> curve.cubicTo(w*.42f,y-h*.04f,w*.47f,y+h*.18f-i*h*.024f,w*1.1f,y+h*.12f)
+                    }
+                    curve.lineTo(w*1.1f,h)
+                    curve.lineTo(-w*.1f,h)
+                    ink.style = Paint.Style.FILL
+                    ink.shader = LinearGradient(0f,y-h*.06f,0f,y+h*.18f,
+                        blend(tint,bottom,i*.15f),bottom,Shader.TileMode.CLAMP)
+                    ink.alpha = if (amoledVariant) 108 else 210
+                    canvas.drawPath(curve,ink)
+                    ink.style = Paint.Style.STROKE
+                    ink.strokeWidth = w*.003f
+                    ink.shader = LinearGradient(0f,0f,w,0f,Color.TRANSPARENT,sky,Shader.TileMode.MIRROR)
+                    canvas.drawPath(curve,ink)
+                }
+            }
+        }
+        canvas.restore()
 
         // 5) Film grain (finer + fainter than v0.6), vignette, readability.
         grain(canvas, width, height, def.id)
@@ -320,16 +375,14 @@ object WallpaperRenderer {
             try {
                 val (w, h) = Customise.wallpaperSize(screenW, screenH, mode)
                 // ARGB always: RGB_565 banded dark-red gradients badly.
-                val bmp = render(def, w, h, amoledVariant, Bitmap.Config.ARGB_8888)
+                val bmp = render(def, w, h, amoledVariant, Bitmap.Config.ARGB_8888, ctx.resources)
                 val wm = WallpaperManager.getInstance(ctx)
                 val crop = android.graphics.Rect(0, 0, w, h)
                 try {
-                    wm.setBitmap(bmp, crop, true,
-                        WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK)
-                } catch (_: Exception) {
                     wm.setBitmap(bmp, crop, true, WallpaperManager.FLAG_SYSTEM)
+                } finally {
+                    bmp.recycle()
                 }
-                bmp.recycle()
                 return true
             } catch (_: OutOfMemoryError) {
                 if (mode <= Customise.RES_SCREEN) return false

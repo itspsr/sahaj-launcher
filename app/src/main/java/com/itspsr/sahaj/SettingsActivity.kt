@@ -23,13 +23,35 @@ class SettingsActivity : Activity() {
     private var apps: List<AppEntry> = emptyList()
     private var resumedOnce = false
     private var scrollView: ScrollView? = null
-    private val sectionAnchors = mutableMapOf<String, View>()
+    private var category = ""
+    private var indexY = 0
+
+    private fun openCategory(name: String) {
+        if (category.isEmpty()) indexY = scrollView?.scrollY ?: 0
+        category = name
+        pendingY = if (name.isEmpty()) indexY else 0
+        buildUi()
+    }
+
+    override fun onBackPressed() {
+        if (category.isEmpty()) super.onBackPressed() else openCategory("")
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("category", category)
+        outState.putInt("indexY", indexY)
+        outState.putInt("scrollY", scrollView?.scrollY ?: 0)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         prefs.enforceProGate()
         premium = prefs.isPremium()
+        category = savedInstanceState?.getString("category") ?: ""
+        indexY = savedInstanceState?.getInt("indexY") ?: 0
+        pendingY = savedInstanceState?.getInt("scrollY")
         buildUi()
         // For the favourite-slot pickers.
         Thread {
@@ -58,13 +80,18 @@ class SettingsActivity : Activity() {
             else -> apps.firstOrNull { it.component == stored }?.label
                 ?: stored.substringBefore("/")
         }
-        return "Favourite ${slot + 1} — $name"
+        return "${Customise.slotName(slot)}   ·   $name"
     }
 
+    private var pendingY: Int? = null
     private fun buildUi() {
-        val keepY = scrollView?.scrollY ?: 0
-        sectionAnchors.clear()
+        val first = scrollView == null
+        val keepY = pendingY ?: scrollView?.scrollY ?: 0
+        pendingY = keepY
         val scroll = ScrollView(this).apply {
+            isFocusableInTouchMode = true
+            descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+            requestFocus()
             setBackgroundColor(Ui.background(prefs))
             isVerticalScrollBarEnabled = false
         }
@@ -75,490 +102,490 @@ class SettingsActivity : Activity() {
         }
         col.addView(Ui.logoHeader(this, prefs, "Sahaj"))
         col.addView(Ui.spacer(this, 8))
-        col.addView(Ui.title(this, "Settings"))
+        col.addView(Ui.title(this, category.ifEmpty { "Settings" }))
+        if (category.isNotEmpty()) col.addView(actionRow("‹   All settings") { openCategory("") })
         col.addView(Ui.spacer(this, 14))
-        // Jump chips: one tap to a section instead of endless scrolling.
-        val jumpRow = android.widget.HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-        }
-        val jumpInner = Ui.row(this)
-        for (name in listOf("Home", "Favourites", "Labels", "Icons", "Drawer", "Gestures", "Apps")) {
-            jumpInner.addView(TextView(this).apply {
-                text = name.uppercase()
-                textSize = 11f
-                letterSpacing = 0.12f
-                gravity = Gravity.CENTER
-                setTextColor(Ui.TEXT_DIM)
-                background = Ui.glass(this@SettingsActivity, 14f, 0x12)
-                setPadding(Ui.dp(this@SettingsActivity, 15f), Ui.dp(this@SettingsActivity, 9f),
-                    Ui.dp(this@SettingsActivity, 15f), Ui.dp(this@SettingsActivity, 9f))
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { marginEnd = Ui.dp(this@SettingsActivity, 8f) }
-                setOnClickListener {
-                    sectionAnchors[name]?.let { anchor ->
-                        scrollView?.smoothScrollTo(0, anchor.top - Ui.dp(this@SettingsActivity, 16f))
+        when (category) {
+            "Home layout" -> {
+                col.addView(switchRow("Show bottom dock", prefs.homeFavOn) {
+                    prefs.homeFavOn = it; buildUi()
+                })
+                if (prefs.homeFavOn) {
+                    col.addView(switchRow("Show upper row", prefs.secondRow) {
+                        prefs.secondRow = it; buildUi()
+                    })
+                    val config = resources.configuration
+                    val size = Customise.homeIconSize(config.screenWidthDp, config.screenHeightDp, prefs.homeIconDp)
+                    col.addView(sliderRow("Home icon size (dp)", size.coerceAtLeast(40), 40, 88) { prefs.homeIconDp = it })
+                    col.addView(sliderRow("Space below dock (dp)", prefs.bottomGap, 0, 72) { prefs.bottomGap = it })
+                    col.addView(actionRow("Reset size and spacing to automatic") {
+                        prefs.homeIconDp = 0; prefs.bottomGap = 18; buildUi()
+                    })
+                    col.addView(Ui.body(this, "Tap a position to choose its app. Positions run from left to right. Icons shrink to fit narrow screens.", dim = true))
+                }
+                if (prefs.homeFavOn) {
+                    for (slot in 0 until Customise.HOME_FAV_SLOTS) {
+                        if (!prefs.secondRow && slot >= 4) break
+                        col.addView(actionRow(favSlotLabel(slot)) {
+                            if (apps.isEmpty()) {
+                                Toast.makeText(this, "Apps are still loading…",
+                                    Toast.LENGTH_SHORT).show()
+                            } else {
+                                AppPicker.show(this, apps.filter { DrawerLogic.visible(it.component, prefs.hidden) }, Customise.slotName(slot),
+                                    velvetLabel = if (prefs.isPro()) "Velvet Browser"
+                                        else "Velvet Browser · PRO",
+                                    labelOf = { it.label + if (it.profileSerial != null) " · Work" else "" }) { picked ->
+                                    if (picked == AppPicker.VELVET && !prefs.isPro()) {
+                                        upsell("Velvet Browser is part of Sahaj Pro — " +
+                                            "additional clock and customisation options.")
+                                        return@show
+                                    }
+                                    prefs.homeFavSlots =
+                                        Customise.withFavSlot(prefs.homeFavSlots, slot, picked)
+                                    buildUi()
+                                }
+                            }
+                        })
                     }
                 }
-            })
-        }
-        jumpRow.addView(jumpInner)
-        col.addView(jumpRow)
-        col.addView(Ui.spacer(this, 24))
+                col.addView(Ui.spacer(this, 20))
 
-        // Experience mode
-        col.addView(Ui.label(this, "Experience", prefs.accent))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(Ui.body(this,
-            "Premium: glass surfaces, fluid animations, haptics. " +
-            "Lite: animations off, lowest battery use. " +
-            "Auto: Premium on 90Hz+ or 6GB+ RAM phones, Lite otherwise. " +
-            "Currently running: ${if (premium) "Premium" else "Lite"}.",
-            dim = true))
-        col.addView(Ui.spacer(this, 12))
-        col.addView(segmented(listOf("Auto", "Premium", "Lite"), prefs.experienceMode) {
-            prefs.experienceMode = it
-            premium = prefs.isPremium()
-            buildUi()
-        })
-        col.addView(Ui.spacer(this, 28))
-
-        // Clean Home + clock
-        col.addView(Ui.label(this, "Clean Home & Clock", prefs.accent).also {
-            sectionAnchors["Home"] = it
-        })
-        col.addView(Ui.spacer(this, 8))
-        col.addView(Ui.body(this,
-            "A calm home screen — premium wallpaper, clock, date, live " +
-            "weather, widgets, 5 favourite apps and a clean search bar. " +
-            "Swipe up for all apps. " +
-            "Long-press home for the menu (add widgets there). " +
-            "Long-press the clock to cycle clock styles. " +
-            "Parents/Senior Mode uses the classic big-icon home instead.",
-            dim = true))
-        col.addView(Ui.spacer(this, 12))
-        col.addView(switchRow("Clean Home (no apps on home)", prefs.cleanHome) {
-            prefs.cleanHome = it; buildUi()
-        })
-        col.addView(Ui.spacer(this, 10))
-        col.addView(Ui.body(this, "Clock style", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(chipRows(Customise.CLOCK_STYLE_NAMES, prefs.clockStyle, 3,
-            locked = { !ProGate.clockAllowed(prefs.isPro(), it) },
-            onLocked = {
-                upsell("This clock style is part of Sahaj Pro — Free includes " +
-                    "Flip Clock and Thin Minimal; Pro has all 10 clock styles, " +
-                    "100 themes, 112 wallpapers, 100 icon styles and Velvet Browser.")
-            }) {
-            prefs.clockStyle = it; buildUi()
-        })
-        col.addView(Ui.spacer(this, 8))
-        col.addView(sliderRow("Clock size %", prefs.clockSizePct, 70, 130) {
-            prefs.clockSizePct = it
-        })
-        col.addView(Ui.body(this, "Clock position", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(segmented(listOf("Top", "Center"), prefs.clockPosition) {
-            prefs.clockPosition = it; buildUi()
-        })
-        col.addView(Ui.spacer(this, 12))
-        col.addView(Ui.body(this, "Clock colour", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(segmented(listOf("Auto", "White", "Accent"), prefs.clockColorMode) {
-            prefs.clockColorMode = it; buildUi()
-        })
-        col.addView(Ui.spacer(this, 12))
-        col.addView(Ui.body(this, "Home layout preset", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(chipRows(Customise.HOME_LAYOUT_NAMES, prefs.homeLayout, 2,
-            locked = { !ProGate.homeLayoutAllowed(prefs.isPro(), it) },
-            onLocked = {
-                upsell("Home layout presets beyond Classic Clean are part of " +
-                    "Sahaj Pro — 100 themes, 112 wallpapers, 100 icon styles " +
-                    "and Velvet Browser.")
-            }) {
-            prefs.homeLayout = it; buildUi()
-        })
-        col.addView(Ui.spacer(this, 12))
-        col.addView(switchRow("Greeting label under the date", prefs.greetingOn) {
-            prefs.greetingOn = it; buildUi()
-        })
-        if (prefs.greetingOn) {
-            val greetingInput = android.widget.EditText(this).apply {
-                setText(prefs.greetingText)
-                hint = "Your name or a quote — e.g. Good morning, Pratik"
-                textSize = 15f
-                setTextColor(Ui.TEXT)
-                setHintTextColor(Ui.TEXT_DIM)
-                background = Ui.glass(this@SettingsActivity, 16f)
-                setPadding(Ui.dp(this@SettingsActivity, 18f), Ui.dp(this@SettingsActivity, 13f),
-                    Ui.dp(this@SettingsActivity, 18f), Ui.dp(this@SettingsActivity, 13f))
-                isSingleLine = true
             }
-            col.addView(greetingInput)
-            col.addView(Ui.spacer(this, 10))
-            col.addView(actionRow("Save greeting") {
-                prefs.greetingText = greetingInput.text.toString()
-                Toast.makeText(this, "Greeting saved ✅", Toast.LENGTH_SHORT).show()
-                buildUi()
-            })
-        }
-        col.addView(Ui.body(this, "Date format", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(chipRows(Customise.DATE_FORMAT_NAMES, prefs.dateFormat, 2) {
-            prefs.dateFormat = it; buildUi()
-        })
-        col.addView(Ui.spacer(this, 12))
-        col.addView(Ui.body(this, "Search bar style", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(chipRows(Customise.SEARCH_BAR_STYLES, prefs.searchBarStyle, 3,
-            locked = { !ProGate.searchBarStyleAllowed(prefs.isPro(), it) },
-            onLocked = {
-                upsell("Floating Glass and Minimal Line search bars are part of " +
-                    "Sahaj Pro — 100 themes, 112 wallpapers, 100 icon styles " +
-                    "and Velvet Browser.")
-            }) {
-            prefs.searchBarStyle = it
-            prefs.searchBarOn = it != Customise.SEARCH_HIDDEN
-            buildUi()
-        })
-        col.addView(switchRow("Built-in info card (battery / storage / safety tip)",
-            prefs.builtInCards) { prefs.builtInCards = it })
-        col.addView(switchRow("Hide hints (swipe hint + battery line)",
-            prefs.hideHints) { prefs.hideHints = it })
-        col.addView(Ui.spacer(this, 16))
-        col.addView(Ui.body(this,
-            "Weather city (no location permission needed — only this name " +
-            "is sent to Open-Meteo, cached for 30 minutes):", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        val cityInput = android.widget.EditText(this).apply {
-            setText(prefs.weatherCity)
-            hint = "City — e.g. Noida, Patna, Delhi"
-            textSize = 15f
-            setTextColor(Ui.TEXT)
-            setHintTextColor(Ui.TEXT_DIM)
-            background = Ui.glass(this@SettingsActivity, 16f)
-            setPadding(Ui.dp(this@SettingsActivity, 18f), Ui.dp(this@SettingsActivity, 13f),
-                Ui.dp(this@SettingsActivity, 18f), Ui.dp(this@SettingsActivity, 13f))
-            isSingleLine = true
-        }
-        col.addView(cityInput)
-        col.addView(Ui.spacer(this, 10))
-        col.addView(actionRow("Save city") {
-            val city = cityInput.text.toString().trim()
-            if (city.isEmpty()) {
-                Toast.makeText(this, "Type a city name", Toast.LENGTH_SHORT).show()
-            } else {
-                prefs.weatherCity = city
-                prefs.weatherCacheAt = 0L // fetch the new city right away
-                Toast.makeText(this, "Weather city: $city ✅", Toast.LENGTH_SHORT).show()
-            }
-        })
-        col.addView(Ui.body(this, "Weather unit", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(segmented(listOf("°C", "°F"), if (prefs.weatherFahrenheit) 1 else 0) {
-            prefs.weatherFahrenheit = it == 1
-            prefs.weatherCacheAt = 0L
-            prefs.weatherCacheText = ""
-            buildUi()
-        })
-        col.addView(Ui.spacer(this, 16))
-        col.addView(Ui.label(this, "Live Weather Scene", prefs.accent))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(Ui.body(this,
-            "The sky around your clock follows the weather: clouds drift " +
-            "when cloudy, rain falls when rainy, a sun glows when sunny, " +
-            "wind streaks when windy, and on a clear night you get stars " +
-            "and the real moon phase. Animates only while home is visible; " +
-            "Lite mode keeps it still.",
-            dim = true))
-        col.addView(Ui.spacer(this, 10))
-        col.addView(Ui.body(this, "Weather effects", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(segmented(Customise.WEATHER_EFFECT_NAMES, prefs.weatherEffects) {
-            prefs.weatherEffects = it; buildUi()
-        })
-        col.addView(Ui.spacer(this, 12))
-        col.addView(Ui.body(this, "Preview weather scene", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(chipRows(WeatherSceneLogic.PREVIEW_NAMES, prefs.weatherPreview, 4) {
-            prefs.weatherPreview = it; buildUi()
-        })
-        col.addView(Ui.spacer(this, 28))
+            "Labels" -> {
+                col.addView(switchRow("Dock labels", prefs.dockLabels) { prefs.dockLabels = it })
+                col.addView(sliderRow("Home label size (sp)", prefs.homeTextSp, 11, 20) { prefs.homeTextSp = it })
+                col.addView(switchRow("Upper row labels", prefs.favLabels) {
+                    prefs.favLabels = it; buildUi()
+                })
+                col.addView(switchRow("App labels in drawer", prefs.drawerLabels) {
+                    prefs.drawerLabels = it; buildUi()
+                })
+                col.addView(sliderRow("Drawer label size (sp)", prefs.labelSizeSp, 11, 20) {
+                    prefs.labelSizeSp = it
+                })
+                col.addView(Ui.body(this, "Label colour", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(segmented(Customise.LABEL_COLOR_NAMES, prefs.labelColorMode) {
+                    prefs.labelColorMode = it; buildUi()
+                })
+                col.addView(Ui.spacer(this, 12))
+                col.addView(Ui.body(this, "Label style", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(segmented(Customise.LABEL_STYLE_NAMES, prefs.labelStyle) {
+                    prefs.labelStyle = it; buildUi()
+                })
+                col.addView(Ui.spacer(this, 12))
+                col.addView(Ui.body(this, "Label lines", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(segmented(listOf("1 line", "2 lines"),
+                    (prefs.labelMaxLines - 1).coerceIn(0, 1)) {
+                    prefs.labelMaxLines = it + 1; buildUi()
+                })
+                col.addView(Ui.spacer(this, 28))
 
-        // Favourite apps dock
-        col.addView(Ui.label(this, "Favourite Apps on Home", prefs.accent).also {
-            sectionAnchors["Favourites"] = it
-        })
-        col.addView(Ui.spacer(this, 8))
-        col.addView(Ui.body(this,
-            "Five favourite apps in a glass dock above the search bar. " +
-            "Change them here, or long-press any favourite on the home screen.",
-            dim = true))
-        col.addView(Ui.spacer(this, 10))
-        col.addView(switchRow("Show 5 favourite apps on home", prefs.homeFavOn) {
-            prefs.homeFavOn = it; buildUi()
-        })
-        if (prefs.homeFavOn) {
-            for (slot in 0 until Customise.HOME_FAV_SLOTS) {
-                col.addView(actionRow(favSlotLabel(slot)) {
-                    if (apps.isEmpty()) {
-                        Toast.makeText(this, "Apps are still loading…",
-                            Toast.LENGTH_SHORT).show()
-                    } else {
-                        AppPicker.show(this, apps.filter { DrawerLogic.visible(it.component, prefs.hidden) }, "Favourite ${slot + 1} of 5",
-                            velvetLabel = if (prefs.isPro()) "Velvet Browser"
-                                else "Velvet Browser · PRO",
-                            labelOf = { it.label + if (it.profileSerial != null) " · Work" else "" }) { picked ->
-                            if (picked == AppPicker.VELVET && !prefs.isPro()) {
-                                upsell("Velvet Browser is part of Sahaj Pro — " +
-                                    "100 themes, 112 wallpapers and 100 icon styles included.")
-                                return@show
-                            }
-                            prefs.homeFavSlots =
-                                Customise.withFavSlot(prefs.homeFavSlots, slot, picked)
-                            buildUi()
-                        }
+            }
+            "Themes & icons" -> {
+                col.addView(actionRow("Browse themes, wallpapers and icons") {
+                    startActivity(Intent(this, ThemesActivity::class.java))
+                })
+                col.addView(Ui.body(this, "109 themes · 121 wallpapers · 100 icon styles", dim = true))
+                col.addView(switchRow("Glass surfaces", prefs.frostOn) { prefs.frostOn = it })
+                col.addView(switchRow("Orbit scene overrides wallpaper", prefs.orbitOn) { prefs.orbitOn = it })
+                col.addView(Ui.spacer(this, 12))
+                col.addView(switchRow("Match icons to wallpaper (auto icon theme)",
+                    prefs.autoIconTheme && prefs.isPro(),
+                    locked = !prefs.isPro(),
+                    onLocked = {
+                        upsell("Auto icon-theme matching is part of Sahaj Pro — " +
+                            "additional clock and customisation options.")
+                    }) {
+                    prefs.autoIconTheme = it
+                    IconStyler.clearCache()
+                    buildUi()
+                })
+                col.addView(Ui.body(this,
+                    "On: every app icon follows the wallpaper/theme colours and " +
+                    "changes when you change wallpaper. Off: use the manual shape " +
+                    "and treatment from Themes → Icons.",
+                    dim = true))
+                col.addView(Ui.spacer(this, 12))
+                col.addView(switchRow("AMOLED wallpaper variant (pure black)",
+                    prefs.wallpaperAmoled) { prefs.wallpaperAmoled = it })
+                col.addView(Ui.spacer(this, 10))
+                col.addView(Ui.body(this,
+                    "Wallpaper resolution when applying (your phone may downscale " +
+                    "2K/4K/8K to its screen):", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(segmented(Customise.RESOLUTION_NAMES, prefs.wallpaperRes,
+                    locked = { !ProGate.resolutionAllowed(prefs.isPro(), it) },
+                    onLocked = {
+                        upsell("2K / 4K / 8K wallpaper rendering is part of Sahaj Pro — " +
+                            "additional clock and customisation options.")
+                    }) {
+                    prefs.wallpaperRes = it; buildUi()
+                })
+                col.addView(Ui.spacer(this, 12))
+                col.addView(Ui.body(this, "Accent colour", dim = true))
+                col.addView(Ui.spacer(this, 10))
+                col.addView(accentSwatches())
+                col.addView(switchRow("Accent from wallpaper (dynamic)", prefs.dynamicAccent) {
+                    prefs.dynamicAccent = it
+                })
+                col.addView(Ui.spacer(this, 28))
+
+            }
+            "Motion & effects" -> {
+                col.addView(Ui.body(this, "Drawer animation", dim = true))
+                col.addView(segmented(Studio.motions, prefs.drawerMotion) {
+                    prefs.drawerMotion = it
+                    buildUi()
+                })
+                // Experience mode
+                col.addView(Ui.label(this, "Experience", prefs.accent))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(Ui.body(this,
+                    "Premium: glass surfaces, fluid animations, haptics. " +
+                    "Lite: animations off, lowest battery use. " +
+                    "Auto: Premium on 90Hz+ or 6GB+ RAM phones, Lite otherwise. " +
+                    "Currently running: ${if (premium) "Premium" else "Lite"}.",
+                    dim = true))
+                col.addView(Ui.spacer(this, 12))
+                col.addView(segmented(listOf("Auto", "Premium", "Lite"), prefs.experienceMode) {
+                    prefs.experienceMode = it
+                    premium = prefs.isPremium()
+                    buildUi()
+                })
+                col.addView(Ui.spacer(this, 28))
+
+            }
+            "Clock & search" -> {
+                col.addView(Ui.spacer(this, 8))
+                col.addView(Ui.body(this,
+                    "A calm home screen — premium wallpaper, clock, date, live " +
+                    "weather, widgets, up to eight favourites and a clean search bar. " +
+                    "Swipe up for all apps. " +
+                    "Long-press home for the menu (add widgets there). " +
+                    "Long-press the clock to cycle clock styles. " +
+                    "Parents/Senior Mode uses the classic big-icon home instead.",
+                    dim = true))
+                col.addView(Ui.spacer(this, 12))
+                col.addView(switchRow("Clean Home with bottom dock", prefs.cleanHome) {
+                    prefs.cleanHome = it; buildUi()
+                })
+                col.addView(Ui.spacer(this, 10))
+                col.addView(Ui.body(this, "Clock style", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(chipRows(Customise.CLOCK_STYLE_NAMES, prefs.clockStyle, 3,
+                    locked = { !ProGate.clockAllowed(prefs.isPro(), it) },
+                    onLocked = {
+                        upsell("This clock style is part of Sahaj Pro — Free includes " +
+                            "Flip Clock and Thin Minimal; Pro has all 10 clock styles, " +
+                            "additional clock and customisation options.")
+                    }) {
+                    prefs.clockStyle = it; buildUi()
+                })
+                col.addView(Ui.spacer(this, 8))
+                col.addView(sliderRow("Clock size %", prefs.clockSizePct, 70, 130) {
+                    prefs.clockSizePct = it
+                })
+                col.addView(Ui.body(this, "Clock position", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(segmented(listOf("Top", "Center"), prefs.clockPosition) {
+                    prefs.clockPosition = it; buildUi()
+                })
+                col.addView(Ui.spacer(this, 12))
+                col.addView(Ui.body(this, "Clock colour", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(segmented(listOf("Auto", "White", "Accent"), prefs.clockColorMode) {
+                    prefs.clockColorMode = it; buildUi()
+                })
+                col.addView(Ui.spacer(this, 12))
+                col.addView(Ui.body(this, "Home layout preset", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(chipRows(Customise.HOME_LAYOUT_NAMES, prefs.homeLayout, 2,
+                    locked = { !ProGate.homeLayoutAllowed(prefs.isPro(), it) },
+                    onLocked = {
+                        upsell("Home layout presets beyond Classic Clean are part of " +
+                            "Sahaj Pro — additional clock and customisation options." +
+                            "and Velvet Browser.")
+                    }) {
+                    prefs.homeLayout = it; buildUi()
+                })
+                col.addView(Ui.spacer(this, 12))
+                col.addView(switchRow("Greeting label under the date", prefs.greetingOn) {
+                    prefs.greetingOn = it; buildUi()
+                })
+                if (prefs.greetingOn) {
+                    val greetingInput = android.widget.EditText(this).apply {
+                        setText(prefs.greetingText)
+                        hint = "Your name or a quote — e.g. Good morning, Pratik"
+                        textSize = 15f
+                        setTextColor(Ui.TEXT)
+                        setHintTextColor(Ui.TEXT_DIM)
+                        background = Ui.glass(this@SettingsActivity, 16f)
+                        setPadding(Ui.dp(this@SettingsActivity, 18f), Ui.dp(this@SettingsActivity, 13f),
+                            Ui.dp(this@SettingsActivity, 18f), Ui.dp(this@SettingsActivity, 13f))
+                        isSingleLine = true
                     }
+                    col.addView(greetingInput)
+                    col.addView(Ui.spacer(this, 10))
+                    col.addView(actionRow("Save greeting") {
+                        prefs.greetingText = greetingInput.text.toString()
+                        Toast.makeText(this, "Greeting saved ✅", Toast.LENGTH_SHORT).show()
+                        buildUi()
+                    })
+                }
+                col.addView(Ui.body(this, "Date format", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(chipRows(Customise.DATE_FORMAT_NAMES, prefs.dateFormat, 2) {
+                    prefs.dateFormat = it; buildUi()
+                })
+                col.addView(Ui.spacer(this, 12))
+                col.addView(Ui.body(this, "Search bar style", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(chipRows(Customise.SEARCH_BAR_STYLES, prefs.searchBarStyle, 3,
+                    locked = { !ProGate.searchBarStyleAllowed(prefs.isPro(), it) },
+                    onLocked = {
+                        upsell("Floating Glass and Minimal Line search bars are part of " +
+                            "Sahaj Pro — additional clock and customisation options." +
+                            "and Velvet Browser.")
+                    }) {
+                    prefs.searchBarStyle = it
+                    prefs.searchBarOn = it != Customise.SEARCH_HIDDEN
+                    buildUi()
+                })
+                col.addView(switchRow("Built-in info card (battery / storage / safety tip)",
+                    prefs.builtInCards) { prefs.builtInCards = it })
+                col.addView(switchRow("Hide hints (swipe hint + battery line)",
+                    prefs.hideHints) { prefs.hideHints = it })
+                col.addView(Ui.spacer(this, 16))
+            }
+            "Weather" -> {
+                col.addView(Ui.body(this,
+                    "Weather city (no location permission needed — only this name " +
+                    "is sent to Open-Meteo, cached for 30 minutes):", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                val cityInput = android.widget.EditText(this).apply {
+                    setText(prefs.weatherCity)
+                    hint = "City — e.g. Noida, Patna, Delhi"
+                    textSize = 15f
+                    setTextColor(Ui.TEXT)
+                    setHintTextColor(Ui.TEXT_DIM)
+                    background = Ui.glass(this@SettingsActivity, 16f)
+                    setPadding(Ui.dp(this@SettingsActivity, 18f), Ui.dp(this@SettingsActivity, 13f),
+                        Ui.dp(this@SettingsActivity, 18f), Ui.dp(this@SettingsActivity, 13f))
+                    isSingleLine = true
+                }
+                col.addView(cityInput)
+                col.addView(Ui.spacer(this, 10))
+                col.addView(actionRow("Save city") {
+                    val city = cityInput.text.toString().trim()
+                    if (city.isEmpty()) {
+                        Toast.makeText(this, "Type a city name", Toast.LENGTH_SHORT).show()
+                    } else {
+                        prefs.weatherCity = city
+                        prefs.weatherCacheAt = 0L // fetch the new city right away
+                        Toast.makeText(this, "Weather city: $city ✅", Toast.LENGTH_SHORT).show()
+                    }
+                })
+                col.addView(Ui.body(this, "Weather unit", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(segmented(listOf("°C", "°F"), if (prefs.weatherFahrenheit) 1 else 0) {
+                    prefs.weatherFahrenheit = it == 1
+                    prefs.weatherCacheAt = 0L
+                    prefs.weatherCacheText = ""
+                    buildUi()
+                })
+                col.addView(Ui.spacer(this, 16))
+                col.addView(Ui.label(this, "Live Weather Scene", prefs.accent))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(Ui.body(this,
+                    "The sky around your clock follows the weather: clouds drift " +
+                    "when cloudy, rain falls when rainy, a sun glows when sunny, " +
+                    "wind streaks when windy, and on a clear night you get stars " +
+                    "and the real moon phase. Animates only while home is visible; " +
+                    "Lite mode keeps it still.",
+                    dim = true))
+                col.addView(Ui.spacer(this, 10))
+                col.addView(Ui.body(this, "Weather effects", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(segmented(Customise.WEATHER_EFFECT_NAMES, prefs.weatherEffects) {
+                    prefs.weatherEffects = it; buildUi()
+                })
+                col.addView(Ui.spacer(this, 12))
+                col.addView(Ui.body(this, "Preview weather scene", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(chipRows(WeatherSceneLogic.PREVIEW_NAMES, prefs.weatherPreview, 4) {
+                    prefs.weatherPreview = it; buildUi()
+                })
+                col.addView(Ui.spacer(this, 28))
+
+            }
+            "Drawer & display" -> {
+                col.addView(Ui.spacer(this, 12))
+                col.addView(segmented(listOf("List", "Grid"), if (prefs.gridMode) 1 else 0) {
+                    prefs.gridMode = it == 1
+                })
+                col.addView(Ui.spacer(this, 12))
+                col.addView(Ui.body(this, "Drawer columns (grid)", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(segmented(listOf("3", "4", "5"),
+                    (prefs.drawerColumns - 3).coerceIn(0, 2)) {
+                    prefs.drawerColumns = it + 3; buildUi()
+                })
+                col.addView(Ui.spacer(this, 16))
+                col.addView(switchRow("AMOLED true black", prefs.amoled) { prefs.amoled = it; buildUi() })
+                col.addView(switchRow("Parents / Senior Mode — big icons, simple labels",
+                    prefs.seniorMode) { prefs.seniorMode = it; buildUi() })
+                col.addView(switchRow("Alphabet rail on the left", prefs.railOnLeft) { prefs.railOnLeft = it })
+                col.addView(Ui.body(this, "Haptic feedback", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(segmented(listOf("Off", "Subtle", "On"), prefs.hapticLevel) {
+                    prefs.hapticLevel = it
+                    Haptics.perform(scrollView ?: col, prefs, Haptics.Kind.TOGGLE)
+                    buildUi()
+                })
+                col.addView(Ui.spacer(this, 16))
+                col.addView(sliderRow("Font scale %", prefs.fontScalePct, 80, 130) {
+                    prefs.fontScalePct = it
+                })
+                col.addView(sliderRow("Drawer icon size (dp)", prefs.iconSizeDp, 34, 58) { prefs.iconSizeDp = it }
+                )
+                col.addView(sliderRow("Wallpaper dim (easier to read)",
+                    if (prefs.wallpaperDim >= 0) prefs.wallpaperDim else 150, 0, 220) {
+                    prefs.wallpaperDim = it
+                })
+                col.addView(sliderRow("Drawer dim", prefs.drawerDim, 0, 180) {
+                    prefs.drawerDim = it
+                })
+                col.addView(sliderRow("Usage Breaker — reminder after this many opens a day",
+                    prefs.breakerThreshold, 3, 30) { prefs.breakerThreshold = it })
+                col.addView(Ui.spacer(this, 20))
+
+            }
+            "Gestures" -> {
+                col.addView(Ui.spacer(this, 8))
+                col.addView(Ui.body(this,
+                    "Clean Home: swipe up = apps · swipe down = notifications · " +
+                    "long-press = menu · long-press clock = next clock style.",
+                    dim = true))
+                col.addView(Ui.spacer(this, 12))
+                col.addView(Ui.body(this, "Double-tap", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(segmented(
+                    listOf("Velvet", "Search", "Off"),
+                    listOf("velvet", "search", "none").indexOf(prefs.doubleTapAction).coerceAtLeast(0),
+                    locked = { it == 0 && !prefs.isPro() },
+                    onLocked = {
+                        upsell("Velvet Browser is part of Sahaj Pro — ₹499 lifetime, " +
+                            "with 10 clock styles and advanced customisation.")
+                    }
+                ) {
+                    prefs.doubleTapAction = listOf("velvet", "search", "none")[it]
+                    buildUi()
+                })
+                col.addView(Ui.spacer(this, 12))
+                col.addView(Ui.body(this, "Swipe left on home", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(segmented(Customise.GESTURE_ACTION_NAMES,
+                    Customise.GESTURE_ACTIONS.indexOf(prefs.swipeLeftAction).coerceAtLeast(0),
+                    locked = { !ProGate.swipeActionAllowed(
+                        prefs.isPro(), Customise.GESTURE_ACTIONS[it]) },
+                    onLocked = {
+                        upsell("Swipe left actions are part of Sahaj Pro — " +
+                            "additional clock and customisation options.")
+                    }) {
+                    prefs.swipeLeftAction = Customise.GESTURE_ACTIONS[it]; buildUi()
+                })
+                col.addView(Ui.spacer(this, 12))
+                col.addView(Ui.body(this, "Swipe right on home", dim = true))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(segmented(Customise.GESTURE_ACTION_NAMES,
+                    Customise.GESTURE_ACTIONS.indexOf(prefs.swipeRightAction).coerceAtLeast(0),
+                    locked = { !ProGate.swipeActionAllowed(
+                        prefs.isPro(), Customise.GESTURE_ACTIONS[it]) },
+                    onLocked = {
+                        upsell("Swipe right actions are part of Sahaj Pro — " +
+                            "additional clock and customisation options.")
+                    }) {
+                    prefs.swipeRightAction = Customise.GESTURE_ACTIONS[it]; buildUi()
+                })
+                col.addView(Ui.spacer(this, 28))
+
+            }
+            "Apps & backup" -> {
+                col.addView(Ui.spacer(this, 12))
+                col.addView(actionRow("Bring back hidden apps (${prefs.hidden.size} hidden)") {
+                    if (prefs.hidden.isEmpty()) {
+                        Toast.makeText(this, "No apps are hidden", Toast.LENGTH_SHORT).show()
+                    } else {
+                        prefs.hidden = emptySet()
+                        Toast.makeText(this, "All apps are back", Toast.LENGTH_SHORT).show()
+                        buildUi()
+                    }
+                })
+                col.addView(actionRow("Set Sahaj as default home app") { requestDefaultHome() })
+                col.addView(actionRow("Export backup (settings + favourites + folders)") {
+                    exportBackup()
+                })
+                col.addView(actionRow("Restore backup") { importBackup() })
+                col.addView(Ui.spacer(this, 28))
+
+            }
+            "Privacy & about" -> {
+                col.addView(Ui.label(this, "Privacy", prefs.accent))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(Ui.body(this,
+                    "Only the Inbox edition’s optional panel reads current notifications locally while open. No history is kept. " +
+                    "Android controls notification access. Weather uses Open-Meteo with a city name and city coordinates. " +
+                    "Velvet visits websites you open. Widgets follow their providers’ policies.",
+                    dim = true))
+                col.addView(Ui.spacer(this, 28))
+
+                col.addView(Ui.label(this, "About", prefs.accent))
+                col.addView(Ui.spacer(this, 8))
+                col.addView(Ui.body(this,
+                    "Sahaj Launcher v${packageManager.getPackageInfo(packageName,0).versionName}\nSimple phone. A calm home screen.\n" +
+                    "Free artwork includes 109 themes, 121 wallpapers and 100 icon styles.",
+                    dim = true))
+                col.addView(Ui.label(this, "Sahaj Pro", prefs.accent))
+                col.addView(Ui.spacer(this, 12))
+                col.addView(actionRow(
+                    if (prefs.isPro()) "Free vs Pro features — Pro is ON ★"
+                    else "Free vs Pro features — you are on Free") {
+                    startActivity(Intent(this, ProActivity::class.java))
+                })
+                col.addView(Ui.spacer(this, 20))
+            }
+            else -> {
+                col.addView(actionRow("Home layout") { openCategory("Home layout") })
+                col.addView(actionRow("Labels") { openCategory("Labels") })
+                col.addView(actionRow("Themes & icons") { openCategory("Themes & icons") })
+                col.addView(actionRow("Motion & effects") { openCategory("Motion & effects") })
+                col.addView(actionRow("Clock & search") { openCategory("Clock & search") })
+                col.addView(actionRow("Weather") { openCategory("Weather") })
+                col.addView(actionRow("Drawer & display") { openCategory("Drawer & display") })
+                col.addView(actionRow("Gestures") { openCategory("Gestures") })
+                col.addView(actionRow("Apps & backup") { openCategory("Apps & backup") })
+                col.addView(actionRow("Privacy & about") { openCategory("Privacy & about") })
+                col.addView(actionRow("Panel") {
+                    startActivity(Intent(this, PanelActivity::class.java))
                 })
             }
         }
-        col.addView(Ui.spacer(this, 20))
-
-        // Labels
-        col.addView(Ui.label(this, "Labels", prefs.accent).also {
-            sectionAnchors["Labels"] = it
-        })
-        col.addView(Ui.spacer(this, 10))
-        col.addView(switchRow("App labels in drawer", prefs.drawerLabels) {
-            prefs.drawerLabels = it; buildUi()
-        })
-        col.addView(switchRow("Labels under favourite apps", prefs.favLabels) {
-            prefs.favLabels = it; buildUi()
-        })
-        col.addView(sliderRow("Label size", prefs.labelSizeSp, 11, 20) {
-            prefs.labelSizeSp = it
-        })
-        col.addView(Ui.body(this, "Label colour", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(segmented(Customise.LABEL_COLOR_NAMES, prefs.labelColorMode) {
-            prefs.labelColorMode = it; buildUi()
-        })
-        col.addView(Ui.spacer(this, 12))
-        col.addView(Ui.body(this, "Label style", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(segmented(Customise.LABEL_STYLE_NAMES, prefs.labelStyle) {
-            prefs.labelStyle = it; buildUi()
-        })
-        col.addView(Ui.spacer(this, 12))
-        col.addView(Ui.body(this, "Label lines", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(segmented(listOf("1 line", "2 lines"),
-            (prefs.labelMaxLines - 1).coerceIn(0, 1)) {
-            prefs.labelMaxLines = it + 1; buildUi()
-        })
-        col.addView(Ui.spacer(this, 28))
-
-        // Icons & wallpaper
-        col.addView(Ui.label(this, "Icons & Wallpaper", prefs.accent).also {
-            sectionAnchors["Icons"] = it
-        })
-        col.addView(Ui.spacer(this, 12))
-        col.addView(switchRow("Match icons to wallpaper (auto icon theme)",
-            prefs.autoIconTheme && prefs.isPro(),
-            locked = !prefs.isPro(),
-            onLocked = {
-                upsell("Auto icon-theme matching is part of Sahaj Pro — " +
-                    "100 themes, 112 wallpapers, 100 icon styles and Velvet Browser.")
-            }) {
-            prefs.autoIconTheme = it
-            IconStyler.clearCache()
-            buildUi()
-        })
-        col.addView(Ui.body(this,
-            "On: every app icon follows the wallpaper/theme colours and " +
-            "changes when you change wallpaper. Off: use the manual shape " +
-            "and treatment from Themes → Icons.",
-            dim = true))
-        col.addView(Ui.spacer(this, 12))
-        col.addView(switchRow("AMOLED wallpaper variant (pure black)",
-            prefs.wallpaperAmoled) { prefs.wallpaperAmoled = it })
-        col.addView(Ui.spacer(this, 10))
-        col.addView(Ui.body(this,
-            "Wallpaper resolution when applying (your phone may downscale " +
-            "2K/4K/8K to its screen):", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(segmented(Customise.RESOLUTION_NAMES, prefs.wallpaperRes,
-            locked = { !ProGate.resolutionAllowed(prefs.isPro(), it) },
-            onLocked = {
-                upsell("2K / 4K / 8K wallpaper rendering is part of Sahaj Pro — " +
-                    "100 themes, 112 wallpapers, 100 icon styles and Velvet Browser.")
-            }) {
-            prefs.wallpaperRes = it; buildUi()
-        })
-        col.addView(Ui.spacer(this, 12))
-        col.addView(Ui.body(this, "Accent colour", dim = true))
-        col.addView(Ui.spacer(this, 10))
-        col.addView(accentSwatches())
-        col.addView(switchRow("Accent from wallpaper (dynamic)", prefs.dynamicAccent) {
-            prefs.dynamicAccent = it
-        })
-        col.addView(Ui.spacer(this, 28))
-
-        // Home screen / drawer
-        col.addView(Ui.label(this, "Home Screen & Drawer", prefs.accent).also {
-            sectionAnchors["Drawer"] = it
-        })
-        col.addView(Ui.spacer(this, 12))
-        col.addView(segmented(listOf("List", "Grid"), if (prefs.gridMode) 1 else 0) {
-            prefs.gridMode = it == 1
-        })
-        col.addView(Ui.spacer(this, 12))
-        col.addView(Ui.body(this, "Drawer columns (grid)", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(segmented(listOf("3", "4", "5"),
-            (prefs.drawerColumns - 3).coerceIn(0, 2)) {
-            prefs.drawerColumns = it + 3; buildUi()
-        })
-        col.addView(Ui.spacer(this, 16))
-        col.addView(switchRow("AMOLED true black", prefs.amoled) { prefs.amoled = it; buildUi() })
-        col.addView(switchRow("Parents / Senior Mode — big icons, simple labels",
-            prefs.seniorMode) { prefs.seniorMode = it; buildUi() })
-        col.addView(switchRow("Alphabet rail on the left", prefs.railOnLeft) { prefs.railOnLeft = it })
-        col.addView(Ui.body(this, "Haptic feedback", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(segmented(listOf("Off", "Subtle", "On"), prefs.hapticLevel) {
-            prefs.hapticLevel = it
-            Haptics.perform(scrollView ?: col, prefs, Haptics.Kind.TOGGLE)
-            buildUi()
-        })
-        col.addView(Ui.spacer(this, 16))
-        col.addView(sliderRow("Font scale %", prefs.fontScalePct, 80, 130) {
-            prefs.fontScalePct = it
-        })
-        col.addView(sliderRow("Icon size", prefs.iconSizeDp, 34, 58) { prefs.iconSizeDp = it }
-        )
-        col.addView(sliderRow("Wallpaper dim (easier to read)",
-            if (prefs.wallpaperDim >= 0) prefs.wallpaperDim else 150, 0, 220) {
-            prefs.wallpaperDim = it
-        })
-        col.addView(sliderRow("Drawer dim", prefs.drawerDim, 0, 180) {
-            prefs.drawerDim = it
-        })
-        col.addView(sliderRow("Usage Breaker — reminder after this many opens a day",
-            prefs.breakerThreshold, 3, 30) { prefs.breakerThreshold = it })
-        col.addView(Ui.spacer(this, 20))
-
-        // Gestures
-        col.addView(Ui.label(this, "Gestures", prefs.accent).also {
-            sectionAnchors["Gestures"] = it
-        })
-        col.addView(Ui.spacer(this, 8))
-        col.addView(Ui.body(this,
-            "Clean Home: swipe up = apps · swipe down = notifications · " +
-            "long-press = menu · long-press clock = next clock style.",
-            dim = true))
-        col.addView(Ui.spacer(this, 12))
-        col.addView(Ui.body(this, "Double-tap", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(segmented(
-            listOf("Velvet", "Search", "Off"),
-            listOf("velvet", "search", "none").indexOf(prefs.doubleTapAction).coerceAtLeast(0),
-            locked = { it == 0 && !prefs.isPro() },
-            onLocked = {
-                upsell("Velvet Browser is part of Sahaj Pro — 100 themes, " +
-                    "112 wallpapers and 100 icon styles included.")
-            }
-        ) {
-            prefs.doubleTapAction = listOf("velvet", "search", "none")[it]
-            buildUi()
-        })
-        col.addView(Ui.spacer(this, 12))
-        col.addView(Ui.body(this, "Swipe left on home", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(segmented(Customise.GESTURE_ACTION_NAMES,
-            Customise.GESTURE_ACTIONS.indexOf(prefs.swipeLeftAction).coerceAtLeast(0),
-            locked = { !ProGate.swipeActionAllowed(
-                prefs.isPro(), Customise.GESTURE_ACTIONS[it]) },
-            onLocked = {
-                upsell("Swipe left actions are part of Sahaj Pro — " +
-                    "100 themes, 112 wallpapers, 100 icon styles and Velvet Browser.")
-            }) {
-            prefs.swipeLeftAction = Customise.GESTURE_ACTIONS[it]; buildUi()
-        })
-        col.addView(Ui.spacer(this, 12))
-        col.addView(Ui.body(this, "Swipe right on home", dim = true))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(segmented(Customise.GESTURE_ACTION_NAMES,
-            Customise.GESTURE_ACTIONS.indexOf(prefs.swipeRightAction).coerceAtLeast(0),
-            locked = { !ProGate.swipeActionAllowed(
-                prefs.isPro(), Customise.GESTURE_ACTIONS[it]) },
-            onLocked = {
-                upsell("Swipe right actions are part of Sahaj Pro — " +
-                    "100 themes, 112 wallpapers, 100 icon styles and Velvet Browser.")
-            }) {
-            prefs.swipeRightAction = Customise.GESTURE_ACTIONS[it]; buildUi()
-        })
-        col.addView(Ui.spacer(this, 28))
-
-        col.addView(Ui.label(this, "Sahaj Pro", prefs.accent))
-        col.addView(Ui.spacer(this, 12))
-        col.addView(actionRow(
-            if (prefs.isPro()) "Free vs Pro features — Pro is ON ★"
-            else "Free vs Pro features — you are on Free") {
-            startActivity(Intent(this, ProActivity::class.java))
-        })
-        col.addView(Ui.spacer(this, 20))
-        col.addView(Ui.label(this, "Apps", prefs.accent).also {
-            sectionAnchors["Apps"] = it
-        })
-        col.addView(Ui.spacer(this, 12))
-        col.addView(actionRow("Bring back hidden apps (${prefs.hidden.size} hidden)") {
-            if (prefs.hidden.isEmpty()) {
-                Toast.makeText(this, "No apps are hidden", Toast.LENGTH_SHORT).show()
-            } else {
-                prefs.hidden = emptySet()
-                Toast.makeText(this, "All apps are back", Toast.LENGTH_SHORT).show()
-                buildUi()
-            }
-        })
-        col.addView(actionRow("Set Sahaj as default home app") { requestDefaultHome() })
-        col.addView(actionRow("Export backup (settings + favourites + folders)") {
-            exportBackup()
-        })
-        col.addView(actionRow("Restore backup") { importBackup() })
-        col.addView(Ui.spacer(this, 28))
-
-        col.addView(Ui.label(this, "Privacy", prefs.accent))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(Ui.body(this,
-            "Sahaj is local-only. No account, no analytics, no ads, no " +
-            "background services. Internet is used only for the Velvet " +
-            "Browser (Pro) and Clean Home weather — where only the city name you " +
-            "typed is sent to Open-Meteo (no location permission, " +
-            "30-minute cache). Widgets are provided by your other apps and " +
-            "follow their own privacy policies. Everything else stays on " +
-            "your phone.",
-            dim = true))
-        col.addView(Ui.spacer(this, 28))
-
-        col.addView(Ui.label(this, "About", prefs.accent))
-        col.addView(Ui.spacer(this, 8))
-        col.addView(Ui.body(this,
-            "Sahaj Launcher v0.7.0\nSimple phone. A calm home screen.\n" +
-            "Clean Home, live weather scene with real moon phase, 5 favourite " +
-            "apps, widgets, clean search — apps on swipe up.\n" +
-            "Free: 10 themes · 10 wallpapers · 10 icon styles · Flip Clock + " +
-            "Thin Minimal.\n" +
-            "Pro: 100 themes · 112 wallpapers · 100 icon styles · all 10 clock " +
-            "styles · Velvet Browser · full customisation.",
-            dim = true))
-
         scroll.addView(col)
         setContentView(scroll)
-        // Rebuilds (every chip/switch) used to jump back to the top.
-        if (keepY > 0) scroll.post { scroll.scrollTo(0, keepY) }
-        else if (premium) Ui.entrance(col, true)
+        scroll.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+            override fun onLayoutChange(v: View, l: Int,t: Int,r: Int,b: Int,
+                                        ol: Int,ot: Int,oright: Int,ob: Int) {
+                scroll.removeOnLayoutChangeListener(this)
+                if (scrollView === scroll) {
+                    scroll.scrollTo(0,keepY)
+                    pendingY = null
+                }
+            }
+        })
+        if (first && premium) Ui.entrance(col, true)
     }
 
     /** Chips in rows of [perRow], for longer option lists.
@@ -666,6 +693,8 @@ class SettingsActivity : Activity() {
         }
         var resetting = false
         row.addView(Switch(this).apply {
+            contentDescription = title
+            minimumHeight = Ui.dp(this@SettingsActivity,48f)
             isChecked = checked && !locked
             setOnCheckedChangeListener { sw, v ->
                 if (resetting) return@setOnCheckedChangeListener
