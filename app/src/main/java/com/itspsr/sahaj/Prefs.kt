@@ -49,6 +49,14 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("dynamic_accent", true)
         set(v) = sp.edit().putBoolean("dynamic_accent", v).apply()
 
+    var panelStyle: Int
+        get() = sp.getInt("panel_style", 0).coerceIn(0,3)
+        set(v) = sp.edit().putInt("panel_style", v).apply()
+
+    var drawerMotion: Int
+        get() = sp.getInt("drawer_motion", 0).coerceIn(0,3)
+        set(v) = sp.edit().putInt("drawer_motion", v).apply()
+
     var themeId: Int
         get() = sp.getInt("theme_id", 0)
         set(v) = sp.edit().putInt("theme_id", v).apply()

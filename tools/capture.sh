@@ -39,6 +39,7 @@ else:
     sys.exit(1)
 PY
   ) || return 1
+  if [[ "$1" == "search apps" ]]; then search_position=$coords; fi
   adb shell input tap $coords
 }
 adb shell input keyevent HOME
@@ -62,7 +63,7 @@ adb shell input swipe 520 1580 520 480 180
 sleep 3
 adb shell input keyevent HOME
 sleep 2
-adb shell input tap 440 2010
+adb shell input tap ${search_position:-440 2010}
 sleep 1
 for key in c a m; do
   adb shell input text "$key"
@@ -91,3 +92,41 @@ for view in search; do
 done
 grep -q 'class="android.widget.ListView"' captures/drawer.xml
 grep -q 'class="android.widget.GridView"' captures/grid.xml
+
+adb shell input keyevent HOME
+sleep 2
+adb shell input swipe 540 1350 540 1350 950
+capture menu
+grep -q 'Add widget' captures/menu.xml
+grep -q 'Settings' captures/menu.xml
+tap_label 'themes and wallpapers'
+capture studio
+tap_label 'bloom'
+sleep 3
+adb shell input keyevent HOME
+capture bloom
+tap_label 'panel'
+capture panel
+grep -q 'Optional access' captures/panel.xml
+for mode in dark amoled white normal; do
+  tap_label "$mode"
+  capture "panel-$mode"
+done
+adb shell input keyevent BACK
+sleep 2
+tap_label 'settings'
+capture settings
+tap_label 'zoom'
+sleep 1
+adb shell input swipe 500 1760 500 510 540
+capture scrolled
+adb shell input keyevent HOME
+sleep 2
+adb shell cmd notification allow_listener "$pkg/.PanelListener"
+sleep 2
+adb shell cmd notification post -t "Sahaj test" sample "Local panel check"
+adb shell input swipe 540 1110 540 1720 180
+capture inbox
+grep -q 'Local panel check' captures/inbox.xml
+adb shell cmd notification disallow_listener "$pkg/.PanelListener"
+if grep -q "Process: $pkg," captures/crash.txt; then exit 1; fi

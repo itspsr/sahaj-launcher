@@ -61,10 +61,16 @@ class SettingsActivity : Activity() {
         return "Favourite ${slot + 1} — $name"
     }
 
+    private var pendingY: Int? = null
     private fun buildUi() {
-        val keepY = scrollView?.scrollY ?: 0
+        val first = scrollView == null
+        val keepY = pendingY ?: scrollView?.scrollY ?: 0
+        pendingY = keepY
         sectionAnchors.clear()
         val scroll = ScrollView(this).apply {
+            isFocusableInTouchMode = true
+            descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+            requestFocus()
             setBackgroundColor(Ui.background(prefs))
             isVerticalScrollBarEnabled = false
         }
@@ -77,6 +83,14 @@ class SettingsActivity : Activity() {
         col.addView(Ui.spacer(this, 8))
         col.addView(Ui.title(this, "Settings"))
         col.addView(Ui.spacer(this, 14))
+        col.addView(Ui.body(this, "Drawer animation", dim = true))
+        col.addView(segmented(Studio.motions, prefs.drawerMotion) {
+            prefs.drawerMotion = it
+            buildUi()
+        })
+        col.addView(actionRow("Notification panel") {
+            startActivity(Intent(this, PanelActivity::class.java))
+        })
         // Jump chips: one tap to a section instead of endless scrolling.
         val jumpRow = android.widget.HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
@@ -556,9 +570,17 @@ class SettingsActivity : Activity() {
 
         scroll.addView(col)
         setContentView(scroll)
-        // Rebuilds (every chip/switch) used to jump back to the top.
-        if (keepY > 0) scroll.post { scroll.scrollTo(0, keepY) }
-        else if (premium) Ui.entrance(col, true)
+        scroll.addOnLayoutChangeListener(object : View.OnLayoutChangeListener {
+            override fun onLayoutChange(v: View, l: Int,t: Int,r: Int,b: Int,
+                                        ol: Int,ot: Int,oright: Int,ob: Int) {
+                scroll.removeOnLayoutChangeListener(this)
+                if (scrollView === scroll) {
+                    scroll.scrollTo(0,keepY)
+                    pendingY = null
+                }
+            }
+        })
+        if (first && premium) Ui.entrance(col, true)
     }
 
     /** Chips in rows of [perRow], for longer option lists.

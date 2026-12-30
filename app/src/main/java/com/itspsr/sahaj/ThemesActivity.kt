@@ -38,13 +38,15 @@ class ThemesActivity : Activity() {
     // bitmap (grain included) on EVERY bind with no recycling — the
     // single biggest scroll-jank source in the app. Now previews are
     // rendered once per wallpaper+AMOLED state and views recycle.
-    private val previewCache = android.util.LruCache<String, Bitmap>(4 * 1024 * 1024)
+    private val previewCache = object : android.util.LruCache<String, Bitmap>(4 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+    }
 
-    private fun previewBitmap(def: Data100.WallpaperDef): Bitmap {
-        val key = "${def.id}|${prefs.wallpaperAmoled}"
+    private fun previewBitmap(def: Data100.WallpaperDef, black: Boolean = prefs.wallpaperAmoled): Bitmap {
+        val key = "${def.id}|$black"
         previewCache.get(key)?.let { return it }
         val bmp = WallpaperRenderer.render(
-            def, 144, 256, amoledVariant = prefs.wallpaperAmoled)
+            def, 180, 288, amoledVariant = black, resources = resources)
         previewCache.put(key, bmp)
         return bmp
     }
@@ -75,16 +77,8 @@ class ThemesActivity : Activity() {
         root.addView(Ui.spacer(this, 8))
         root.addView(Ui.title(this, "Themes"))
         root.addView(Ui.spacer(this, 6))
-        root.addView(Ui.body(this,
-            if (pro)
-                "Pro Preview: all 100 themes · 112 wallpapers · 100 icon styles · " +
-                "Velvet Browser included."
-            else
-                "Free plan: 10 themes · 10 wallpapers · 10 icon styles. " +
-                "Velvet Browser and the full 100 / 112 / 100 catalogue are Pro — " +
-                "tap a PRO item to see Sahaj Pro.",
-            dim = true))
-        root.addView(Ui.spacer(this, 20))
+        root.addView(Ui.body(this, "9 free Studio looks   ·   Tap a design to apply", dim = true))
+        root.addView(Ui.spacer(this, 14))
 
         val tabRow = Ui.row(this)
         val tabNames = listOf("Themes", "Wallpapers", "Icons")
@@ -201,33 +195,41 @@ class ThemesActivity : Activity() {
         }
 
     private fun themeGrid(): View {
+        val designs = Studio.themes + Data100.themes
         val pro = prefs.isPro()
         val adapter = object : BaseAdapter() {
-            override fun getCount() = Data100.themes.size
-            override fun getItem(p: Int) = Data100.themes[p]
+            override fun getCount() = designs.size
+            override fun getItem(p: Int) = designs[p]
             override fun getItemId(p: Int) = p.toLong()
             override fun getView(p: Int, convertView: View?, parent: ViewGroup): View {
-                val theme = Data100.themes[p]
-                val wp = Data100.wallpapers[theme.wallpaperId]
-                val selected = prefs.themeId == theme.id
+                val theme = designs[p]
+                val wp = Data100.wallpaperById(if (ProGate.wallpaperAllowed(pro, theme.wallpaperId)) theme.wallpaperId else ProGate.DEFAULT_WALLPAPER_ID)
+                val selected = prefs.themeId == theme.id && prefs.wallpaperId == wp.id
                 val locked = !ProGate.themeAllowed(pro, theme.id)
                 return card(
                     (if (selected) "● " else "") + theme.name,
                     (if (locked) "PRO · " else "") +
                         IconStyles.name(theme.iconShape, theme.iconTreatment) +
                         if (theme.amoled) " · AMOLED" else "",
-                    BitmapDrawable(resources, previewBitmap(wp)),
+                    BitmapDrawable(resources, previewBitmap(wp, theme.amoled)),
                     locked = locked
                 )
             }
         }
         return grid(2, adapter) { pos ->
-            val theme = Data100.themes[pos]
+            val theme = designs[pos]
             if (!ProGate.themeAllowed(prefs.isPro(), theme.id)) {
                 Ui.openPro(this,
                     "This theme is part of Sahaj Pro — 100 themes, 112 wallpapers, " +
                     "100 icon styles and Velvet Browser.")
                 return@grid
+            }
+            Studio.find(theme.id)?.let { look ->
+                prefs.clockStyle = look.clock
+                prefs.clockColorMode = 0
+                prefs.searchBarStyle = look.bar
+                prefs.drawerMotion = look.motion
+                prefs.wallpaperDim = 0
             }
             prefs.themeId = theme.id
             // A free theme never applies a locked wallpaper/treatment:
@@ -258,15 +260,7 @@ class ThemesActivity : Activity() {
         val pro = prefs.isPro()
         val wrap = Ui.column(this)
         val controls = Ui.column(this)
-        controls.addView(Ui.body(this,
-            if (pro)
-                "Every wallpaper has an AMOLED pure-black variant and renders " +
-                "at Screen / 2K / 4K / 8K when applied (your phone may downscale)."
-            else
-                "Free includes 10 wallpapers at Screen resolution, each with an " +
-                "AMOLED pure-black variant. All 112 wallpapers and 2K/4K/8K " +
-                "rendering are Pro (your phone may downscale).",
-            dim = true))
+        controls.addView(Ui.body(this, "Studio and classic wallpapers · Home only", dim = true))
         controls.addView(Ui.spacer(this, 10))
         val toggleRow = Ui.row(this)
         toggleRow.addView(Ui.body(this, "AMOLED variant").apply {
@@ -312,7 +306,7 @@ class ThemesActivity : Activity() {
         controls.addView(resRow)
         controls.addView(Ui.spacer(this, 14))
         wrap.addView(controls)
-        val pickerWallpapers = Data100.wallpapersForPicker
+        val pickerWallpapers = Studio.papers + Data100.wallpapersForPicker
         val adapter = object : BaseAdapter() {
             override fun getCount() = pickerWallpapers.size
             override fun getItem(p: Int) = pickerWallpapers[p]
@@ -341,6 +335,7 @@ class ThemesActivity : Activity() {
                 return@grid
             }
             prefs.wallpaperId = wp.id
+            if (Studio.find(wp.id) != null) prefs.wallpaperDim = 0
             // Accent follows the wallpaper so clock/labels/icons agree.
             prefs.accent = Data100.readableAccent(wp.glowColor)
             prefs.dynamicAccent = false
@@ -526,8 +521,11 @@ class ThemesActivity : Activity() {
 
     private fun applyWallpaperAsync(def: Data100.WallpaperDef, successMsg: String) {
         Toast.makeText(this, "Applying…", Toast.LENGTH_SHORT).show()
-        Thread {
-            val ok = WallpaperRenderer.apply(this, def, prefs.wallpaperRes, prefs.wallpaperAmoled)
+        val resolution = prefs.wallpaperRes
+        val black = prefs.wallpaperAmoled
+        val context = applicationContext
+        wallpaperQueue.execute {
+            val ok = WallpaperRenderer.apply(context, def, resolution, black)
             runOnUiThread {
                 Toast.makeText(
                     this,
@@ -535,6 +533,9 @@ class ThemesActivity : Activity() {
                     Toast.LENGTH_SHORT
                 ).show()
             }
-        }.start()
+        }
+    }
+    companion object {
+        private val wallpaperQueue = java.util.concurrent.Executors.newSingleThreadExecutor()
     }
 }

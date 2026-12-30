@@ -129,7 +129,7 @@ object Data100 {
     val wallpapersForPicker: List<WallpaperDef> = signatureWallpapers + wallpapers
 
     fun wallpaperById(id: Int): WallpaperDef =
-        allWallpapers.firstOrNull { it.id == id } ?: signatureWallpapers[0]
+        Studio.papers.firstOrNull { it.id == id } ?: allWallpapers.firstOrNull { it.id == id } ?: signatureWallpapers[0]
 
     val accents: List<Pair<String, Int>> = listOf(
         "Crimson" to 0xFFE5484D.toInt(),
