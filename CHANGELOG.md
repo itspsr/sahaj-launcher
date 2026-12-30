@@ -1,31 +1,10 @@
 # Changelog
 
-## 0.9.0-beta01 · Signature Home
-
-- Place four adjustable slots at the bottom and four above the Home controls. Preserve existing assignments and include the new preferences in v8 backups.
-- Separate Home, dock and drawer label controls. Organise Settings into ten categories and restore position on return.
-- Open 109 themes, 121 wallpapers and 100 icon styles to everyone. Add layered landscapes, folds and orbital artwork.
-- Publish the Standard test APK with its SHA-256 and Android emulator captures.
-
-## 0.9.0-alpha01 · Signature Home preview
-
-- Add four optional controls to the Clean Home long-press menu. Existing settings, widget IDs and wallpaper choices remain in place.
-- Draw Orbit in the launcher with a static fallback. Use the game rotation vector for tilt where available. Stop motion and release sensors when Home loses focus.
-- Add translucent surfaces, a battery and charging indicator and a paged widget stack with a Today card.
-- Record additive Home settings in backup format 7. Earlier backups remain readable. No new permissions or runtime libraries.
-
-## Standard beta
-
-- Offer an APK without a notification listener for direct installation. Retain all four panel styles and add Android settings shortcuts.
-- Check the signed APK manifest and exercise the Standard panel on Android 13 in CI.
-
-## 0.8.0-beta01 · Studio
-
-- Add nine free themes and wallpapers with separate IDs to preserve existing selections. Refine icon backgrounds and masks.
-- Add direct Settings and Panel controls and four drawer motion options. Restore the scroll position after changing a setting.
-- Replace the white Home popup with a dark, scrollable menu. Show installed widget providers in Sahaj and remove the three-widget cap.
-- Add an optional local notification panel in Normal, Dark, AMOLED and White. Android controls notification access.
-- Restore a compact homepage, separate guides and a motion-aware Download button. See [test coverage](TESTING.md) for device limitations.
+### v0.8.0
+- Pro payment live: Sahaj Pro ₹499 one-time (lifetime) via Dodo Payments
+  license keys (2 devices, deactivate to move phones). Demo-unlock toggle
+  removed; daily online re-validation, offline Pro keeps working; license
+  key excluded from backup export/import. Website/README/privacy updated.
 
 ### v0.7.1
 - Merge fix: v0.7.0 dark-minimal + parallel one-handed navigation work

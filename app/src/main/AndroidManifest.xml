@@ -12,7 +12,6 @@
 
     <!-- See launchable apps without QUERY_ALL_PACKAGES. -->
     <queries>
-        <intent><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent>
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
@@ -70,7 +69,6 @@
             </intent-filter>
         </activity>
 
-        <activity android:name=".PanelActivity" android:exported="false" android:label="Sahaj panel" />
         <activity android:name=".ThemesActivity" android:exported="false" android:label="Themes" />
         <activity android:name=".SettingsActivity" android:exported="false" android:label="Sahaj Settings" />
         <activity android:name=".ProActivity" android:exported="false" android:label="Sahaj Pro" />

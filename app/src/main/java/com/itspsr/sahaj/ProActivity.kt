@@ -8,23 +8,25 @@ import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
+import android.net.Uri
+import android.text.InputType
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 
 /**
- * Sahaj Pro (v0.6.0) — Free vs Pro, honestly labelled.
+ * Sahaj Pro (v0.8.0) — Free vs Pro, real payment.
  *
- * Free: 109 themes · 121 wallpapers · 100 icon styles · Flip Clock +
+ * Free: 10 themes · 10 wallpapers · 10 icon styles · Flip Clock +
  * Thin Minimal · full Clean Home. Velvet Browser and advanced
  * customisation are Pro. Pro: 100 / 112 / 100, all 10 clock styles,
  * Velvet Browser, full customisation, plus the maker's modules.
  *
- * No payment is taken in this version and no price is shown: the
- * toggle below is a clearly-labelled demo unlock for testing, and
- * the default plan is Free.
+ * Pro is ₹499 one-time (lifetime), sold via Dodo Payments: buy at
+ * the checkout, Dodo emails a license key, paste it here to
+ * activate. The old demo-unlock toggle is gone. See License.kt.
  */
 class ProActivity : Activity() {
 
@@ -163,8 +165,9 @@ class ProActivity : Activity() {
         statusCard.addView(statusRow)
         statusCard.addView(Ui.spacer(this, 4))
         statusCard.addView(Ui.body(this,
-            if (pro) "Pro Preview — everything unlocked (demo unlock is on)"
-            else "Free — 109 themes · 121 wallpapers · 100 icon styles",
+            if (pro) "Pro ★ — everything unlocked · license " +
+                LicenseLogic.maskKey(prefs.licenseKey ?: "")
+            else "Free — 10 themes · 10 wallpapers · 10 icon styles",
             dim = true).apply { textSize = 14f })
         col.addView(statusCard)
         col.addView(Ui.spacer(this, 16))
@@ -192,40 +195,7 @@ class ProActivity : Activity() {
         }
 
         col.addView(Ui.spacer(this, 10))
-        // Demo unlock — clearly labelled; not a purchase, no price.
-        val devRow = Ui.row(this).apply {
-            background = Ui.glass(this@ProActivity, 16f, 0x10)
-            setPadding(Ui.dp(this@ProActivity, 18f), Ui.dp(this@ProActivity, 14f),
-                Ui.dp(this@ProActivity, 18f), Ui.dp(this@ProActivity, 14f))
-        }
-        val devText = Ui.column(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        devText.addView(Ui.body(this,
-            "Preview Pro (demo unlock for testing — payment coming soon)"))
-        devText.addView(Ui.body(this,
-            "For testing only — no payment is taken in this version. " +
-            "The default plan is Free; turning this off returns to Free.",
-            dim = true).apply { textSize = 12f })
-        devRow.addView(devText)
-        devRow.addView(Switch(this).apply {
-            isChecked = pro
-            setOnCheckedChangeListener { _, v ->
-                prefs.proTestUnlock = v
-                if (v) {
-                    Toast.makeText(this@ProActivity,
-                        "Pro Preview on — 100/100 unlocked", Toast.LENGTH_SHORT).show()
-                } else {
-                    prefs.enforceProGate()
-                    IconStyler.clearCache()
-                    Toast.makeText(this@ProActivity,
-                        "Pro Preview off — back to Free",
-                        Toast.LENGTH_SHORT).show()
-                }
-                buildUi()
-            }
-        })
-        col.addView(devRow)
+        col.addView(if (pro) activeCard() else buyCard())
 
         scroll.addView(col)
         setContentView(scroll)
@@ -264,9 +234,9 @@ class ProActivity : Activity() {
         }
         val pro = prefs.isPro()
         card.addView(row("Feature", if (pro) "Free" else "Free ●", if (pro) "Pro ●" else "Pro", header = true))
-        card.addView(row("🎨 Themes", "109", "109"))
-        card.addView(row("🖼 Wallpapers", "121", "121"))
-        card.addView(row("⬢ Icon styles", "100", "100"))
+        card.addView(row("🎨 Themes", "10", "100"))
+        card.addView(row("🖼 Wallpapers", "10", "112"))
+        card.addView(row("⬢ Icon styles", "10", "100"))
         card.addView(row("◷ Clock styles", "2", "10"))
         card.addView(row("🧅 Velvet Browser + .onion", "—", "Included"))
         card.addView(row("✦ Auto icon-theme matching", "—", "Included"))
@@ -308,8 +278,7 @@ class ProActivity : Activity() {
         if (!unlocked && module.name == "Velvet Browser") {
             card.addView(Ui.spacer(this, 8))
             card.addView(Ui.body(this,
-                "Velvet Browser is part of Sahaj Pro — preview it with " +
-                "the demo unlock below.",
+                "Velvet Browser is part of Sahaj Pro — unlock it below.",
                 dim = true).apply { textSize = 13f; setTextColor(prefs.accent) })
         }
         card.setOnClickListener {
@@ -319,13 +288,176 @@ class ProActivity : Activity() {
                     Toast.makeText(this, "${module.name} is coming in the Pro release", Toast.LENGTH_SHORT).show()
                 module.name == "Velvet Browser" ->
                     Toast.makeText(this,
-                        "Velvet Browser is part of Sahaj Pro — preview it with the demo unlock below",
+                        "Velvet Browser is part of Sahaj Pro — unlock it below",
                         Toast.LENGTH_LONG).show()
                 else ->
-                    Toast.makeText(this, "This is a Pro module — preview it with the demo unlock below", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, "This is a Pro module — unlock Sahaj Pro below", Toast.LENGTH_SHORT).show()
             }
         }
         Ui.pressable(card, premium)
+        return card
+    }
+
+    private fun accentButton(text: String, onClick: () -> Unit): TextView =
+        TextView(this).apply {
+            this.text = text
+            textSize = 16f
+            gravity = Gravity.CENTER
+            typeface = Ui.TF_MEDIUM
+            setTextColor(android.graphics.Color.WHITE)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = Ui.dp(this@ProActivity, 16f).toFloat()
+                setColor(prefs.accent)
+            }
+            setPadding(Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 15f),
+                Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 15f))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT)
+            setOnClickListener { onClick() }
+            Ui.pressable(this, premium)
+        }
+
+    private fun ghostButton(text: String, onClick: () -> Unit): TextView =
+        TextView(this).apply {
+            this.text = text
+            textSize = 14.5f
+            gravity = Gravity.CENTER
+            setTextColor(Ui.TEXT)
+            background = Ui.glass(this@ProActivity, 16f, 0x14)
+            setPadding(Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 13f),
+                Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 13f))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT)
+            setOnClickListener { onClick() }
+            Ui.pressable(this, premium)
+        }
+
+    /** Free plan: price, Buy (Dodo checkout), license-key activation. */
+    private fun buyCard(): View {
+        val card = Ui.column(this).apply {
+            background = Ui.glass(this@ProActivity, 20f, 0x1A)
+            setPadding(Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 18f),
+                Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 18f))
+        }
+        card.addView(Ui.body(this,
+            "Sahaj Pro — ${LicenseLogic.PRICE_LABEL} one-time, lifetime").apply {
+            textSize = 18f
+        })
+        card.addView(Ui.spacer(this, 6))
+        card.addView(Ui.body(this,
+            "Ek baar payment, hamesha Pro. No subscription, no ads. " +
+            "Payment ke baad license key email par milegi — yahan paste " +
+            "karke Activate karo. Key 2 devices par chalegi.",
+            dim = true).apply { textSize = 13.5f })
+        card.addView(Ui.spacer(this, 14))
+        card.addView(accentButton("Buy Pro — ${LicenseLogic.PRICE_LABEL}") {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW,
+                    Uri.parse(LicenseLogic.CHECKOUT_URL)))
+            } catch (_: Exception) {
+                Toast.makeText(this,
+                    "Browser nahi khula — website se Buy karo: itspsr.github.io/sahaj-launcher",
+                    Toast.LENGTH_LONG).show()
+            }
+        })
+        card.addView(Ui.spacer(this, 18))
+        card.addView(Ui.label(this, "License key hai? Activate karo", prefs.accent))
+        card.addView(Ui.spacer(this, 10))
+        val input = EditText(this).apply {
+            hint = "License key paste karo"
+            setHintTextColor(Ui.TEXT_DIM)
+            setTextColor(Ui.TEXT)
+            textSize = 15f
+            inputType = InputType.TYPE_CLASS_TEXT or
+                InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            background = Ui.glass(this@ProActivity, 14f, 0x14)
+            setPadding(Ui.dp(this@ProActivity, 16f), Ui.dp(this@ProActivity, 13f),
+                Ui.dp(this@ProActivity, 16f), Ui.dp(this@ProActivity, 13f))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
+        card.addView(input)
+        card.addView(Ui.spacer(this, 10))
+        val status = Ui.body(this, "", dim = true).apply {
+            textSize = 13.5f
+            visibility = View.GONE
+        }
+        card.addView(ghostButton("Activate Pro") {
+            val key = LicenseLogic.normalizeKey(input.text.toString())
+            if (key.isBlank()) {
+                status.text = "Pehle license key paste karo."
+                status.visibility = View.VISIBLE
+                return@ghostButton
+            }
+            status.text = "Verify ho raha hai…"
+            status.visibility = View.VISIBLE
+            LicenseManager.activateAsync(prefs, key) { result ->
+                runOnUiThread {
+                    when (result) {
+                        LicenseManager.ActivateResult.Success -> {
+                            IconStyler.clearCache()
+                            Toast.makeText(this,
+                                "★ Pro unlocked — 100/100 sab khul gaya!",
+                                Toast.LENGTH_LONG).show()
+                            buildUi()
+                        }
+                        LicenseManager.ActivateResult.WrongProduct ->
+                            status.text = "Ye key Sahaj Pro ki nahi hai. " +
+                                "Sahi key check karke dobara try karo."
+                        LicenseManager.ActivateResult.InvalidOrLimit ->
+                            status.text = "Key activate nahi hui — key galat hai " +
+                                "ya 2-device limit full hai. Dusre device se " +
+                                "deactivate karke try karo."
+                        LicenseManager.ActivateResult.Offline ->
+                            status.text = "Internet nahi mila. Online hoke " +
+                                "dobara Activate dabao."
+                        LicenseManager.ActivateResult.ServerError ->
+                            status.text = "Server se jawab nahi aaya. " +
+                                "Thodi der baad try karo."
+                    }
+                }
+            }
+        })
+        card.addView(Ui.spacer(this, 8))
+        card.addView(status)
+        card.addView(Ui.spacer(this, 6))
+        card.addView(Ui.body(this,
+            "Payment Dodo Payments ke through hoga, merchant name FormReadyIndia dikhega. (UPI/card). " +
+            "App sirf license key verify karta hai — koi aur data nahi jata.",
+            dim = true).apply { textSize = 12f })
+        return card
+    }
+
+    /** Pro plan: active license + deactivate-this-device. */
+    private fun activeCard(): View {
+        val card = Ui.column(this).apply {
+            background = Ui.glass(this@ProActivity, 20f, 0x1A)
+            setPadding(Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 18f),
+                Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 18f))
+        }
+        card.addView(Ui.body(this, "Pro active hai ★").apply { textSize = 18f })
+        card.addView(Ui.spacer(this, 6))
+        card.addView(Ui.body(this,
+            "License " + LicenseLogic.maskKey(prefs.licenseKey ?: "") +
+            " is device par active hai. Phone badalna ho toh pehle yahan " +
+            "se deactivate karo, phir naye phone par wahi key activate karo.",
+            dim = true).apply { textSize = 13.5f })
+        card.addView(Ui.spacer(this, 14))
+        card.addView(ghostButton("Deactivate this device") {
+            LicenseManager.deactivateAsync(prefs) {
+                runOnUiThread {
+                    IconStyler.clearCache()
+                    Toast.makeText(this,
+                        "Device deactivate ho gaya — back to Free (10/10/10)",
+                        Toast.LENGTH_LONG).show()
+                    buildUi()
+                }
+            }
+        })
         return card
     }
 }

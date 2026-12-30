@@ -476,29 +476,3 @@ footer .bottom{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
 /* Keep the ribbon clear at navigation and hero sizes. */
 .logo img { box-shadow: inset 0 0 0 1px #ffdd9b38, 0 3px 12px #0003; outline: 1px solid #f8d09240; outline-offset: -1px }
 .seal img { height:auto; aspect-ratio:1 }
-
-/* Studio */
-.launch-btn { isolation:isolate; position:relative; overflow:hidden; transition:transform .2s,box-shadow .2s }
-.launch-btn:hover { transform:translateY(-2px); box-shadow:0 12px 36px #e4b46040 }
-.launch-btn:active { transform:scale(.97) }
-.launch-icon { width:18px;height:18px;display:grid;grid-template-columns:1fr 1fr;gap:2px }
-.launch-icon i { display:block;background:currentColor;border-radius:35%;animation:launch-tile 3.4s ease-in-out infinite }
-.launch-icon i:nth-child(2) { animation-delay:.09s; border-radius:50% }
-.launch-icon i:nth-child(3) { animation-delay:.18s }
-.launch-icon i:nth-child(4) { animation-delay:.27s }
-@keyframes launch-tile {
-  0%,24%,100% { transform:none }
-  10% { transform:translateY(-3px) scale(.78) rotate(90deg) }
-}
-.launch-btn::after { content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff8 50%,transparent 65%);transform:translateX(-135%);animation:launch-shine 5s ease infinite;pointer-events:none }
-@keyframes launch-shine { 65% {transform:translateX(-135%)} 90%,100% {transform:translateX(135%)} }
-.studio-gallery { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 22px;margin:40px 0 }
-.studio-gallery .sample { display:block;max-width:268px;aspect-ratio:6/13;border:1px solid #ffffff24;border-radius:24px;background-position:center;background-size:cover;overflow:hidden }
-.studio-gallery h2 { margin:16px 0 6px;font-size:24px }
-.studio-gallery p { color:var(--dim);margin:0;line-height:1.5 }
-@media (max-width:760px) { .studio-gallery {grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 14px} .studio-gallery h2{font-size:20px} .studio-gallery p{font-size:14px} .studio-gallery .sample {border-radius:16px} }
-@media(prefers-reduced-motion:reduce) { .launch-btn::after,.launch-icon i {animation:none} .launch-btn:hover,.launch-btn:active{transform:none} }
-
-.studio-gallery .sample img {display:block;width:100%;height:auto}
-.studio-gallery .sample:hover {border-color:var(--gold,#f5cc94)}
-.studio-gallery article {min-width:0;max-width:268px;justify-self:center;width:100%}

@@ -65,20 +65,20 @@ object IconStyler {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         paint.colorFilter = treatmentFilter(treatment, accent)
 
+        if (treatment == 9) {
+            // "Dot": every app becomes a calm accent dot (Niagara-Dots-like idea, own code).
+            paint.colorFilter = null
+            paint.color = accent
+            oc.drawCircle(sizePx / 2f, sizePx / 2f, sizePx * 0.16f, paint)
+            cache.put(key, out)
+            return out
+        }
+
         val path = shapePath(shape, sizePx.toFloat())
         if (path != null) {
             oc.save()
             oc.clipPath(path)
-            if (treatment == 0 || treatment == 9) {
-                val plate = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    shader = android.graphics.LinearGradient(0f,0f,sizePx.toFloat(),sizePx.toFloat(),
-                        Color.argb(126,Color.red(accent),Color.green(accent),Color.blue(accent)),
-                        0xCC181A22.toInt(),android.graphics.Shader.TileMode.CLAMP)
-                }
-                oc.drawPath(path, plate)
-                val inset = sizePx * when { treatment == 9 -> .19f; shape in 4..8 -> .13f; else -> .02f }
-                oc.drawBitmap(raw,null,RectF(inset,inset,sizePx-inset,sizePx-inset),paint)
-            } else oc.drawBitmap(raw, 0f, 0f, paint)
+            oc.drawBitmap(raw, 0f, 0f, paint)
             oc.restore()
             // Hairline / neon edge
             val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -97,13 +97,6 @@ object IconStyler {
             oc.drawPath(path, edge)
         } else {
             oc.drawBitmap(raw, 0f, 0f, paint)
-        }
-        if (treatment == 9) {
-            val marker = Paint(Paint.ANTI_ALIAS_FLAG)
-            marker.color = 0xFF171A25.toInt()
-            oc.drawCircle(sizePx*.77f,sizePx*.77f,sizePx*.118f,marker)
-            marker.color = accent
-            oc.drawCircle(sizePx*.77f,sizePx*.77f,sizePx*.084f,marker)
         }
         if (treatment == 5) { // glass sheen, clipped to the icon shape
             val sheen = Paint(Paint.ANTI_ALIAS_FLAG).apply {

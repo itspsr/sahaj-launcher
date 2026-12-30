@@ -82,12 +82,12 @@ class VelvetActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        // Pro Preview may have been switched on from the upsell screen.
+        // Pro may have been activated from the upsell screen.
         if (::prefs.isInitialized && !::webView.isInitialized && prefs.isPro()) {
             recreate()
         }
         if (::prefs.isInitialized && ::webView.isInitialized && !prefs.isPro()) {
-            recreate() // demo turned off: back to upsell, no lingering access
+            recreate() // Pro lost: back to upsell, no lingering access
         }
     }
 

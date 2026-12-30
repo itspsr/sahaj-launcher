@@ -58,14 +58,14 @@
   treatments.forEach(function (name, t) {
     var opt = document.createElement("option");
     opt.value = String(t);
-    opt.textContent = name;
+    opt.textContent = name + (t === 0 ? " (Free)" : " (Pro)");
     select.appendChild(opt);
   });
 
   for (var t = 0; t < 10; t++) {
     for (var s = 0; s < 10; s++) {
       var index = t * 10 + s;               /* index = treatment*10 + shape */
-      var isFree = true;
+      var isFree = index < 10;              /* Original treatment row is Free */
       var fig = document.createElement("figure");
       fig.className = "icon-cell";
       fig.dataset.tier = isFree ? "free" : "pro";
@@ -114,7 +114,7 @@
       }
     });
     countEl.innerHTML = "Showing <b>" + shown + "</b> of 100 icon styles — " +
-      "all free.";
+      shownFree + " free, " + shownPro + " Pro.";
   }
   document.querySelectorAll("[data-filter]").forEach(function (btn) {
     btn.addEventListener("click", function () {

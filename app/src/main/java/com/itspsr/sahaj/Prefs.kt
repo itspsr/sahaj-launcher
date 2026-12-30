@@ -7,30 +7,14 @@ import android.os.Build
 import android.view.WindowManager
 
 /**
- * All Sahaj settings in one SharedPreferences file. No database, no account,
- * nothing leaves the phone.
+ * All Sahaj settings in one SharedPreferences file. No database, no account.
+ * The only thing that ever leaves the phone is the Pro license key,
+ * sent to Dodo Payments for activation/validation (see License.kt).
  */
 class Prefs(context: Context) {
     private val sp: SharedPreferences =
         context.getSharedPreferences("sahaj", Context.MODE_PRIVATE)
     private val appContext = context.applicationContext
-
-    // Additive settings. Missing v6 keys keep the existing Home appearance.
-    var orbitOn: Boolean
-        get() = sp.getBoolean("home_orbit", false)
-        set(v) = sp.edit().putBoolean("home_orbit", v).apply()
-    var frostOn: Boolean
-        get() = sp.getBoolean("home_frost", false)
-        set(v) = sp.edit().putBoolean("home_frost", v).apply()
-    var stackOn: Boolean
-        get() = sp.getBoolean("home_stack", false)
-        set(v) = sp.edit().putBoolean("home_stack", v).apply()
-    var stackPage: Int
-        get() = sp.getInt("stack_page", 0)
-        set(v) = sp.edit().putInt("stack_page", v).apply()
-    var powerPill: Boolean
-        get() = sp.getBoolean("power_pill", false)
-        set(v) = sp.edit().putBoolean("power_pill", v).apply()
 
     var gridMode: Boolean
         get() = sp.getBoolean("grid", false)
@@ -65,14 +49,6 @@ class Prefs(context: Context) {
     var dynamicAccent: Boolean
         get() = sp.getBoolean("dynamic_accent", true)
         set(v) = sp.edit().putBoolean("dynamic_accent", v).apply()
-
-    var panelStyle: Int
-        get() = sp.getInt("panel_style", 0).coerceIn(0,3)
-        set(v) = sp.edit().putInt("panel_style", v).apply()
-
-    var drawerMotion: Int
-        get() = sp.getInt("drawer_motion", 0).coerceIn(0,3)
-        set(v) = sp.edit().putInt("drawer_motion", v).apply()
 
     var themeId: Int
         get() = sp.getInt("theme_id", 0)
@@ -114,16 +90,49 @@ class Prefs(context: Context) {
         e.apply()
     }
 
-    var proTestUnlock: Boolean
-        get() = sp.getBoolean("pro_test_unlock", false)
-        set(v) = sp.edit().putBoolean("pro_test_unlock", v).apply()
+    // ---------- Sahaj Pro license (v0.8.0, Dodo Payments) ----------
+    // The old demo-unlock flag no longer grants Pro: it was always
+    // labelled a testing preview. Remove it on upgrade.
+    init {
+        if (sp.contains("pro_test_unlock")) {
+            sp.edit().remove("pro_test_unlock").apply()
+        }
+    }
+
+    val licenseKey: String?
+        get() = sp.getString("license_key", null)
+
+    val licenseInstanceId: String?
+        get() = sp.getString("license_instance_id", null)
+
+    var licenseLastValidated: Long
+        get() = sp.getLong("license_last_validated", 0L)
+        set(v) = sp.edit().putLong("license_last_validated", v).apply()
+
+    fun saveLicense(key: String, instanceId: String, nowMs: Long) {
+        sp.edit()
+            .putString("license_key", key)
+            .putString("license_instance_id", instanceId)
+            .putLong("license_activated_at", nowMs)
+            .putLong("license_last_validated", nowMs)
+            .apply()
+    }
+
+    fun clearLicense() {
+        sp.edit()
+            .remove("license_key")
+            .remove("license_instance_id")
+            .remove("license_activated_at")
+            .remove("license_last_validated")
+            .apply()
+    }
 
     /**
-     * Sahaj Pro entitlement (v0.6.0). Persistent flag, default Free.
-     * Today it is flipped only by the clearly-labelled demo-unlock
-     * toggle on the Pro screen — no payment is taken yet.
+     * Sahaj Pro entitlement: a real activated Dodo license key
+     * (₹499 one-time, lifetime). Default Free. See License.kt.
      */
-    fun isPro(): Boolean = proTestUnlock
+    fun isPro(): Boolean =
+        LicenseLogic.isProState(licenseKey, licenseInstanceId)
 
     /**
      * When not Pro, reset every locked selection to its free default
@@ -256,7 +265,7 @@ class Prefs(context: Context) {
         val values = org.json.JSONObject()
         for ((k, v) in sp.all) {
             if (k.startsWith("launch:")) continue // counts stay on this phone
-            if (k == "pro_test_unlock") continue // Pro entitlement is not backed up
+            if (k == "pro_test_unlock" || k.startsWith("license_")) continue // Pro license never leaves this phone
             when (v) {
                 is String, is Int, is Boolean, is Long, is Float -> values.put(k, v)
                 is Set<*> -> values.put(k, org.json.JSONArray(v.map { it.toString() }))
@@ -276,7 +285,7 @@ class Prefs(context: Context) {
             val keys = values.keys()
             while (keys.hasNext()) {
                 val k = keys.next()
-                if (k == "pro_test_unlock") continue // never restore entitlement
+                if (k == "pro_test_unlock" || k.startsWith("license_")) continue // never restore entitlement
                 when (val v = values.get(k)) {
                     is String -> e.putString(k, v)
                     is Int -> e.putInt(k, v)
@@ -367,7 +376,7 @@ class Prefs(context: Context) {
 
     /** AMOLED pure-black variant for every wallpaper. */
     var wallpaperAmoled: Boolean
-        get() = sp.getBoolean("wallpaper_amoled", false)
+        get() = sp.getBoolean("wallpaper_amoled", true)
         set(v) = sp.edit().putBoolean("wallpaper_amoled", v).apply()
 
     /** Wallpaper apply resolution: 0 Screen, 1 2K, 2 4K, 3 8K. */
@@ -429,7 +438,7 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("builtin_cards", true)
         set(v) = sp.edit().putBoolean("builtin_cards", v).apply()
 
-    /** Home widgets: list of (appWidgetId, size 0=S 1=M 2=L). */
+    /** Home widgets: list of (appWidgetId, size 0=S 1=M 2=L), max 3. */
     var homeWidgets: List<Pair<Int, Int>>
         get() = (sp.getString("home_widgets", "") ?: "").split(",")
             .filter { it.isNotBlank() }
@@ -439,32 +448,16 @@ class Prefs(context: Context) {
                 id to (bits.getOrNull(1)?.toIntOrNull() ?: 1)
             }
         set(v) = sp.edit().putString("home_widgets",
-            v.joinToString(",") { "${it.first}:${it.second}" }).apply()
+            v.take(3).joinToString(",") { "${it.first}:${it.second}" }).apply()
 
     // ---------- v0.5: favourites dock, labels, weather scene, layouts ----------
 
-    var homeIconDp: Int
-        get() = sp.getInt("home_icon_dp",0).coerceIn(0,88)
-        set(v) = sp.edit().putInt("home_icon_dp",v).apply()
-    var bottomGap: Int
-        get() = sp.getInt("dock_bottom",18).coerceIn(0,72)
-        set(v) = sp.edit().putInt("dock_bottom",v).apply()
-    var dockLabels: Boolean
-        get() = sp.getBoolean("dock_labels",false)
-        set(v) = sp.edit().putBoolean("dock_labels",v).apply()
-    var secondRow: Boolean
-        get() = sp.getBoolean("apps_row",true)
-        set(v) = sp.edit().putBoolean("apps_row",v).apply()
-    var homeTextSp: Int
-        get() = sp.getInt("home_text_size",13).coerceIn(11,20)
-        set(v) = sp.edit().putInt("home_text_size",v).apply()
-
-
+    /** Show the 5 favourite apps glass dock on Clean Home. */
     var homeFavOn: Boolean
         get() = sp.getBoolean("home_fav_on", true)
         set(v) = sp.edit().putBoolean("home_fav_on", v).apply()
 
-    /** 8 home slots; "" = smart auto default, see AppPicker. */
+    /** 5 home favourite slots; "" = smart auto default, see AppPicker. */
     var homeFavSlots: List<String>
         get() = Customise.decodeFavSlots(sp.getString("home_fav_slots", null))
         set(v) = sp.edit().putString("home_fav_slots", Customise.encodeFavSlots(v)).apply()
