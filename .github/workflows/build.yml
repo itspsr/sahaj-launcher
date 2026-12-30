@@ -26,7 +26,7 @@ jobs:
           "$SDKMANAGER" "platforms;android-34" "build-tools;34.0.0"
 
       - name: Build debug APK
-        run: chmod +x gradlew && ./gradlew assembleDebug assembleRelease --console=plain
+        run: chmod +x gradlew && ./gradlew assembleDebug assembleRelease assembleStandard --console=plain
 
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --console=plain
@@ -38,6 +38,20 @@ jobs:
           import glob, xml.etree.ElementTree as ET
           print("UNIT_TESTS",sum(int(ET.parse(f).getroot().attrib["tests"]) for f in glob.glob("app/build/test-results/testDebugUnitTest/*.xml")))
           PY
+      - name: Check Standard APK permissions and signature
+        run: |
+          apk=app/build/outputs/apk/standard/app-standard.apk
+          sdk="$ANDROID_HOME/build-tools/34.0.0"
+          "$sdk/apksigner" verify "$apk"
+          "$sdk/aapt" dump xmltree "$apk" AndroidManifest.xml > /tmp/standard.txt
+          if grep -Ei 'NotificationListener|PanelListener|BIND_ACCESSIBILITY_SERVICE|READ_SMS|RECEIVE_SMS|debuggable.*0xffffffff' /tmp/standard.txt; then exit 1; fi
+          "$sdk/aapt" dump permissions "$apk"
+          sha256sum "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sahaj-standard
+          path: app/build/outputs/apk/standard/app-standard.apk
+          if-no-files-found: error
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:

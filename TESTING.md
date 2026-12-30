@@ -1,6 +1,10 @@
 # Studio 0.8 beta verification
 
-The [Android build](https://github.com/itspsr/sahaj-launcher/actions/runs/52688140558) and the gallery [capture](https://github.com/itspsr/sahaj-launcher/actions/runs/52688140557) use the same launcher sources as the website download. The emulator runs a debug build on Android 13 at 1080 × 2340, 400 dpi. Each CI job builds independently. That capture job produced the images before the test tapped a dialog title instead of the confirmation button. The updated test uses the Android button ID. See the latest Capture Sahaj check on PR #3 for the widget result.
+The [Standard build](https://github.com/itspsr/sahaj-launcher/actions/runs/52691565556) verifies the signature and checks the final manifest. Test installation with Play Protect enabled on a physical phone separately. Stop if blocked.
+
+## Original Studio gallery
+
+The [Android build](https://github.com/itspsr/sahaj-launcher/actions/runs/52688140558) and the gallery [capture](https://github.com/itspsr/sahaj-launcher/actions/runs/52688140557) use the same launcher sources as the original developer build. The emulator runs a debug build on Android 13 at 1080 × 2340, 400 dpi. Each CI job builds independently. That capture job produced the images before the test tapped a dialog title instead of the confirmation button. The updated test uses the Android button ID. See the latest Capture Sahaj check on PR #3 for the widget result.
 
 ## Automated checks
 

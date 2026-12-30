@@ -181,3 +181,16 @@ adb shell run-as "$pkg" cat shared_prefs/sahaj.xml | grep -Eq 'name="home_widget
 adb shell dumpsys appwidget > captures/providers.txt
 grep -qi 'analog' captures/providers.txt
 if grep -q "Process: $pkg," captures/crash.txt; then exit 1; fi
+
+# The Standard package has only local shortcuts and must never register a listener.
+adb install -r app/build/outputs/apk/standard/app-standard.apk
+adb shell am start -W -n "$pkg/.MainActivity"
+capture standard-home
+tap_label 'panel'
+capture standard-panel
+grep -q 'Standard edition does not read notifications' captures/standard-panel.xml
+grep -q 'Bluetooth' captures/standard-panel.xml
+if grep -q 'Manage notification access' captures/standard-panel.xml; then exit 1; fi
+adb shell dumpsys package "$pkg" > captures/standard-package.txt
+if grep -qi 'PanelListener' captures/standard-package.txt; then exit 1; fi
+if grep -q "Process: $pkg," captures/crash.txt; then exit 1; fi

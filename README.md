@@ -22,7 +22,7 @@ Android 8.0+ · Kotlin · Framework Views · [MIT](LICENSE) · 0.8.0-beta01
 | Tap Search apps | Type part of an app name or a supported Hinglish alias. Try `cam` for Camera. |
 | Long-press empty space | Choose an installed widget, open Settings, change the wallpaper or open Panel. |
 | Tap Settings | Adjust favourites, labels, clock and drawer motion. Lite mode skips animations. |
-| Swipe down or tap Panel | Choose Normal, Dark, AMOLED or White. Grant Android notification access only if you want to read active alerts here. |
+| Swipe down or tap Panel | Choose Normal, Dark, AMOLED or White. Standard opens shortcuts for Wi-Fi, Bluetooth, Display and Sound. |
 
 ## Studio
 
@@ -36,7 +36,7 @@ All nine Studio designs are free alongside the existing ten free themes, ten wal
 
 ## Install
 
-1. [Download the test ZIP](https://itspsr.github.io/sahaj-launcher/download.html) with a signed-in GitHub account. Extract and open `app-debug.apk`.
+1. [Download the test ZIP](https://itspsr.github.io/sahaj-launcher/download.html) with a signed-in GitHub account. Extract and open `app-standard.apk`.
 2. Select Sahaj in Android Settings → Apps → Default apps → Home app.
 3. Choose your previous Home app there to switch back.
 
@@ -46,7 +46,7 @@ CI debug keys can change across builds. Export your settings before changing bui
 
 No account, ads or analytics. App search runs locally. Clean Home can request weather from Open-Meteo for your saved city (initially Noida) without GPS. Velvet Browser in the Pro preview uses the network when browsing.
 
-Android notification access can expose sensitive messages. The optional panel reads current personal-profile alerts without saving a history. Revoke access under **Panel → Manage notification access**. Android retains control of the system shade.
+Standard omits the notification listener entirely. The separate developer build includes it. Android notification access can expose sensitive messages. The optional panel reads current personal-profile alerts without saving a history. Revoke access under **Panel → Manage notification access**. Android retains control of the system shade.
 
 [Privacy policy](https://itspsr.github.io/sahaj-launcher/privacy.html) · [Wallpaper sources and credits](https://itspsr.github.io/sahaj-launcher/themes.html)
 
@@ -57,10 +57,10 @@ Use JDK 17, Android SDK platform 34 and build tools 34.0.0.
 ```bash
 git clone https://github.com/itspsr/sahaj-launcher.git
 cd sahaj-launcher
-bash gradlew testDebugUnitTest assembleDebug assembleRelease
+bash gradlew testDebugUnitTest assembleStandard assembleDebug assembleRelease
 ```
 
-Find APKs in `app/build/outputs/apk/`. The release variant is unsigned. The app uses the Android framework with no new runtime libraries for Studio.
+Find APKs in `app/build/outputs/apk/`. Standard is a non-debuggable beta signed with a temporary debug key. The debug and unsigned release variants include the optional notification listener. The app uses the Android framework with no new runtime libraries for Studio.
 
 ## Support
 

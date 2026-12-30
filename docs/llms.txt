@@ -11,7 +11,7 @@
 > Sahaj Studio beta screenshots and the GIF come from the Android 13 emulator. Physical phone testing remains pending.
 
 ## Free vs Pro (v0.8.0-beta01)
-- Free includes nine Studio looks, an optional local notification panel,
+- Free includes nine Studio looks, a Standard shortcuts panel without notification access,
   ten classic themes, ten classic wallpapers,
   10 icon styles (Original treatment, all 10 shapes), 2 clock styles
   (Flip Clock, Thin Minimal), and core customisation: Clean Home, drawer
