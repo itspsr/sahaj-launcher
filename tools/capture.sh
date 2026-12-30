@@ -32,7 +32,7 @@ tap_label() {
 import re,sys,xml.etree.ElementTree as ET
 nodes=list(ET.parse('/tmp/current.xml').iter('node'))
 for el in sorted(nodes,key=lambda e:e.get('class')!='android.widget.Switch'):
-    if el.get('text','').lower().startswith(sys.argv[1]) or el.get('content-desc','').lower().startswith(sys.argv[1]):
+    if el.get('resource-id') == sys.argv[1] or el.get('text','').lower().startswith(sys.argv[1]) or el.get('content-desc','').lower().startswith(sys.argv[1]):
         x,y,r,b = map(int,re.findall(r'\d+',el.get('bounds')))
         print((x+r)//2,(y+b)//2)
         break
@@ -174,7 +174,7 @@ sleep 1
 tap_label 'analog clock'
 capture bind
 if grep -q 'package="com.android.settings"' captures/bind.xml; then
-  tap_label 'create' || tap_label 'allow' || tap_label 'add widget' || tap_label 'ok'
+  tap_label 'android:id/button1'
 fi
 capture hosted
 adb shell run-as "$pkg" cat shared_prefs/sahaj.xml | grep -Eq 'name="home_widgets">[0-9]+:1'

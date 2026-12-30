@@ -25,11 +25,25 @@ with sync_playwright() as playwright:
             assert page.locator("[rel=canonical]").count() == 1, path
             for block in page.locator('script[type="application/ld+json"]').all():
                 json.loads(block.text_content())
-            if path.name in ("index.html", "screenshots.html", "download.html", "privacy.html"):
+            if path.name in ("index.html", "screenshots.html", "themes.html", "download.html", "privacy.html"):
                 page.evaluate("""Promise.all(Array.from(document.images, img => {
                     img.loading = 'eager'
                     return img.decode()
                 }))""")
+            for href in page.locator("a[href]").evaluate_all("els => els.map(a => a.getAttribute('href'))"):
+                local = href.split('#')[0].split('?')[0]
+                if local and ':' not in local and not (base / local).exists():
+                    errors.append((path.name, href))
+            if path.name == "themes.html":
+                assert page.locator(".studio-gallery img").count() == 9
+            if path.name == "index.html":
+                assert page.locator("main .launch-btn").get_attribute("href") == "download.html"
+                assert page.locator(".stage").get_attribute("href") == "screenshots.html"
+                tile = page.locator(".launch-icon i").first
+                page.emulate_media(reduced_motion="reduce")
+                assert tile.evaluate("e => getComputedStyle(e).animationName") == "none"
+                page.emulate_media(reduced_motion="no-preference")
+                assert tile.evaluate("e => getComputedStyle(e).animationName") == "launch-tile"
             if path.name == "screenshots.html":
                 for index in (1, 2, 3, 3):
                     page.locator("[data-shot]").nth(index).click()
