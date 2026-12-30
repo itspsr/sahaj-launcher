@@ -1,4 +1,5 @@
 """Exercise static Pages layouts in the GitHub runner's Chrome installation."""
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -34,6 +35,15 @@ with sync_playwright() as playwright:
                 local = href.split('#')[0].split('?')[0]
                 if local and ':' not in local and not (base / local).exists():
                     errors.append((path.name, href))
+            if path.name == "download.html":
+                apk = page.locator("main a[download]").get_attribute("href")
+                assert apk.endswith("-standard.apk")
+                digest = hashlib.sha256((base / apk).read_bytes()).hexdigest()
+                assert digest in page.locator("main").inner_text()
+            if path.name == "icons.html":
+                assert page.locator(".icon-cell .free").count() == 100
+                page.select_option("#treatmentFilter", "5")
+                assert page.locator(".icon-cell:not([hidden])").count() == 10
             if path.name == "themes.html":
                 assert page.locator(".studio-gallery img").count() == 9
             if path.name == "index.html":

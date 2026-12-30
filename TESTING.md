@@ -1,10 +1,16 @@
-# Signature Home review
+# 0.9.0-beta01 · Signature Home
+
+[Android 13 emulator](https://github.com/itspsr/sahaj-launcher/actions/runs/52742882080) passed Home, search, drawer, settings navigation, switch scroll retention, panel, widget, charging and motion checks. The 1080 × 2340 capture at 400 dpi contains four slots per row and shows a default size of 76 dp. The emulator has no Chrome or Play Store, so those slots show fallback apps. Studio gallery captures 201–208 exercise saved wallpaper IDs. Bloom was selected through the picker.
+
+[Build and tests](https://github.com/itspsr/sahaj-launcher/actions/runs/52744248151) passed 40 JVM tests and built debug, release (620,495 bytes unsigned) and Standard (623,375 bytes test-signed). Only unit test files changed between capture and packaging. The downloadable APK is the Standard artifact from this run. The emulator installed its own independently signed build. Physical performance and installation remain unverified.
 
 The Android 13 workflow exercises the four long-press controls, paging a bound Android clock, relaunching Home and opening the Standard shortcuts panel. A CI install uses ADB. It cannot determine the result of Google Play Protect on a physical phone.
 
 | Physical check | Samsung | Xiaomi | Vivo / Oppo | Pixel |
 |---|---|---|---|---|
 | Install Standard with Play Protect on, select Home and restore a v6 backup | Untested | Untested | Untested | Untested |
+| Check dock reach with gestures and 3-button navigation, rotation, 200% text and label toggles | Untested | Untested | Untested | Untested |
+| Restore five assignments, change all eight, export and restore v8, check hidden apps | Untested | Untested | Untested | Untested |
 | Check dock contrast and folder blur on bright and dark backgrounds | Untested | Untested | Untested | Untested |
 | Tilt in Premium mode, open drawer, lock and resume, compare Lite and battery saver | Untested | Untested | Untested | Untested |
 | Plug in and unplug a charger and check the pill without reopening Home | Untested | Untested | Untested | Untested |
