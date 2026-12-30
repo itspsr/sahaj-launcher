@@ -74,11 +74,11 @@ class VelvetOnionTest {
         }
     }
 
-    @Test fun catalogueCountsUnchanged() {
+    @Test fun classicCatalogueIsFree() {
         assertEquals(112, Data100.wallpapersForPicker.size)
         assertEquals(100, Data100.themes.size)
-        assertEquals(10, Data100.themes.count { ProGate.themeFree(it.id) })
-        assertEquals(10, Data100.wallpapersForPicker.count { ProGate.wallpaperFree(it.id) })
+        assertEquals(100, Data100.themes.count { ProGate.themeFree(it.id) })
+        assertEquals(112, Data100.wallpapersForPicker.count { ProGate.wallpaperFree(it.id) })
         // theme names distinct
         assertEquals(100, Data100.themes.map { it.name }.distinct().size)
     }
