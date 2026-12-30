@@ -76,7 +76,7 @@ class ThemesActivity : Activity() {
         root.addView(Ui.spacer(this, 8))
         root.addView(Ui.title(this, "Themes"))
         root.addView(Ui.spacer(this, 6))
-        root.addView(Ui.body(this, "Free  ·  109 themes  ·  121 wallpapers  ·  100 icon styles", dim = true))
+        root.addView(Ui.body(this, "Free  ·  112 themes  ·  124 wallpapers  ·  100 icon styles", dim = true))
         root.addView(Ui.spacer(this, 14))
 
         val tabRow = Ui.row(this)

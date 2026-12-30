@@ -17,7 +17,7 @@ import android.widget.Toast
 /**
  * Sahaj Pro (v0.6.0) — Free vs Pro, honestly labelled.
  *
- * Free: 109 themes · 121 wallpapers · 100 icon styles · Flip Clock +
+ * Free: 112 themes · 124 wallpapers · 100 icon styles · Flip Clock +
  * Thin Minimal · full Clean Home. Velvet Browser and advanced
  * customisation are Pro. Pro: 100 / 112 / 100, all 10 clock styles,
  * Velvet Browser, full customisation, plus the maker's modules.
@@ -164,7 +164,7 @@ class ProActivity : Activity() {
         statusCard.addView(Ui.spacer(this, 4))
         statusCard.addView(Ui.body(this,
             if (pro) "Pro Preview — everything unlocked (demo unlock is on)"
-            else "Free — 109 themes · 121 wallpapers · 100 icon styles",
+            else "Free — 112 themes · 124 wallpapers · 100 icon styles",
             dim = true).apply { textSize = 14f })
         col.addView(statusCard)
         col.addView(Ui.spacer(this, 16))
@@ -264,11 +264,11 @@ class ProActivity : Activity() {
         }
         val pro = prefs.isPro()
         card.addView(row("Feature", if (pro) "Free" else "Free ●", if (pro) "Pro ●" else "Pro", header = true))
-        card.addView(row("🎨 Themes", "109", "109"))
-        card.addView(row("🖼 Wallpapers", "121", "121"))
+        card.addView(row("🎨 Themes", "112", "112"))
+        card.addView(row("🖼 Wallpapers", "124", "124"))
         card.addView(row("⬢ Icon styles", "100", "100"))
         card.addView(row("◷ Clock styles", "2", "10"))
-        card.addView(row("🧅 Velvet Browser + .onion", "—", "Included"))
+        card.addView(row("🧅 Velvet Browser + .onion", "Included", "Included"))
         card.addView(row("✦ Auto icon-theme matching", "—", "Included"))
         card.addView(row("▦ Wallpaper 2K / 4K / 8K", "Screen", "Included"))
         card.addView(row("↔ Swipe left/right actions", "—", "Included"))
@@ -290,7 +290,7 @@ class ProActivity : Activity() {
             textSize = 18f
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
-        if (unlocked && module.working) {
+        if ((unlocked || module.name == "Velvet Browser") && module.working) {
             titleRow.addView(TextView(this).apply {
                 text = "OPEN ›"
                 textSize = 11f
@@ -305,22 +305,11 @@ class ProActivity : Activity() {
         card.addView(Ui.label(this, module.tagline, Ui.TEXT_DIM))
         card.addView(Ui.spacer(this, 8))
         card.addView(Ui.body(this, module.description, dim = true).apply { textSize = 14f })
-        if (!unlocked && module.name == "Velvet Browser") {
-            card.addView(Ui.spacer(this, 8))
-            card.addView(Ui.body(this,
-                "Velvet Browser is part of Sahaj Pro — preview it with " +
-                "the demo unlock below.",
-                dim = true).apply { textSize = 13f; setTextColor(prefs.accent) })
-        }
         card.setOnClickListener {
             when {
-                unlocked && module.working && module.action != null -> module.action.invoke()
+                (unlocked || module.name == "Velvet Browser") && module.working && module.action != null -> module.action.invoke()
                 unlocked && !module.working ->
                     Toast.makeText(this, "${module.name} is coming in the Pro release", Toast.LENGTH_SHORT).show()
-                module.name == "Velvet Browser" ->
-                    Toast.makeText(this,
-                        "Velvet Browser is part of Sahaj Pro — preview it with the demo unlock below",
-                        Toast.LENGTH_LONG).show()
                 else ->
                     Toast.makeText(this, "This is a Pro module — preview it with the demo unlock below", Toast.LENGTH_SHORT).show()
             }
