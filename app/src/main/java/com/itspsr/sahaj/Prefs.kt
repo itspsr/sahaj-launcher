@@ -412,7 +412,7 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("builtin_cards", true)
         set(v) = sp.edit().putBoolean("builtin_cards", v).apply()
 
-    /** Home widgets: list of (appWidgetId, size 0=S 1=M 2=L), max 3. */
+    /** Home widgets: list of (appWidgetId, size 0=S 1=M 2=L). */
     var homeWidgets: List<Pair<Int, Int>>
         get() = (sp.getString("home_widgets", "") ?: "").split(",")
             .filter { it.isNotBlank() }

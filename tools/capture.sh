@@ -112,6 +112,7 @@ capture studio
 tap_label 'bloom'
 sleep 3
 adb shell input keyevent HOME
+sleep 3
 capture bloom
 adb shell run-as "$pkg" cat shared_prefs/sahaj.xml | grep -q 'name="theme_id" value="200"'
 tap_label 'panel'
@@ -120,11 +121,15 @@ grep -q 'Optional access' captures/panel.xml
 for mode in dark amoled white normal; do
   tap_label "$mode"
   capture "panel-$mode"
+  grep -qi "text=\"$mode\"[^>]*selected=\"true\"" "captures/panel-$mode.xml"
 done
 adb shell input keyevent BACK
 sleep 2
 tap_label 'settings'
 capture settings
+tap_label 'fade'
+sleep 1
+adb shell run-as "$pkg" cat shared_prefs/sahaj.xml | grep -q 'name="drawer_motion" value="1"'
 tap_label 'zoom'
 sleep 1
 adb shell input swipe 500 1760 500 510 540
@@ -138,11 +143,12 @@ done
 tap_label 'greeting label'
 capture toggled
 grep -q 'Greeting label' captures/toggled.xml
+adb shell run-as "$pkg" cat shared_prefs/sahaj.xml | grep -q 'name="greeting_on" value="true"'
 adb shell input keyevent HOME
 sleep 2
 adb shell cmd notification allow_listener "$pkg/.PanelListener"
 sleep 2
-adb shell cmd notification post -t "Sahaj test" sample "Local panel check"
+adb shell 'cmd notification post -t "Sahaj test" sample "Local panel check"'
 adb shell input swipe 540 1380 540 2020 180
 capture inbox
 grep -q 'Local panel check' captures/inbox.xml
