@@ -1,5 +1,12 @@
 # Features
 
+## Signature Edition roadmap
+
+1. **Home preview** · Glass surfaces, Orbit, Today and installed widget stacks, charging and battery status. The scene is local to Home. The pill has no cross-app overlay.
+2. **Discovery and controls** · Planned automatic app categories, expanded universal search, gesture mappings, music and timer integrations where available.
+3. **Personalisation** · Planned theme exchange, more scenes and widget customisation, launcher-only private folders and a landscape desktop layout.
+4. **Distribution** · Planned permanent signing and public APK delivery after release-key setup and physical testing.
+
 ## Studio beta
 
 - Nine free coordinated designs. Bloom and Tide use layered curves, Terminal uses a perspective grid, Petal uses geometric petals, and Summit and Orbit use offline photographs. Ink, Obsidian and Porcelain cover black, dark and light backgrounds.

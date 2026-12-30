@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0-alpha01 · Signature Home preview
+
+- Add four optional controls to the Clean Home long-press menu. Existing settings, widget IDs and wallpaper choices remain in place.
+- Draw Orbit in the launcher with a static fallback. Use the game rotation vector for tilt where available. Stop motion and release sensors when Home loses focus.
+- Add translucent surfaces, a battery and charging indicator and a paged widget stack with a Today card.
+- Record additive Home settings in backup format 7. Earlier backups remain readable. No new permissions or runtime libraries.
+
 ## Standard beta
 
 - Offer an APK without a notification listener for direct installation. Retain all four panel styles and add Android settings shortcuts.

@@ -14,6 +14,19 @@ Android 8.0+ · Kotlin · Framework Views · [MIT](LICENSE) · 0.8.0-beta01
 [Android 13 emulator captures](https://itspsr.github.io/sahaj-launcher/screenshots.html) · [Testing notes](TESTING.md)
 </div>
 
+## Signature Home preview · Phase 1
+
+This branch previews 0.9.0-alpha01. The public website download still points to Studio 0.8 until review. To try this branch, build with `bash gradlew assembleStandard` or use the **sahaj-standard** artifact on the PR.
+
+On **Clean Home**, hold a blank area and tap **Signature Home**. Choose one option at a time. All four start off, so existing layouts stay intact.
+
+- **Glass surfaces** gives the dock, search and folders translucent backgrounds. Premium mode also requests folder blur on supported Android 12+ devices.
+- **Orbit scene** draws a planet and a belt of particles behind Home. For motion, select Settings → Experience → Premium. Lite, battery saver and disabled Android animations keep the scene still. Choose a Studio theme or wallpaper to return to a regular background.
+- **Power pill** shows battery percentage or charging state on Home. It stays inside the launcher.
+- **Widget stack** starts with a week calendar. Tap a day to open your calendar app. Sahaj does not request calendar access. Add a clock, calendar or gallery widget from an installed provider, then use the arrows to switch cards. Turn stacking off to return to the vertical layout.
+
+See [testing notes](TESTING.md) for device coverage. Standard has no notification listener.
+
 ## Find your way around
 
 | From Home | What happens |

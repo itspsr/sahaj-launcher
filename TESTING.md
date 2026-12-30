@@ -1,3 +1,15 @@
+# Signature Home review
+
+The Android 13 workflow exercises the four long-press controls, paging a bound Android clock, relaunching Home and opening the Standard shortcuts panel. A CI install uses ADB. It cannot determine the result of Google Play Protect on a physical phone.
+
+| Physical check | Samsung | Xiaomi | Vivo / Oppo | Pixel |
+|---|---|---|---|---|
+| Install Standard with Play Protect on, select Home and restore a v6 backup | Untested | Untested | Untested | Untested |
+| Check dock contrast and folder blur on bright and dark backgrounds | Untested | Untested | Untested | Untested |
+| Tilt in Premium mode, open drawer, lock and resume, compare Lite and battery saver | Untested | Untested | Untested | Untested |
+| Plug in and unplug a charger and check the pill without reopening Home | Untested | Untested | Untested | Untested |
+| Add clock, gallery and calendar widgets, page, resize, remove and restart | Untested | Untested | Untested | Untested |
+
 # Studio 0.8 beta verification
 
 The [Standard build](https://github.com/itspsr/sahaj-launcher/actions/runs/52691565556) verifies the signature and checks the final manifest. Test installation with Play Protect enabled on a physical phone separately. Stop if blocked.

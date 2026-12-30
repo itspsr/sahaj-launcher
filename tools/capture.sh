@@ -31,7 +31,8 @@ tap_label() {
   coords=$(python3 - "$1" <<'PY'
 import re,sys,xml.etree.ElementTree as ET
 nodes=list(ET.parse('/tmp/current.xml').iter('node'))
-for el in sorted(nodes,key=lambda e:e.get('class')!='android.widget.Switch'):
+for el in sorted(nodes,key=lambda e:(e.get('class')!='android.widget.Switch',
+        sys.argv[1] not in (e.get('text','').lower(), e.get('content-desc','').lower()))):
     if el.get('resource-id') == sys.argv[1] or el.get('text','').lower().startswith(sys.argv[1]) or el.get('content-desc','').lower().startswith(sys.argv[1]):
         x,y,r,b = map(int,re.findall(r'\d+',el.get('bounds')))
         print((x+r)//2,(y+b)//2)
@@ -192,6 +193,7 @@ for feature in "glass surfaces" "power pill" "orbit scene" "widget stack"; do
   sleep 1
 done
 capture signature
+grep -q 'Open calendar for' captures/signature.xml
 grep -q 'Today.*1 / 2' captures/signature.xml
 tap_label 'next widget'
 capture widget-page
@@ -205,6 +207,41 @@ adb shell run-as "$pkg" cat shared_prefs/sahaj.xml > captures/choices.xml
 for key in home_orbit power_pill home_stack home_frost; do
   grep -q "name=\"$key\" value=\"true\"" captures/choices.xml
 done
+
+# Check actual particle motion in a region clear of the system bars, clock and widgets.
+cat > /tmp/CompareOrbit.java <<'JAVA'
+import java.io.File;
+import javax.imageio.ImageIO;
+class CompareOrbit {
+  public static void main(String[] args) throws Exception {
+    var a = ImageIO.read(new File(args[0]));
+    var b = ImageIO.read(new File(args[1]));
+    int changes = 0;
+    for (int y=1320;y<1550;y++) for(int x=70;x<1010;x++)
+      if (a.getRGB(x,y) != b.getRGB(x,y)) changes++;
+    System.out.println(args[2] + " changed pixels: " + changes);
+    if ("premium".equals(args[2]) ? changes < 50 : changes != 0)
+      throw new AssertionError(args[2]);
+  }
+}
+JAVA
+for experience in premium lite; do
+  tap_label 'settings'
+  sleep 1
+  tap_label "$experience"
+  sleep 1
+  adb shell input keyevent HOME
+  sleep 3
+  adb exec-out screencap -p > "captures/$experience-a.png"
+  sleep 1
+  adb exec-out screencap -p > "captures/$experience-b.png"
+  java /tmp/CompareOrbit.java "captures/$experience-a.png" "captures/$experience-b.png" "$experience"
+done
+adb shell dumpsys battery set level 62
+adb shell dumpsys battery set status 2
+capture charging
+adb shell dumpsys battery reset
+grep -q 'Charging.*62%' captures/charging.xml
 
 # The Standard package has only local shortcuts and must never register a listener.
 adb install -r app/build/outputs/apk/standard/app-standard.apk

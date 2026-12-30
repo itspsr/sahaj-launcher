@@ -726,7 +726,7 @@ class MainActivity : Activity() {
             updateWidgetSize(widgetId, heightDp)
         }
         deck?.show()
-        updateDeck()
+        deck?.update()
         return scroll
     }
 
@@ -1318,11 +1318,9 @@ class MainActivity : Activity() {
                     prefs.weatherCacheIsDay = now.isDay
                     prefs.weatherCacheWind = now.windKmh.toFloat()
                     weatherView?.text = text
-                    updateDeck()
                     updateWeatherScene()
                 } else if (prefs.weatherCacheText.isEmpty()) {
                     weatherView?.text = "☁ Weather offline · $city (tap to change city)"
-                    updateDeck()
                 }
                 // Fail + purana cache hai: purana hi dikhta rahega.
             }
@@ -2236,11 +2234,6 @@ class MainActivity : Activity() {
             .uppercase(Locale.ENGLISH)
     }
 
-    private fun updateDeck() {
-        deck?.update(cleanDate?.text?.toString().orEmpty(),batteryView.text.toString(),
-            weatherView?.text?.toString().orEmpty())
-    }
-
     private fun updateBattery() {
         if (!::batteryView.isInitialized) return
         try {
@@ -2250,7 +2243,7 @@ class MainActivity : Activity() {
             val charging = intent?.getIntExtra(BatteryManager.EXTRA_STATUS,-1) == BatteryManager.BATTERY_STATUS_CHARGING
             if (level >= 0 && scale > 0) batteryView.text = "Battery ${level * 100 / scale}%"
             cleanBattery?.text = if (prefs.powerPill) SignatureLogic.power(level,scale,charging) else batteryView.text
-            updateDeck()
+            deck?.update()
         } catch (_: Exception) { }
     }
 
