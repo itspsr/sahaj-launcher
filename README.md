@@ -18,7 +18,7 @@ No ads. No tracking.
 
 [![Android 8.0+](https://img.shields.io/badge/Android-8.0%2B-3DDC84?style=flat-square&logo=android&logoColor=white)](https://github.com/itspsr/sahaj-launcher)
 [![Kotlin](https://img.shields.io/badge/Kotlin-native-7F52FF?style=flat-square&logo=kotlin&logoColor=white)](https://github.com/itspsr/sahaj-launcher)
-[![Version](https://img.shields.io/badge/version-0.7.0%20beta-E5484D?style=flat-square)](https://github.com/itspsr/sahaj-launcher/releases)
+[![Version](https://img.shields.io/badge/version-0.7.1%20beta-E5484D?style=flat-square)](https://github.com/itspsr/sahaj-launcher/releases)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 [![Sponsor](https://img.shields.io/badge/Sponsor-%E2%9D%A4-ea4aaa?style=flat-square&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/itspsr)
 [![Ko-fi](https://img.shields.io/badge/Ko--fi-support-FF5E5B?style=flat-square&logo=ko-fi&logoColor=white)](https://ko-fi.com/bharatboxcloud)
@@ -45,11 +45,11 @@ No ads. No tracking.
 | **Pro modules** | — | ✅ Ruko Shield (working); Train, FormReady, BharatBox, Seller and Security modules coming |
 
 > **Pro payment is not live yet.** There is no price and no purchase flow.
-> In v0.7.0 the Pro screen has a **“Preview Pro (demo unlock for testing —
+> In v0.7.1 the Pro screen has a **“Preview Pro (demo unlock for testing —
 > payment coming soon)”** toggle. It defaults to Free; turn it on only to
 > preview Pro features for testing.
 
-> **Beta honesty:** Sahaj v0.7.0 is a working early beta for Android 8.0+
+> **Beta honesty:** Sahaj v0.7.1 is a working early beta for Android 8.0+
 > (~1 MB, 3 permissions). v0.1.0 was device-tested and app icons were
 > reported blank on that device — v0.2.0 fixes icon rendering
 > (density-correct adaptive-icon layers, fallback chain, letter-avatar
@@ -57,7 +57,8 @@ No ads. No tracking.
 > build is still pending, so please report issues. Pro payment is not live:
 > the in-app “Preview Pro (demo unlock for testing — payment coming soon)”
 > toggle defaults to Free and is only a local demo unlock, not a purchase.
-> Screenshots/previews below are design renders, not device screenshots.
+> Preview images below are design renders; the Android screenshots
+> further down are real captures from an Android 13 emulator.
 
 <img src="docs/assets/demo.gif" alt="Sahaj Launcher demo — alphabet rail scrubbing, Hinglish search, theme change and Velvet Browser (Pro)" width="320">
 
@@ -85,6 +86,46 @@ Launcher.)*
 | Velvet Browser (Pro) | Sahaj Pro modules |
 |---|---|
 | <img src="docs/assets/preview-velvet.png" width="240" alt="Velvet private browser (Pro) preview"> | <img src="docs/assets/preview-pro.png" width="240" alt="Sahaj Pro ecosystem modules preview"> |
+
+## Real Android screenshots
+
+Captured from the debug APK on an Android 13 emulator (gold-ribbon
+identity build). Tap a screenshot to enlarge it.
+[Full screenshot gallery](https://itspsr.github.io/sahaj-launcher/screenshots.html)
+
+<div align="center">
+<a href="docs/assets/sahaj-home.webp"><img src="docs/assets/sahaj-home.webp" width="30%" alt="Sahaj Clean Home on Android 13"></a>
+<a href="docs/assets/sahaj-drawer.webp"><img src="docs/assets/sahaj-drawer.webp" width="30%" alt="Sahaj app drawer on Android 13"></a>
+<a href="docs/assets/sahaj-search.webp"><img src="docs/assets/sahaj-search.webp" width="30%" alt="Sahaj local search on Android 13"></a>
+
+*Clean Home · App drawer · Local search*
+
+<a href="docs/assets/sahaj-grid.webp"><img src="docs/assets/sahaj-grid.webp" width="30%" alt="Sahaj grid view on Android 13"></a>
+<a href="docs/assets/sahaj-themes.webp"><img src="docs/assets/sahaj-themes.webp" width="30%" alt="Sahaj theme picker on Android 13"></a>
+<img src="docs/assets/sahaj-tour.gif" width="30%" alt="Sahaj screen recording showing the app drawer and local search">
+
+*Grid view · Theme picker · Tour GIF*
+
+<a href="docs/assets/sahaj-landscape.webp"><img src="docs/assets/sahaj-landscape.webp" width="57%" alt="Camera search in landscape"></a>
+<a href="docs/assets/sahaj-tablet.webp"><img src="docs/assets/sahaj-tablet.webp" width="28%" alt="Two-column Home on a tablet-sized emulator"></a>
+
+*Landscape search · Wide Home*
+</div>
+
+## One-handed navigation
+
+Sahaj supports local search from the home bar, **keypad matching**
+(`9428` for WhatsApp), Hinglish aliases (`photo wala`, `paisa`), an
+alphabet rail based on displayed names (pinned favourites never steal a
+letter), and **separate work-profile identity** — work apps carry badged
+icons, a "· Work" label and their own favourites/hidden state.
+
+Hidden apps are filtered out of folders and dock choices. Hiding an app
+changes its visibility in Sahaj; it does not lock the app. Re-select
+older work favourites to associate them with the intended profile.
+
+[Full feature guide](FEATURES.md) · [Changelog](CHANGELOG.md) ·
+[Download guide](https://itspsr.github.io/sahaj-launcher/download.html)
 
 ## Features
 
@@ -317,6 +358,19 @@ If it brings sukoon to your phone, consider supporting development:
 <sub>**Keywords:** android launcher, minimal launcher, minimalist home screen, Niagara alternative, one-handed launcher, alphabet rail, Hinglish search, AMOLED launcher, Material You, dynamic color, wallpaper, icon pack, icon styles, themes, private browser, Velvet Browser, Tor browser companion, digital wellbeing, focus launcher, productivity, privacy launcher, no ads, open source, Kotlin, Android 8, low RAM launcher, battery friendly, India, Hindi launcher, RukoCheck, TrainKahaHai, FormReady, BharatBox, DukaanDost, SurakshaAI.</sub>
 
 ## Changelog
+
+### v0.7.1
+- **Merge fix release:** reconciled the v0.7.0 dark-minimal build with the
+  parallel one-handed navigation work — work-profile identity
+  (profileSerial + DrawerLogic, badged icons, "· Work" labels, separate
+  favourites/hidden state), keypad search ranking (`9428` → WhatsApp)
+  via `SearchAliases.matcher`, alphabet rail from displayed names
+  skipping pinned rows, hidden apps filtered from folders/dock, and
+  readable glass (no RenderEffect blur).
+- Restored the emulator screenshot gallery, 18 linked website pages
+  (features, screenshots, themes, icons, download, comparisons, FAQ…)
+  and the gold-ribbon identity accents alongside the v0.7.0 premium 3D
+  website. CI unit-test compile fixed (DrawerLogicTest restored).
 
 ### v0.7.0
 - Darker, more minimal design: deeper AMOLED black, crimson accent,

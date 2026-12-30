@@ -1,5 +1,19 @@
 # Changelog
 
+### v0.7.1
+- Merge fix: v0.7.0 dark-minimal + parallel one-handed navigation work
+  reconciled — work-profile identity (DrawerLogic/profileSerial, badged
+  icons), keypad search matcher, rail sections from displayed names,
+  hidden-app filtering, readable glass without blur, emulator gallery
+  and 18 linked website pages restored, gold-ribbon identity accents.
+  CI compileDebugUnitTestKotlin fixed; 33 unit tests pass.
+
+### v0.7.0
+- Darker, more minimal design; dark-red aesthetic wallpapers; smoother
+  drawer/search/rail; better clock/home/settings; Velvet .onion via
+  Orbot; Free vs Pro showcase; haptic feedback. Free 10/10/10, Pro
+  100/112/100 + Velvet Browser.
+
 ### v0.6.0
 - **Free vs Pro gating:** Free = 10 themes, 10 wallpapers (Signature
   Aurora Mesh + 9 classic), 10 icon styles (Original treatment, all 10

@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -17,8 +16,8 @@ import android.widget.TextView
  * Sahaj design language (v0.7.0: darker, more minimal): deep AMOLED
  * near-black, warm off-white type, one restrained accent (crimson by
  * default), thinner hairlines, calmer glass. Generous whitespace,
- * thin type, letter-spaced small-caps labels. Static RenderEffect
- * blur on Android 12+ only — never per-frame blur.
+ * thin type, letter-spaced small-caps labels. Glass is a translucent
+ * fill + hairline border only — no RenderEffect blur (readability).
  */
 object Ui {
     const val BG = 0xFF050506.toInt()          // deep near-black
@@ -41,28 +40,14 @@ object Ui {
 
     fun background(prefs: Prefs): Int = if (prefs.amoled) BG_AMOLED else BG
 
-    /** Glass surface: translucent fill + hairline border. Blur is applied
-     *  separately via [applyStaticBlur] on Android 12+ static surfaces. */
-    fun glass(ctx: Context, cornerDp: Float = 20f, fillAlpha: Int = 0x16): GradientDrawable {
+    /** Glass surface: translucent fill + hairline border. */
+    fun glass(ctx: Context, cornerDp: Float = 20f, fillAlpha: Int = 0x1F): GradientDrawable {
         return GradientDrawable().apply {
             shape = GradientDrawable.RECTANGLE
             cornerRadius = dp(ctx, cornerDp).toFloat()
             setColor(Color.argb(fillAlpha, 255, 255, 255))
             setStroke(dp(ctx, 0.7f).coerceAtLeast(1), HAIRLINE)
         }
-    }
-
-    /** One-shot static blur (Android 12+). The view's own content blurs
-     *  softly; used only on dock/search surfaces, never during scroll. */
-    fun applyStaticBlur(view: View, premium: Boolean) {
-        if (!premium || Build.VERSION.SDK_INT < 31) return
-        try {
-            view.setRenderEffect(
-                android.graphics.RenderEffect.createBlurEffect(
-                    18f, 18f, android.graphics.Shader.TileMode.CLAMP
-                )
-            )
-        } catch (_: Exception) { /* translucent fallback already in place */ }
     }
 
     fun label(ctx: Context, text: String, accent: Int): TextView =

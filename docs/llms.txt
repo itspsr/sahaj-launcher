@@ -1,16 +1,16 @@
 # Sahaj Launcher
 
-> Sahaj is a minimal, premium Android launcher (v0.7.0 early beta,
+> Sahaj is a minimal, premium Android launcher (v0.7.1 early beta,
 > Android 8.0+, ~1 MB, 3 permissions, Kotlin, MIT, open source) by
 > Pratik Kumar. Clean Home with live weather scene, 5 favourite apps,
 > one-handed app drawer (list + grid), A–Z alphabet rail and Hinglish
-> search ("photo wala" opens Gallery). No ads, no tracking, local-only.
+> search ("photo wala" finds Gallery). No ads or tracking.
 > Premium mode (glass, fluid animations) auto-enables on 90Hz+/6GB+ phones;
 > Lite mode keeps low-end phones smooth and battery-friendly.
 > Independent project, not affiliated with Niagara Launcher.
-> Previews are design renders, not device screenshots; device retest pending.
+> Sahaj 1.0 alpha screenshots and the GIF come from the Android 13 emulator. Physical phone testing remains pending.
 
-## Free vs Pro (v0.7.0)
+## Free vs Pro (v0.7.1)
 - Free: 10 themes, 10 wallpapers (Signature Aurora Mesh + 9 classic),
   10 icon styles (Original treatment, all 10 shapes), 2 clock styles
   (Flip Clock, Thin Minimal), and core customisation: Clean Home, drawer
@@ -34,7 +34,9 @@
 ## Links
 - Website: https://itspsr.github.io/sahaj-launcher/
 - GitHub: https://github.com/itspsr/sahaj-launcher
-- Releases (APK beta): https://github.com/itspsr/sahaj-launcher/releases
+- Beta installation: https://itspsr.github.io/sahaj-launcher/download.html
+- Launcher comparison: https://itspsr.github.io/sahaj-launcher/best-android-launcher.html
+- Features: https://itspsr.github.io/sahaj-launcher/features.html
 - Privacy: https://itspsr.github.io/sahaj-launcher/privacy.html
 - Support: https://itspsr.github.io/sahaj-launcher/support.html
 - Velvet Onion: https://github.com/itspsr/velvet-onion

@@ -98,8 +98,8 @@ class ThemesActivity : Activity() {
         tabNames.forEachIndexed { i, name ->
             val tv = TextView(this).apply {
                 text = name.uppercase()
-                textSize = 12f
-                letterSpacing = 0.14f
+                textSize = 11f
+                letterSpacing = 0.04f
                 gravity = Gravity.CENTER
                 setPadding(Ui.dp(this@ThemesActivity, 16f), Ui.dp(this@ThemesActivity, 11f),
                     Ui.dp(this@ThemesActivity, 16f), Ui.dp(this@ThemesActivity, 11f))
