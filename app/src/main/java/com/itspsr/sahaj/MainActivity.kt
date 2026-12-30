@@ -83,6 +83,9 @@ class MainActivity : Activity() {
     private var drawerView: View? = null
     private var cleanView: FrameLayout? = null
     private var cleanClock: ClockView? = null
+    private var orbit: OrbitView? = null
+    private var deck: WidgetDeck? = null
+    private var foregroundHome = false
     private var cleanBattery: TextView? = null
     // v0.4 widgets
     private lateinit var widgetHost: AppWidgetHost
@@ -97,6 +100,7 @@ class MainActivity : Activity() {
     private var weatherFetching = false
     // v0.5: live weather scene + favourite dock
     private var weatherScene: WeatherSceneView? = null
+    private var upperApps: LinearLayout? = null
     private var favDock: LinearLayout? = null
     private var infoCard: TextView? = null
     private var cardIndex = 0
@@ -126,6 +130,7 @@ class MainActivity : Activity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             updateClock()
             updateBattery()
+            orbit?.resumeHome(foregroundHome && !drawerOpen)
         }
     }
 
@@ -172,6 +177,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        foregroundHome = true
         prefs.enforceProGate()
         // Re-read prefs: user may have changed theme/mode in Settings.
         val newPremium = prefs.isPremium()
@@ -192,7 +198,10 @@ class MainActivity : Activity() {
         updateBanner()
         maybeRefreshWeather()
         updateWeatherScene()
+        orbit?.resumeHome(!drawerOpen)
         val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_BATTERY_CHANGED)
+            addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
             addAction(Intent.ACTION_TIME_TICK)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
             addAction(Intent.ACTION_TIME_CHANGED)
@@ -201,6 +210,8 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        foregroundHome = false
+        orbit?.resumeHome(false)
         weatherScene?.stop()
         super.onPause()
         try { unregisterReceiver(tickReceiver) } catch (_: Exception) { }
@@ -239,12 +250,14 @@ class MainActivity : Activity() {
 
     /** Everything that changes the built UI; checked on resume. */
     private fun uiSignature(): String = listOf(
+        prefs.orbitOn, prefs.frostOn, prefs.powerPill, prefs.stackOn,
         prefs.clockStyle, prefs.clockSizePct, prefs.clockPosition, prefs.clockColorMode,
         prefs.wallpaperId, prefs.wallpaperAmoled, prefs.wallpaperDim, prefs.searchBarStyle,
         prefs.fontScalePct, prefs.drawerColumns, prefs.drawerDim, prefs.hideHints,
         prefs.builtInCards, prefs.homeWidgets.toString(), prefs.gridMode,
         prefs.iconShape, prefs.iconTreatment, prefs.autoIconTheme, prefs.isPro(),
         prefs.seniorMode, prefs.dateFormat,
+        prefs.homeIconDp, prefs.bottomGap, prefs.dockLabels, prefs.secondRow, prefs.homeTextSp,
         prefs.homeLayout, prefs.homeFavOn, prefs.homeFavSlots.toString(),
         prefs.drawerLabels, prefs.favLabels, prefs.labelColorMode,
         prefs.labelStyle, prefs.labelMaxLines, prefs.labelSizeSp,
@@ -255,6 +268,9 @@ class MainActivity : Activity() {
     // ---------- UI construction (programmatic, no layout inflation cost) ----------
 
     private fun buildUi() {
+        deck = null
+        orbit?.resumeHome(false)
+        orbit = null
         weatherScene?.stop()
         root = FrameLayout(this).apply {
             isFocusableInTouchMode = true
@@ -470,31 +486,34 @@ class MainActivity : Activity() {
     // ---------- v0.3 Clean Home: wallpaper + clock/date/weather + search ----------
 
     private fun buildCleanHome(): FrameLayout {
-        val light = prefs.wallpaperId == 202 && !prefs.wallpaperAmoled
+        val light = !prefs.orbitOn && prefs.wallpaperId == 202 && !prefs.wallpaperAmoled
         val homeInk = if (light) 0xFF172036.toInt() else Ui.TEXT_DIM
         val frame = FrameLayout(this)
-        // Full-screen premium wallpaper (generated, half-res render = light).
-        val def = Data100.wallpaperById(prefs.wallpaperId)
-        val dm = resources.displayMetrics
-        val bmp = WallpaperRenderer.render(
-            def, (dm.widthPixels / 2).coerceAtLeast(360),
-            (dm.heightPixels / 2).coerceAtLeast(640),
-            amoledVariant = prefs.wallpaperAmoled, resources = resources)
-        frame.addView(ImageView(this).apply {
-            setImageBitmap(bmp)
-            scaleType = ImageView.ScaleType.CENTER_CROP
-        }, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        // Readability dim (same slider as classic home).
-        val dim = prefs.wallpaperDim
-        val dimAlpha = if (prefs.wallpaperId == 201) 0 else if (dim >= 0) dim.coerceIn(0, 230) / 2 else 40
-        frame.addView(View(this).apply {
-            setBackgroundColor(Color.argb(dimAlpha, 5, 5, 8))
-        }, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        if (prefs.orbitOn) {
+            orbit = OrbitView(this,premium).also { frame.addView(it,FrameLayout.LayoutParams(-1,-1)) }
+        } else {
+            val def = Data100.wallpaperById(prefs.wallpaperId)
+            val dm = resources.displayMetrics
+            val bmp = WallpaperRenderer.render(
+                def, (dm.widthPixels / 2).coerceAtLeast(360),
+                (dm.heightPixels / 2).coerceAtLeast(640),
+                amoledVariant = prefs.wallpaperAmoled, resources = resources)
+            frame.addView(ImageView(this).apply {
+                setImageBitmap(bmp)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+            }, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            // Readability dim (same slider as classic home).
+            val dim = prefs.wallpaperDim
+            val dimAlpha = if (prefs.wallpaperId == 201) 0 else if (dim >= 0) dim.coerceIn(0, 230) / 2 else 40
+            frame.addView(View(this).apply {
+                setBackgroundColor(Color.argb(dimAlpha, 5, 5, 8))
+            }, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
         // Live weather scene around the clock (clouds/rain/sun/moon...).
         weatherScene = WeatherSceneView(this).apply {
-            intensity = if (Studio.find(prefs.wallpaperId) != null) 0 else prefs.weatherEffects
+            intensity = if (prefs.orbitOn || Studio.find(prefs.wallpaperId) != null) 0 else prefs.weatherEffects
             animated = premium // Lite mode: static scene, zero animation cost
             accentColor = accent
             scene = currentWeatherScene()
@@ -504,11 +523,17 @@ class MainActivity : Activity() {
 
         val col = Ui.column(this).apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            setPadding(Ui.dp(this@MainActivity, 26f), Ui.dp(this@MainActivity, 52f),
-                Ui.dp(this@MainActivity, 26f), Ui.dp(this@MainActivity, 20f))
+            val edge = Ui.dp(context,12f)
+            setPadding(edge,Ui.dp(context,if (resources.configuration.screenHeightDp < 720) 18f else 42f),
+                edge,Ui.dp(context,prefs.bottomGap.toFloat()))
         }
-        frame.addView(col, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        val compact = resources.configuration.screenHeightDp < 660 || resources.configuration.fontScale > 1.3f
+        if (compact) {
+            frame.addView(ScrollView(this).apply {
+                isFillViewport = true
+                addView(col)
+            }, FrameLayout.LayoutParams(-1,-1))
+        } else frame.addView(col, FrameLayout.LayoutParams(-1,-1))
 
         cleanBanner = TextView(this).apply {
             text = "Set Sahaj as your default home app  ›"
@@ -599,15 +624,22 @@ class MainActivity : Activity() {
         }
         col.addView(weatherView)
 
-        if (!prefs.hideHints) {
+        if (!prefs.hideHints || prefs.powerPill) {
             col.addView(Ui.spacer(this, 5))
             cleanBattery = TextView(this).apply {
                 textSize = 12.5f
                 setTextColor(homeInk)
                 gravity = Gravity.CENTER
                 text = batteryView.text
+                if (prefs.powerPill) {
+                    setTextColor(Ui.TEXT)
+                    background = Ui.frost(context,20f)
+                    setPadding(Ui.dp(context,16f),Ui.dp(context,7f),Ui.dp(context,16f),Ui.dp(context,7f))
+                }
             }
-            col.addView(cleanBattery)
+            col.addView(cleanBattery, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { gravity = Gravity.CENTER_HORIZONTAL })
         } else {
             cleanBattery = null
         }
@@ -615,20 +647,15 @@ class MainActivity : Activity() {
         // Widget area: real app widgets + optional built-in card.
         col.addView(Ui.spacer(this, 14))
         col.addView(buildWidgetArea(), LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
+            ViewGroup.LayoutParams.MATCH_PARENT, if (compact) Ui.dp(this,110f) else 0, 1f))
 
-        if (prefs.homeFavOn) {
-            col.addView(Ui.spacer(this, 10))
-            favDock = buildFavDock()
-            col.addView(favDock)
-        } else {
-            favDock = null
-        }
         if (prefs.searchBarStyle != Customise.SEARCH_HIDDEN) {
             col.addView(Ui.spacer(this, 12))
             col.addView(buildSearchBar())
             col.addView(Ui.spacer(this, 14))
         }
+        upperApps = if (prefs.homeFavOn && prefs.secondRow) buildFavDock(true) else null
+        upperApps?.let { col.addView(it) }
         val actions = Ui.row(this)
         fun button(label: String, action: () -> Unit) {
             actions.addView(TextView(this).apply {
@@ -644,6 +671,8 @@ class MainActivity : Activity() {
         button("Panel") { openPanel() }
         button("Settings") { startActivity(Intent(this, SettingsActivity::class.java)) }
         col.addView(actions)
+        favDock = if (prefs.homeFavOn) buildFavDock(false) else null
+        favDock?.let { col.addView(it) }
         frame.isClickable = true
         return frame
     }
@@ -660,7 +689,9 @@ class MainActivity : Activity() {
         }.apply { isVerticalScrollBarEnabled = false }
         val col = Ui.column(this)
         scroll.addView(col)
-        if (prefs.builtInCards) {
+        if (prefs.stackOn) {
+            deck = WidgetDeck(this,prefs).also { col.addView(it) }
+        } else if (prefs.builtInCards) {
             col.addView(TextView(this).apply {
                 textSize = 13.5f * fontScale()
                 setTextColor(Ui.TEXT)
@@ -698,9 +729,11 @@ class MainActivity : Activity() {
             }
             holder.addView(hostView, FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            col.addView(holder)
+            deck?.append(holder, Ui.dp(this,heightDp.toFloat())) ?: col.addView(holder)
             updateWidgetSize(widgetId, heightDp)
         }
+        deck?.show()
+        deck?.update()
         return scroll
     }
 
@@ -870,9 +903,9 @@ class MainActivity : Activity() {
      * (transparent, hairline underline). Tap behaviour unchanged.
      */
     private fun buildSearchBar(): View {
-        val style = prefs.searchBarStyle
+        val style = if (prefs.frostOn) 1 else prefs.searchBarStyle
         val bar = Ui.row(this).apply {
-            background = when (style) {
+            background = if (prefs.frostOn) Ui.frost(context,30f) else when (style) {
                 1, 4 -> Ui.glass(this@MainActivity, 30f, if (style == 4) 0x3D else 0x2A)
                 2 -> android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.RECTANGLE
@@ -958,77 +991,108 @@ class MainActivity : Activity() {
         return allApps.filter { DrawerLogic.visible(it.component, hidden) }
     }
 
-    private fun resolveFavSlots(): List<Pair<String, String>> {
-        val byComponent = visibleApps().associateBy { it.component }
-        fun find(vararg words: String): AppEntry? =
-            byComponent.values.firstOrNull { e ->
-                e.profileSerial == null && words.any { e.label.equals(it, true) }
-            }
-        val defaults: List<Pair<String, String>> = listOf(
-            find("phone", "dialer")?.let { displayLabel(it) to it.component }
-                ?: ("Phone" to ""),
-            find("messages", "messaging", "sms")?.let { displayLabel(it) to it.component }
-                ?: ("Messages" to ""),
-            find("camera")?.let { displayLabel(it) to it.component }
-                ?: ("Camera" to ""),
-            find("whatsapp", "contacts", "people")
-                ?.let { displayLabel(it) to it.component } ?: ("Add" to ""),
-            find("chrome", "browser", "files", "settings")?.let { displayLabel(it) to it.component }
-                ?: ("Add" to "")
+    private data class HomeItem(val label: String, val key: String, val group: List<AppEntry> = emptyList())
+
+    private fun homeItems(): List<HomeItem> {
+        val byKey = visibleApps().associateBy { it.component }
+        val saved = prefs.homeFavSlots
+        val remaining = byKey.values.filter { it.profileSerial == null && it.component !in saved }.toMutableList()
+        val suggestions = listOf(
+            listOf("Phone","Dialer"), listOf("Messages","Messaging","SMS"),
+            listOf("Chrome","Browser","Internet","Firefox"), listOf("Camera"),
+            listOf("Gallery","Photos","Gallery Go"), listOf("Play Store","Store","Market"),
+            listOf("Contacts","People"), listOf("Files","Documents","Settings")
         )
-        return prefs.homeFavSlots.mapIndexed { i, stored ->
+        val items = saved.mapIndexed { slot, key ->
+            val app = byKey[key]
             when {
-                stored == AppPicker.VELVET -> "Velvet" to AppPicker.VELVET
-                stored.isNotEmpty() && byComponent.containsKey(stored) ->
-                    displayLabel(byComponent.getValue(stored)) to stored
-                else -> defaults[i]
+                key == AppPicker.VELVET -> HomeItem("Velvet",key)
+                app != null -> HomeItem(displayLabel(app),key)
+                key.isNotBlank() -> HomeItem("Add","")
+                else -> {
+                    val prefix = when(slot) { 6 -> "com.google."; 7 -> "com.microsoft."; else -> null }
+                    val group = if (prefix == null) emptyList() else remaining.filter { it.packageName.startsWith(prefix) }
+                    if (group.size >= 2) {
+                        remaining.removeAll(group.toSet())
+                        HomeItem(if (slot == 6) "Google" else "Microsoft","",group)
+                    } else {
+                        val match = suggestions[slot].firstNotNullOfOrNull { word ->
+                            remaining.firstOrNull { it.label.equals(word,true) }
+                        }
+                        match?.let { remaining.remove(it); HomeItem(displayLabel(it),it.component) }
+                    }
+                }
             }
         }
-    }
-
-    private fun buildFavDock(): LinearLayout {
-        val dock = Ui.row(this).apply {
-            background = Ui.glass(this@MainActivity, 28f, 0x14).apply { setColor(0xAA161A22.toInt()) }
-            setPadding(Ui.dp(this@MainActivity, 10f), Ui.dp(this@MainActivity, 10f),
-                Ui.dp(this@MainActivity, 10f), Ui.dp(this@MainActivity, 8f))
+        return items.map { item ->
+            item ?: remaining.removeFirstOrNull()?.let { HomeItem(displayLabel(it),it.component) }
+                ?: HomeItem("Add","")
         }
-        fillFavDock(dock)
-        return dock
     }
 
-    private fun fillFavDock(dock: LinearLayout) {
+    private fun buildFavDock(upper: Boolean) = Ui.row(this).also { row ->
+        if (!upper && prefs.frostOn) row.background = Ui.frost(this,28f)
+        fillFavDock(row,upper,homeItems())
+    }
+
+    private fun fillFavDock(dock: LinearLayout, upper: Boolean, items: List<HomeItem>) {
         dock.removeAllViews()
         val byComponent = visibleApps().associateBy { it.component }
-        val iconDp = if (prefs.homeLayout == 3) 56f else 50f
-        resolveFavSlots().forEachIndexed { slot, (label, component) ->
+        val config = resources.configuration
+        val iconDp = Customise.homeIconSize(config.screenWidthDp,config.screenHeightDp,prefs.homeIconDp)
+        val px = Ui.dp(this,iconDp.toFloat())
+        for (slot in if (upper) 4..7 else 0..3) {
+            val (label, component, group) = items[slot]
             val cell = Ui.column(this).apply {
                 gravity = Gravity.CENTER
-                layoutParams = LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                contentDescription = "$label. Long-press to change this favourite."
-                setOnClickListener { launchFav(component, label) }
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT,1f)
+                minimumHeight = Ui.dp(context,48f)
+                contentDescription = "$label. ${if (upper) "Home" else "Dock"} ${slot%4+1}. Long-press to change."
+                setOnClickListener {
+                    when {
+                        group.isNotEmpty() -> showFolderPopup(Prefs.Folder(label,group.map { it.component }))
+                        component.isEmpty() -> pickFavSlot(slot)
+                        else -> launchFav(component,label)
+                    }
+                }
                 setOnLongClickListener {
-                    Haptics.perform(this, prefs, Haptics.Kind.LONG_PRESS)
+                    Haptics.perform(this,prefs,Haptics.Kind.LONG_PRESS)
                     pickFavSlot(slot)
                     true
                 }
             }
-            Ui.pressable(cell, premium)
-            val icon = ImageView(this)
-            val px = Ui.dp(this, iconDp)
-            icon.layoutParams = LinearLayout.LayoutParams(px, px)
-                .apply { gravity = Gravity.CENTER_HORIZONTAL }
-            val entry = byComponent[component]
-            if (entry != null) bindIcon(icon, entry, px)
-            else icon.setImageBitmap(IconStyler.placeholder(label, px, iconAccentEff()))
-            cell.addView(icon)
-            if (prefs.favLabels) {
-                cell.addView(styledLabel(label, small = true).apply {
+            Ui.pressable(cell,premium)
+            val tile = FrameLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(px,px).apply { gravity = Gravity.CENTER_HORIZONTAL }
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            }
+            if (group.isNotEmpty()) {
+                tile.background = Ui.frost(this,iconDp*.28f)
+                val unit = px/4
+                group.take(9).forEachIndexed { i, app ->
+                    val icon = ImageView(this)
+                    bindIcon(icon,app,unit)
+                    tile.addView(icon,FrameLayout.LayoutParams(unit,unit).apply {
+                        leftMargin = px/12 + (i%3)*px*7/24
+                        topMargin = px/12 + (i/3)*px*7/24
+                    })
+                }
+            } else {
+                val icon = ImageView(this)
+                byComponent[component]?.let { bindIcon(icon,it,px) }
+                    ?: icon.setImageBitmap(IconStyler.placeholder(if (component.isBlank()) "+" else label,px,iconAccentEff()))
+                tile.addView(icon,FrameLayout.LayoutParams(px,px))
+            }
+            cell.addView(tile)
+            if (if (upper) prefs.favLabels else prefs.dockLabels) {
+                cell.addView(styledLabel(label).apply {
+                    textSize = prefs.homeTextSp * fontScale()
+                    if (prefs.labelColorMode == 0 && prefs.wallpaperId == 202 && !prefs.orbitOn) {
+                        setTextColor(0xFF172036.toInt())
+                        setShadowLayer(0f,0f,0f,Color.TRANSPARENT)
+                    }
                     gravity = Gravity.CENTER
-                    layoutParams = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = Ui.dp(this@MainActivity, 4f) }
+                    layoutParams = LinearLayout.LayoutParams(-1,-2).apply { topMargin = Ui.dp(context,4f) }
                 })
             }
             dock.addView(cell)
@@ -1036,7 +1100,9 @@ class MainActivity : Activity() {
     }
 
     private fun refreshFavDock() {
-        favDock?.let { fillFavDock(it) }
+        val items = homeItems()
+        upperApps?.let { fillFavDock(it,true,items) }
+        favDock?.let { fillFavDock(it,false,items) }
     }
 
     /**
@@ -1079,7 +1145,7 @@ class MainActivity : Activity() {
             Toast.makeText(this, "Apps are still loading…", Toast.LENGTH_SHORT).show()
             return
         }
-        AppPicker.show(this, visibleApps(), "Favourite ${slot + 1} of 5",
+        AppPicker.show(this, visibleApps(), Customise.slotName(slot),
             velvetLabel = if (prefs.isPro()) "Velvet Browser" else "Velvet Browser · PRO",
             labelOf = { displayLabel(it) }) { picked ->
             if (picked == AppPicker.VELVET && !prefs.isPro()) {
@@ -1088,7 +1154,7 @@ class MainActivity : Activity() {
             }
             prefs.homeFavSlots = Customise.withFavSlot(prefs.homeFavSlots, slot, picked)
             refreshFavDock()
-            Toast.makeText(this, "Favourite ${slot + 1} updated", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "${Customise.slotName(slot)} updated", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1140,7 +1206,7 @@ class MainActivity : Activity() {
 
     private fun updateWeatherScene() {
         val sceneView = weatherScene ?: return
-        sceneView.intensity = if (Studio.find(prefs.wallpaperId) != null) 0 else prefs.weatherEffects
+        sceneView.intensity = if (prefs.orbitOn || Studio.find(prefs.wallpaperId) != null) 0 else prefs.weatherEffects
         sceneView.animated = premium
         sceneView.accentColor = accent
         sceneView.scene = currentWeatherScene()
@@ -1174,6 +1240,7 @@ class MainActivity : Activity() {
 
     private fun applyDrawerVisibility() {
         val clean = cleanEnabled()
+        orbit?.resumeHome(foregroundHome && clean && !drawerOpen)
         drawerView?.visibility = if (!clean || drawerOpen) View.VISIBLE else View.GONE
         cleanView?.visibility = if (clean && !drawerOpen) View.VISIBLE else View.GONE
     }
@@ -1225,9 +1292,31 @@ class MainActivity : Activity() {
 
     private fun openPanel() = startActivity(Intent(this, PanelActivity::class.java))
 
+    private fun signatureOptions() {
+        fun option(title: String, enabled: Boolean, change: (Boolean) -> Unit) =
+            "$title   ·   ${if (enabled) "On" else "Off"}" to {
+                change(!enabled)
+                buildUi()
+                rebuildRows()
+                updateClock()
+                updateBattery()
+                updateBanner()
+                updateWeatherScene()
+                Unit
+            }
+        showGlassMenu("Signature Home",listOf(
+            option("Glass surfaces",prefs.frostOn) { prefs.frostOn = it },
+            option("Orbit scene",prefs.orbitOn) { prefs.orbitOn = it },
+            option("Power pill",prefs.powerPill) { prefs.powerPill = it },
+            option("Widget stack",prefs.stackOn) { prefs.stackOn = it },
+            "Add widget" to { addWidget() }
+        ))
+    }
+
     private fun showCleanMenu() {
         showGlassMenu("Sahaj Home", listOf(
             "Add widget" to { addWidget() },
+            "Signature Home" to { signatureOptions() },
             "Themes and wallpapers" to { startActivity(Intent(this, ThemesActivity::class.java)) },
             "Panel" to { openPanel() },
             "Settings" to { startActivity(Intent(this, SettingsActivity::class.java)) }
@@ -2015,7 +2104,7 @@ class MainActivity : Activity() {
         }
         val dialog = android.app.Dialog(this)
         val col = Ui.column(this).apply {
-            background = Ui.glass(this@MainActivity, 26f).apply { setColor(0xFF181A22.toInt()) }
+            background = if (prefs.frostOn) Ui.frost(context,26f) else Ui.glass(this@MainActivity, 26f).apply { setColor(0xFF181A22.toInt()) }
             setPadding(Ui.dp(this@MainActivity, 22f), Ui.dp(this@MainActivity, 20f),
                 Ui.dp(this@MainActivity, 22f), Ui.dp(this@MainActivity, 18f))
         }
@@ -2065,6 +2154,9 @@ class MainActivity : Activity() {
             (resources.displayMetrics.widthPixels * 0.88).toInt(),
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
+        if (prefs.frostOn && premium && android.os.Build.VERSION.SDK_INT >= 31) {
+            dialog.window?.setBackgroundBlurRadius(Ui.dp(this,18f))
+        }
         dialog.show()
         if (premium) Ui.entrance(col, true)
     }
@@ -2188,8 +2280,10 @@ class MainActivity : Activity() {
             val intent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
             val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
-            if (level >= 0) batteryView.text = "Battery ${level * 100 / scale}%"
-            cleanBattery?.text = batteryView.text
+            val charging = intent?.getIntExtra(BatteryManager.EXTRA_STATUS,-1) == BatteryManager.BATTERY_STATUS_CHARGING
+            if (level >= 0 && scale > 0) batteryView.text = "Battery ${level * 100 / scale}%"
+            cleanBattery?.text = if (prefs.powerPill) SignatureLogic.power(level,scale,charging) else batteryView.text
+            deck?.update()
         } catch (_: Exception) { }
     }
 

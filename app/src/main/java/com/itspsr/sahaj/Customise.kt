@@ -174,11 +174,19 @@ object Customise {
     /** 0 = Off, 1 = Subtle, 2 = On */
     val WEATHER_EFFECT_NAMES = listOf("Off", "Subtle", "On")
 
-    // ---------- v0.5: 5 favourite home slots ----------
+    // ---------- v0.5: 4 dock and 4 upper slots ----------
 
-    const val HOME_FAV_SLOTS = 5
+    const val HOME_FAV_SLOTS = 8
 
-    /** Encode 5 slots ("" = auto default) for prefs. Pure, unit-tested. */
+    fun slotName(slot: Int) = (if (slot < 4) "Dock" else "Home row") + " · " + (slot%4+1)
+
+    fun homeIconSize(width: Int, height: Int, requested: Int): Int {
+        val normal = (width * 116 / 658).coerceIn(48,78)
+        val limit = minOf((width-24)/4-4, if (height < 660) 54 else 88).coerceAtLeast(32)
+        return (if (requested == 0) normal else requested).coerceIn(32,limit)
+    }
+
+    /** Encode 8 slots ("" = auto default) for prefs. Pure, unit-tested. */
     fun encodeFavSlots(slots: List<String>): String =
         (slots + List(HOME_FAV_SLOTS) { "" }).take(HOME_FAV_SLOTS)
             .joinToString("\n")

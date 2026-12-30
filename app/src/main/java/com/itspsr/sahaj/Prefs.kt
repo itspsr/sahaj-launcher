@@ -15,6 +15,23 @@ class Prefs(context: Context) {
         context.getSharedPreferences("sahaj", Context.MODE_PRIVATE)
     private val appContext = context.applicationContext
 
+    // Additive settings. Missing v6 keys keep the existing Home appearance.
+    var orbitOn: Boolean
+        get() = sp.getBoolean("home_orbit", false)
+        set(v) = sp.edit().putBoolean("home_orbit", v).apply()
+    var frostOn: Boolean
+        get() = sp.getBoolean("home_frost", false)
+        set(v) = sp.edit().putBoolean("home_frost", v).apply()
+    var stackOn: Boolean
+        get() = sp.getBoolean("home_stack", false)
+        set(v) = sp.edit().putBoolean("home_stack", v).apply()
+    var stackPage: Int
+        get() = sp.getInt("stack_page", 0)
+        set(v) = sp.edit().putInt("stack_page", v).apply()
+    var powerPill: Boolean
+        get() = sp.getBoolean("power_pill", false)
+        set(v) = sp.edit().putBoolean("power_pill", v).apply()
+
     var gridMode: Boolean
         get() = sp.getBoolean("grid", false)
         set(v) = sp.edit().putBoolean("grid", v).apply()
@@ -235,7 +252,7 @@ class Prefs(context: Context) {
     fun exportJson(): String {
         val root = org.json.JSONObject()
         root.put("app", "sahaj-launcher")
-        root.put("version", 6)
+        root.put("version", 8)
         val values = org.json.JSONObject()
         for ((k, v) in sp.all) {
             if (k.startsWith("launch:")) continue // counts stay on this phone
@@ -350,7 +367,7 @@ class Prefs(context: Context) {
 
     /** AMOLED pure-black variant for every wallpaper. */
     var wallpaperAmoled: Boolean
-        get() = sp.getBoolean("wallpaper_amoled", true)
+        get() = sp.getBoolean("wallpaper_amoled", false)
         set(v) = sp.edit().putBoolean("wallpaper_amoled", v).apply()
 
     /** Wallpaper apply resolution: 0 Screen, 1 2K, 2 4K, 3 8K. */
@@ -426,12 +443,28 @@ class Prefs(context: Context) {
 
     // ---------- v0.5: favourites dock, labels, weather scene, layouts ----------
 
-    /** Show the 5 favourite apps glass dock on Clean Home. */
+    var homeIconDp: Int
+        get() = sp.getInt("home_icon_dp",0).coerceIn(0,88)
+        set(v) = sp.edit().putInt("home_icon_dp",v).apply()
+    var bottomGap: Int
+        get() = sp.getInt("dock_bottom",18).coerceIn(0,72)
+        set(v) = sp.edit().putInt("dock_bottom",v).apply()
+    var dockLabels: Boolean
+        get() = sp.getBoolean("dock_labels",false)
+        set(v) = sp.edit().putBoolean("dock_labels",v).apply()
+    var secondRow: Boolean
+        get() = sp.getBoolean("apps_row",true)
+        set(v) = sp.edit().putBoolean("apps_row",v).apply()
+    var homeTextSp: Int
+        get() = sp.getInt("home_text_size",13).coerceIn(11,20)
+        set(v) = sp.edit().putInt("home_text_size",v).apply()
+
+
     var homeFavOn: Boolean
         get() = sp.getBoolean("home_fav_on", true)
         set(v) = sp.edit().putBoolean("home_fav_on", v).apply()
 
-    /** 5 home favourite slots; "" = smart auto default, see AppPicker. */
+    /** 8 home slots; "" = smart auto default, see AppPicker. */
     var homeFavSlots: List<String>
         get() = Customise.decodeFavSlots(sp.getString("home_fav_slots", null))
         set(v) = sp.edit().putString("home_fav_slots", Customise.encodeFavSlots(v)).apply()

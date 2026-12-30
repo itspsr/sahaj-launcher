@@ -3,9 +3,9 @@
 
 # Sahaj Launcher
 
-**Five favourites, one-handed search and a home screen you can make your own.**
+**A four-app dock, one-handed search and a home screen you can make your own.**
 
-Android 8.0+ · Kotlin · Framework Views · [MIT](LICENSE) · 0.8.0-beta01
+Android 8.0+ · Kotlin · Framework Views · [MIT](LICENSE) · 0.9.0-beta01
 
 [Download the beta](https://itspsr.github.io/sahaj-launcher/download.html) · [Explore Studio](https://itspsr.github.io/sahaj-launcher/themes.html) · [See all features](FEATURES.md) · [Changelog](CHANGELOG.md)
 
@@ -13,6 +13,25 @@ Android 8.0+ · Kotlin · Framework Views · [MIT](LICENSE) · 0.8.0-beta01
 
 [Android 13 emulator captures](https://itspsr.github.io/sahaj-launcher/screenshots.html) · [Testing notes](TESTING.md)
 </div>
+
+## Signature Home · 0.9 beta
+
+A four-app dock sits below the controls. The row above it shows names by default. Where the apps are installed, Sahaj looks for Phone, Messages, Chrome and Camera, then Gallery and Play Store. Empty positions can group remaining Google and Microsoft apps. Your saved choices take priority.
+
+- **Settings → Home layout** changes positions, icon size and the gap below the dock. Reset size and spacing to return to automatic sizing.
+- **Settings → Labels** controls the two rows individually, plus drawer labels, text sizes, colour, style and line count.
+- **Settings → Themes & icons** opens the artwork picker. Choose Original for familiar colours or try Glass, Neon Edge or Duotone.
+
+<img width="215" src="docs/assets/sahaj-settings.webp" alt="Settings categories"> <img width="215" src="docs/assets/sahaj-positions.webp" alt="Dock placement and sizing"> <img width="215" src="docs/assets/sahaj-labels.webp" alt="Home and drawer labels">
+
+On **Clean Home**, hold a blank area and tap **Signature Home**. These four effects are off by default and can be combined.
+
+- **Glass surfaces** gives the dock, search and folders translucent backgrounds. Premium mode also requests folder blur on supported Android 12+ devices.
+- **Orbit scene** draws a planet and a belt of particles behind Home. For motion, select Settings → Motion & effects → Premium. Lite, battery saver and disabled Android animations keep the scene still. Choose a Studio theme or wallpaper to return to a regular background.
+- **Power pill** shows battery percentage or charging state on Home. It stays inside the launcher.
+- **Widget stack** starts with a week calendar. Tap a day to open your calendar app. Sahaj does not request calendar access. Add a clock, calendar or gallery widget from an installed provider, then use the arrows to switch cards. Turn stacking off to return to the vertical layout.
+
+See [testing notes](TESTING.md) for device coverage. Standard has no notification listener.
 
 ## Find your way around
 
@@ -32,11 +51,11 @@ Choose **Themes and wallpapers** from the Home menu. Themes coordinate the clock
 |---|---|---|
 | Porcelain, Ink, Obsidian | Bloom, Tide, Petal | Summit, Orbit, Terminal |
 
-All nine Studio designs are free alongside the existing ten free themes, ten wallpapers and ten icon shapes. The optional [Pro preview](https://itspsr.github.io/sahaj-launcher/free-vs-pro.html) is a local demo. There is no checkout in this beta.
+All 109 themes, 121 wallpapers and 100 icon styles are free. The optional [Pro preview](https://itspsr.github.io/sahaj-launcher/free-vs-pro.html) is a local demo. There is no checkout in this beta.
 
 ## Install
 
-1. [Download the test ZIP](https://itspsr.github.io/sahaj-launcher/download.html) with a signed-in GitHub account. Extract and open `app-standard.apk`.
+1. Export a backup before upgrading. [Download the Standard APK](https://itspsr.github.io/sahaj-launcher/download.html) directly and open it on Android. Keep Play Protect enabled and stop if blocked.
 2. Select Sahaj in Android Settings → Apps → Default apps → Home app.
 3. Choose your previous Home app there to switch back.
 

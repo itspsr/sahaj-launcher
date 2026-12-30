@@ -26,6 +26,14 @@ object Ui {
     const val TEXT_DIM = 0xFFABA49A.toInt()   // readable dim on black
     const val HAIRLINE = 0x1FFFFFFF            // white 12% — thinner
 
+    fun frost(ctx: Context, radius: Float) = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(0xCC45546A.toInt(),0xC1182132.toInt(),0xCC283147.toInt())
+    ).apply {
+        cornerRadius = dp(ctx,radius).toFloat()
+        setStroke(dp(ctx,1f).coerceAtLeast(1),0x55FFFFFF)
+    }
+
     fun dp(ctx: Context, v: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, ctx.resources.displayMetrics).toInt()
 
