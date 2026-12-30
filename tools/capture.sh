@@ -20,7 +20,7 @@ capture() {
 }
 sleep 7
 capture home
-adb shell input swipe 520 1580 520 480 180
+adb shell input swipe 14 1580 14 480 180
 capture drawer
 sleep 1
 # Locate buttons from their actual Android accessibility bounds.
@@ -52,7 +52,7 @@ adb shell input text cam
 capture search
 adb shell input keyevent HOME
 sleep 2
-adb shell input swipe 520 1580 520 480 180
+adb shell input swipe 14 1580 14 480 180
 sleep 2
 if tap_label "themes"; then capture themes; fi
 # Record live transitions on the same fresh emulator, with no overlays.
@@ -61,7 +61,7 @@ sleep 2
 adb shell screenrecord --size 720x1560 --bit-rate 4000000 --time-limit 14 /sdcard/tour.mp4 &
 recorder=$!
 sleep 3
-adb shell input swipe 520 1580 520 480 180
+adb shell input swipe 14 1580 14 480 180
 sleep 3
 adb shell input keyevent HOME
 sleep 2
@@ -82,7 +82,7 @@ printf '%s\n' '<map><boolean name="grid" value="true" /></map>' |
   adb shell -T run-as "$pkg" tee shared_prefs/sahaj.xml >/dev/null
 adb shell am start -W -n "$pkg/.MainActivity"
 sleep 3
-adb shell input swipe 520 1580 520 480 180
+adb shell input swipe 14 1580 14 480 180
 capture grid
 
 # Fail if the actual Camera search regresses.
@@ -97,7 +97,7 @@ grep -q 'class="android.widget.GridView"' captures/grid.xml
 
 adb shell input keyevent HOME
 sleep 2
-adb shell input swipe 540 1350 540 1350 950
+adb shell input swipe 14 1350 14 1350 950
 capture menu
 grep -q 'Add widget' captures/menu.xml
 grep -q 'Settings' captures/menu.xml
@@ -106,7 +106,7 @@ capture widgets
 grep -q 'Choose a widget' captures/widgets.xml
 adb shell input keyevent BACK
 sleep 1
-adb shell input swipe 540 1350 540 1350 950
+adb shell input swipe 14 1350 14 1350 950
 sleep 1
 tap_label 'themes and wallpapers'
 capture studio
@@ -128,12 +128,26 @@ adb shell input keyevent BACK
 sleep 2
 tap_label 'settings'
 capture settings
+tap_label 'home layout'
+capture positions
+adb shell input keyevent BACK
+sleep 1
+tap_label 'labels'
+capture labels
+adb shell input keyevent BACK
+sleep 1
+tap_label 'motion & effects'
+sleep 1
 tap_label 'fade'
 sleep 1
 adb shell run-as "$pkg" cat shared_prefs/sahaj.xml | grep -q 'name="drawer_motion" value="1"'
 tap_label 'zoom'
 sleep 1
-adb shell input swipe 500 1760 500 510 540
+adb shell input keyevent BACK
+sleep 1
+tap_label 'clock & search'
+sleep 1
+adb shell input swipe 500 1500 500 1150 560
 capture scrolled
 # Toggle an actual rebuilding switch below the fold. Confirm it remains visible.
 for attempt in 1 2 3; do
@@ -150,7 +164,7 @@ sleep 2
 adb shell cmd notification allow_listener "$pkg/.PanelListener"
 sleep 2
 adb shell 'cmd notification post -t "Sahaj test" sample "Local panel check"'
-adb shell input swipe 540 1380 540 2020 180
+adb shell input swipe 14 1380 14 2020 180
 capture inbox
 grep -q 'Local panel check' captures/inbox.xml
 adb shell cmd notification disallow_listener "$pkg/.PanelListener"
@@ -168,7 +182,7 @@ done
 if grep -q "Process: $pkg," captures/crash.txt; then exit 1; fi
 
 # Exercise a real system widget on the disposable AOSP image.
-adb shell input swipe 540 1350 540 1350 950
+adb shell input swipe 14 1350 14 1350 950
 sleep 1
 tap_label 'add widget'
 sleep 1
@@ -185,7 +199,7 @@ if grep -q "Process: $pkg," captures/crash.txt; then exit 1; fi
 
 # Configure Signature through real long presses. The hosted clock remains bound.
 for feature in "glass surfaces" "power pill" "orbit scene" "widget stack"; do
-  adb shell input swipe 540 1560 540 1560 950
+  adb shell input swipe 14 1560 14 1560 950
   sleep 1
   tap_label "signature home"
   sleep 1
@@ -231,6 +245,8 @@ class CompareOrbit {
 JAVA
 for experience in premium lite; do
   tap_label 'settings'
+  sleep 1
+  tap_label "motion & effects"
   sleep 1
   tap_label "$experience"
   sleep 1

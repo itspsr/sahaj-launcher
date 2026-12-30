@@ -1,47 +1,19 @@
 package com.itspsr.sahaj
 
-/**
- * Sahaj Free vs Pro gating (v0.6.0) — pure logic, no Android imports,
- * JVM unit-tested. This is the single source of truth for the plan
- * split shown on the website/README:
- *
- * FREE: 10 themes (ids 0-9), 10 wallpapers (Signature Aurora Mesh
- * id 100 + classic ids 0-8), 10 icon styles (Original treatment x
- * all 10 shapes), 2 clock styles (Flip Clock + Thin Minimal).
- * Velvet Browser and advanced customisation are NOT included.
- *
- * PRO: all 100 themes, all 112 wallpapers, all 100 icon styles,
- * all 10 clock styles, Velvet Browser, full customisation.
- *
- * Entitlement itself lives in [Prefs.isPro] (persistent flag,
- * default Free). Enforcement (resetting locked selections when not
- * Pro) lives in [Prefs.enforceProGate] so this file stays pure.
- */
+/** Artwork is free. Optional clock styles, advanced controls and Velvet remain separate. */
 object ProGate {
-
-    const val FREE_LIMIT = 10
-
-    const val TOTAL_THEMES = 100
-    const val TOTAL_WALLPAPERS = 112
+    const val TOTAL_THEMES = 109
+    const val TOTAL_WALLPAPERS = 121
     const val TOTAL_ICON_STYLES = 100
     const val TOTAL_CLOCK_STYLES = 10
-
-    const val FREE_THEMES = 10
-    const val FREE_WALLPAPERS = 10
-    const val FREE_ICON_STYLES = 10
+    const val FREE_THEMES = TOTAL_THEMES
+    const val FREE_WALLPAPERS = TOTAL_WALLPAPERS
+    const val FREE_ICON_STYLES = TOTAL_ICON_STYLES
     const val FREE_CLOCK_STYLES = 2
-
-    /** Default/free wallpaper: Signature Aurora Mesh. */
     const val DEFAULT_WALLPAPER_ID = 100
 
-    // ---------- catalogue ----------
-
-    /** Free themes are ids 0-9. */
-    fun themeFree(id: Int): Boolean = Studio.find(id) != null || id in 0 until FREE_LIMIT
-
-    /** Free wallpapers: Signature Aurora Mesh (100) + classic ids 0-8. */
-    fun wallpaperFree(id: Int): Boolean =
-        Studio.find(id) != null || id == DEFAULT_WALLPAPER_ID || id in 0 until (FREE_LIMIT - 1)
+    fun themeFree(id: Int) = id in 0..99 || Studio.find(id) != null
+    fun wallpaperFree(id: Int) = id in 0..111 || Studio.find(id) != null
 
     /** Icon style index = treatment * 10 + shape (0..99). */
     fun iconStyleIndex(shape: Int, treatment: Int): Int = treatment * 10 + shape
@@ -50,11 +22,11 @@ object ProGate {
 
     fun iconTreatmentOf(index: Int): Int = index / 10
 
-    /** Free icon styles: Original treatment (0) with all 10 shapes. */
+    /** Free icon styles: all shape and treatment pairs. */
     fun iconStyleFree(shape: Int, treatment: Int): Boolean =
-        treatment == 0 && shape in 0 until FREE_LIMIT
+        treatment in 0..9 && shape in 0..9
 
-    fun iconStyleIndexFree(index: Int): Boolean = index in 0 until FREE_LIMIT
+    fun iconStyleIndexFree(index: Int): Boolean = index in 0 until TOTAL_ICON_STYLES
 
     /** Free clock styles: Flip Clock + Thin Minimal only. */
     fun clockFree(style: Int): Boolean =

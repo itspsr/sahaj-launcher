@@ -150,7 +150,7 @@ object Data100 {
             name = if (i == 0) "Sahaj Signature" else wp.name,
             wallpaperId = wp.id,
             iconShape = i % IconStyles.SHAPES.size,
-            iconTreatment = (i / IconStyles.SHAPES.size) % IconStyles.TREATMENTS.size,
+            iconTreatment = (i / IconStyles.SHAPES.size + i % 10 * 3) % IconStyles.TREATMENTS.size,
             accent = if (i == 0) DEFAULT_ACCENT else readableAccent(wp.glowColor),
             amoled = luminance(wp.bottomColor) < 0.02
         )

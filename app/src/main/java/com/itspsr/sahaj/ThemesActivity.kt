@@ -76,7 +76,7 @@ class ThemesActivity : Activity() {
         root.addView(Ui.spacer(this, 8))
         root.addView(Ui.title(this, "Themes"))
         root.addView(Ui.spacer(this, 6))
-        root.addView(Ui.body(this, "9 free Studio looks   ·   Tap a design to apply", dim = true))
+        root.addView(Ui.body(this, "Free  ·  109 themes  ·  121 wallpapers  ·  100 icon styles", dim = true))
         root.addView(Ui.spacer(this, 14))
 
         val tabRow = Ui.row(this)
@@ -91,11 +91,12 @@ class ThemesActivity : Activity() {
         tabNames.forEachIndexed { i, name ->
             val tv = TextView(this).apply {
                 text = name.uppercase()
-                textSize = 11f
+                textSize = 12f
+                minimumHeight = Ui.dp(context,48f)
                 letterSpacing = 0.04f
                 gravity = Gravity.CENTER
-                setPadding(Ui.dp(this@ThemesActivity, 16f), Ui.dp(this@ThemesActivity, 11f),
-                    Ui.dp(this@ThemesActivity, 16f), Ui.dp(this@ThemesActivity, 11f))
+                setPadding(Ui.dp(this@ThemesActivity, 2f), Ui.dp(this@ThemesActivity, 11f),
+                    Ui.dp(this@ThemesActivity, 2f), Ui.dp(this@ThemesActivity, 11f))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     .apply { if (i > 0) marginStart = Ui.dp(this@ThemesActivity, 8f) }
                 setOnClickListener {
@@ -200,7 +201,7 @@ class ThemesActivity : Activity() {
         }
 
     private fun themeGrid(): View {
-        val designs = Studio.themes + Data100.themes
+        val designs = Studio.themes + Data100.themes.sortedBy { it.id * 37 % 100 }
         val pro = prefs.isPro()
         val adapter = object : BaseAdapter() {
             override fun getCount() = designs.size
@@ -312,7 +313,7 @@ class ThemesActivity : Activity() {
         controls.addView(resRow)
         controls.addView(Ui.spacer(this, 14))
         wrap.addView(controls)
-        val pickerWallpapers = Studio.papers + Data100.wallpapersForPicker
+        val pickerWallpapers = Studio.papers + Data100.signatureWallpapers + Data100.wallpapers.sortedBy { it.id * 37 % 100 }
         val adapter = object : BaseAdapter() {
             override fun getCount() = pickerWallpapers.size
             override fun getItem(p: Int) = pickerWallpapers[p]
@@ -361,11 +362,7 @@ class ThemesActivity : Activity() {
         val pro = prefs.isPro()
         val wrap = Ui.column(this)
         wrap.addView(Ui.body(this,
-            if (pro)
-                "10 shapes × 10 treatments = 100 styles, applied to every app icon."
-            else
-                "Free includes the 10 Original-treatment styles (every shape). " +
-                "All 100 styles and auto icon-theme matching are Pro.",
+            "All 100 styles are free. Choose a shape and finish below.",
             dim = true))
         wrap.addView(Ui.spacer(this, 12))
 

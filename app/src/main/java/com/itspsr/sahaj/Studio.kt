@@ -21,7 +21,7 @@ object Studio {
             it.tint or -0x1000000, Data100.Pattern.PLAIN, false)
     }
     val themes = looks.map {
-        Data100.ThemeDef(it.id, it.name, it.id, it.shape, 0,
+        Data100.ThemeDef(it.id, it.name, it.id, it.shape, listOf(5,0,3,4,1,7,8,6,0)[it.id - 200],
             Data100.readableAccent(it.tint or -0x1000000), it.id == 201)
     }
     val motions = listOf("Slide", "Fade", "Zoom", "Off")
