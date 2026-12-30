@@ -31,6 +31,13 @@ jobs:
       - name: Run unit tests
         run: ./gradlew testDebugUnitTest --console=plain
 
+      - name: Report release size and JVM test count
+        run: |
+          stat -c "RELEASE_BYTES=%s" app/build/outputs/apk/release/app-release-unsigned.apk
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          print("UNIT_TESTS",sum(int(ET.parse(f).getroot().attrib["tests"]) for f in glob.glob("app/build/test-results/testDebugUnitTest/*.xml")))
+          PY
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:

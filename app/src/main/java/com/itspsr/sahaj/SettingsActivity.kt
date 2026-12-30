@@ -546,25 +546,21 @@ class SettingsActivity : Activity() {
         col.addView(Ui.label(this, "Privacy", prefs.accent))
         col.addView(Ui.spacer(this, 8))
         col.addView(Ui.body(this,
-            "Sahaj is local-only. No account, no analytics, no ads, no " +
-            "background services. Internet is used only for the Velvet " +
-            "Browser (Pro) and Clean Home weather — where only the city name you " +
-            "typed is sent to Open-Meteo (no location permission, " +
-            "30-minute cache). Widgets are provided by your other apps and " +
-            "follow their own privacy policies. Everything else stays on " +
-            "your phone.",
+            "The optional panel reads current notifications locally while open. No history is kept. " +
+            "Android controls notification access. Weather uses Open-Meteo with a city name and city coordinates. " +
+            "Velvet visits websites you open. Widgets follow their providers’ policies.",
             dim = true))
         col.addView(Ui.spacer(this, 28))
 
         col.addView(Ui.label(this, "About", prefs.accent))
         col.addView(Ui.spacer(this, 8))
         col.addView(Ui.body(this,
-            "Sahaj Launcher v0.7.0\nSimple phone. A calm home screen.\n" +
+            "Sahaj Launcher v${packageManager.getPackageInfo(packageName,0).versionName}\nSimple phone. A calm home screen.\n" +
             "Clean Home, live weather scene with real moon phase, 5 favourite " +
             "apps, widgets, clean search — apps on swipe up.\n" +
-            "Free: 10 themes · 10 wallpapers · 10 icon styles · Flip Clock + " +
+            "Free: 9 Studio looks + 10 classic themes · 19 wallpapers · 10 icon styles · Flip Clock + " +
             "Thin Minimal.\n" +
-            "Pro: 100 themes · 112 wallpapers · 100 icon styles · all 10 clock " +
+            "Pro: 109 themes · 121 wallpapers · 100 icon styles · all 10 clock " +
             "styles · Velvet Browser · full customisation.",
             dim = true))
 
@@ -688,6 +684,8 @@ class SettingsActivity : Activity() {
         }
         var resetting = false
         row.addView(Switch(this).apply {
+            contentDescription = title
+            minimumHeight = Ui.dp(this@SettingsActivity,48f)
             isChecked = checked && !locked
             setOnCheckedChangeListener { sw, v ->
                 if (resetting) return@setOnCheckedChangeListener

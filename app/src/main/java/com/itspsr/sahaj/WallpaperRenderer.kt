@@ -15,7 +15,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Renders a wallpaper definition to a bitmap on demand. Nothing is bundled,
+ * Renders a wallpaper definition to a bitmap on demand. Two photos are bundled,
  * nothing is rendered in the background.
  *
  * v0.7.0 "real aesthetic" composition — layered like a designed premium
@@ -325,12 +325,10 @@ object WallpaperRenderer {
                 val wm = WallpaperManager.getInstance(ctx)
                 val crop = android.graphics.Rect(0, 0, w, h)
                 try {
-                    wm.setBitmap(bmp, crop, true,
-                        WallpaperManager.FLAG_SYSTEM)
-                } catch (_: Exception) {
                     wm.setBitmap(bmp, crop, true, WallpaperManager.FLAG_SYSTEM)
+                } finally {
+                    bmp.recycle()
                 }
-                bmp.recycle()
                 return true
             } catch (_: OutOfMemoryError) {
                 if (mode <= Customise.RES_SCREEN) return false

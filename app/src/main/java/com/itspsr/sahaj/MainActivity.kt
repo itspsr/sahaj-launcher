@@ -141,6 +141,7 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         prefs.enforceProGate()
+        pendingWidgetId = savedInstanceState?.getInt("pendingWidget", -1) ?: -1
         widgetHost = AppWidgetHost(this, WIDGET_HOST_ID)
         widgetManager = AppWidgetManager.getInstance(this)
         premium = prefs.isPremium()
@@ -486,7 +487,7 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
         // Readability dim (same slider as classic home).
         val dim = prefs.wallpaperDim
-        val dimAlpha = if (dim >= 0) dim.coerceIn(0, 230) / 2 else 40
+        val dimAlpha = if (prefs.wallpaperId == 201) 0 else if (dim >= 0) dim.coerceIn(0, 230) / 2 else 40
         frame.addView(View(this).apply {
             setBackgroundColor(Color.argb(dimAlpha, 5, 5, 8))
         }, FrameLayout.LayoutParams(
@@ -561,7 +562,7 @@ class MainActivity : Activity() {
                 (prefs.clockSizePct * 0.8f).toInt() else prefs.clockSizePct
             premium = this@MainActivity.premium
             accentColor = accent
-            textColor = if (light) homeInk else when (prefs.clockColorMode) {
+            textColor = if (light && style != Customise.CLOCK_FLIP) homeInk else when (prefs.clockColorMode) {
                 1 -> Color.WHITE
                 2 -> accent
                 else -> Ui.TEXT
@@ -574,6 +575,7 @@ class MainActivity : Activity() {
                     Toast.LENGTH_SHORT).show()
                 // In-place clock swap; buildUi() re-rendered the wallpaper.
                 style = prefs.clockStyle
+                if (light) textColor = if (style == Customise.CLOCK_FLIP) Color.WHITE else homeInk
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     Ui.dp(this@MainActivity, desiredHeightDp().toFloat()))
@@ -610,7 +612,7 @@ class MainActivity : Activity() {
             cleanBattery = null
         }
 
-        // Widget area: up to 3 real app widgets + optional built-in card.
+        // Widget area: real app widgets + optional built-in card.
         col.addView(Ui.spacer(this, 14))
         col.addView(buildWidgetArea(), LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -646,7 +648,7 @@ class MainActivity : Activity() {
         return frame
     }
 
-    /** Scrollable widget stack under the clock (max 3 app widgets). */
+    /** Scrollable widget stack under the clock (hosted app widgets). */
     private fun buildWidgetArea(): View {
         // Leave blank space below short widgets available for home gestures.
         val scroll = object : ScrollView(this) {
@@ -751,23 +753,41 @@ class MainActivity : Activity() {
         buildUi(); rebuildRows(); updateClock(); updateBanner()
     }
 
-    /** Long-press home -> Add widget -> system picker -> bind -> configure. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putInt("pendingWidget", pendingWidgetId)
+        super.onSaveInstanceState(outState)
+    }
+
     private fun addWidget() {
-        if (prefs.homeWidgets.size >= 3) {
-            Toast.makeText(this, "Home holds up to 3 widgets — remove one first",
-                Toast.LENGTH_LONG).show()
-            return
-        }
+        val choices = widgetManager.installedProviders
+            .filter { it.widgetCategory and AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN != 0 }
+            .map { info ->
+                val name = runCatching { info.loadLabel(packageManager) }.getOrNull()
+                    ?: info.provider.shortClassName
+                val label = "$name  ·  ${info.minWidth} × ${info.minHeight} px"
+                label to { requestWidget(info) }
+            }.sortedBy { it.first.lowercase() }
+        if (choices.isEmpty()) {
+            Toast.makeText(this, "No home widgets installed", Toast.LENGTH_LONG).show()
+        } else showGlassMenu("Choose a widget", choices)
+    }
+
+    private fun requestWidget(info: AppWidgetProviderInfo) {
         try {
             pendingWidgetId = widgetHost.allocateAppWidgetId()
-            val pick = Intent(AppWidgetManager.ACTION_APPWIDGET_PICK).apply {
-                putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId)
+            if (widgetManager.bindAppWidgetIdIfAllowed(pendingWidgetId, info.provider)) {
+                finishWidgetBind(pendingWidgetId)
+            } else {
+                val bind = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId)
+                    putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+                }
+                @Suppress("DEPRECATION")
+                startActivityForResult(bind, REQ_WIDGET_BIND)
             }
-            @Suppress("DEPRECATION")
-            startActivityForResult(pick, REQ_WIDGET_PICK)
         } catch (_: Exception) {
-            Toast.makeText(this, "Widget picker could not open on this phone",
-                Toast.LENGTH_LONG).show()
+            cancelPendingWidget()
+            Toast.makeText(this, "Widget unavailable. Try another widget.", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -789,7 +809,11 @@ class MainActivity : Activity() {
                 @Suppress("DEPRECATION")
                 startActivityForResult(configure, REQ_WIDGET_CONFIGURE)
                 return
-            } catch (_: Exception) { /* fall through: add without configure */ }
+            } catch (_: Exception) {
+                cancelPendingWidget()
+                Toast.makeText(this,"Widget setup unavailable",Toast.LENGTH_LONG).show()
+                return
+            }
         }
         commitWidget(widgetId)
     }
@@ -814,34 +838,6 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         when (requestCode) {
-            REQ_WIDGET_PICK -> {
-                val id = data?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pendingWidgetId)
-                    ?: pendingWidgetId
-                if (resultCode != RESULT_OK || id < 0) { cancelPendingWidget(); return }
-                pendingWidgetId = id
-                val info = try { widgetManager.getAppWidgetInfo(id) } catch (_: Exception) { null }
-                if (info == null) { cancelPendingWidget(); return }
-                val allowed = try {
-                    widgetManager.bindAppWidgetIdIfAllowed(id, info.provider)
-                } catch (_: Exception) { false }
-                if (allowed) {
-                    finishWidgetBind(id)
-                } else {
-                    // System bind dialog — no BIND_APPWIDGET permission needed.
-                    try {
-                        val bind = Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
-                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-                            putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
-                        }
-                        @Suppress("DEPRECATION")
-                        startActivityForResult(bind, REQ_WIDGET_BIND)
-                    } catch (_: Exception) {
-                        cancelPendingWidget()
-                        Toast.makeText(this, "Widget permission was not granted",
-                            Toast.LENGTH_LONG).show()
-                    }
-                }
-            }
             REQ_WIDGET_BIND -> {
                 if (resultCode == RESULT_OK && pendingWidgetId >= 0) {
                     finishWidgetBind(pendingWidgetId)
@@ -2399,7 +2395,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val WIDGET_HOST_ID = 1024
-        private const val REQ_WIDGET_PICK = 501
         private const val REQ_WIDGET_BIND = 502
         private const val REQ_WIDGET_CONFIGURE = 503
     }

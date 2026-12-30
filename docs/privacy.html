@@ -19,9 +19,9 @@
 <meta name="twitter:title" content="Sahaj Launcher Privacy – Permissions and Data Use">
 <meta name="twitter:description" content="Read what Sahaj stores on your phone, how weather requests work and which Android permissions the launcher and optional Velvet Browser use.">
 <meta name="twitter:image" content="https://itspsr.github.io/sahaj-launcher/assets/banner.png?v=ribbon1">
-<link rel="stylesheet" href="style.css?v=ribbon1">
+<link rel="stylesheet" href="style.css?v=studio8">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Sahaj Launcher Privacy – Permissions and Data Use", "url": "https://itspsr.github.io/sahaj-launcher/privacy.html", "description": "Read what Sahaj stores on your phone, how weather requests work and which Android permissions the launcher and optional Velvet Browser use.", "inLanguage": "en", "breadcrumb": {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "name": "Home", "position": 1, "item": "https://itspsr.github.io/sahaj-launcher/"}, {"@type": "ListItem", "name": "Privacy", "position": 2, "item": "https://itspsr.github.io/sahaj-launcher/privacy.html"}]}}</script>
-<script defer src="site.js"></script>
+<script defer src="site.js?v=studio8"></script>
 </head>
 <body class="privacy">
 <a class="skip" href="#main">Skip to content</a>
@@ -32,11 +32,11 @@
 <nav aria-label="Primary" id="links"><a href="features.html">Features</a><a href="screenshots.html">Screenshots</a><a href="themes.html">Themes</a><a href="best-android-launcher.html">Compare</a><a href="support.html">Support</a></nav>
 </div></header>
 <main id="main"><div class="wrap inner"><div class="crumb"><a href="./">Home</a> / Privacy</div><h1>Privacy policy</h1><div class="reading">
-  <p>Last updated: 30 December 2026 · Applies to Sahaj Launcher v0.7.1 (Android)</p>
+  <p>Last updated: 30 December 2026 · Applies to Sahaj Launcher v0.8.0-beta01 (Android)</p>
 
   <h2>The short version</h2>
   <p><strong>Sahaj is local-only.</strong> No account, no analytics, no ads,
-  no tracking, no background service. Apart from the Clean Home weather
+  no tracking. Apart from the Clean Home weather
   city-name lookup and pages you open in Velvet Browser (Pro), Sahaj makes
   no network requests. Your data stays on your phone.</p>
 
@@ -59,9 +59,12 @@
     Browser (Pro) to load web pages you open, and by Clean Home weather to
     fetch conditions for the city name you type (no location permission).</li>
   </ul>
-  <p>Sahaj does not request accessibility, notification access, location,
-  contacts, microphone, camera or storage permissions in v0.7.1.</p>
+  <p>Sahaj does not request accessibility, location,
+  contacts, microphone, camera or storage permissions in v0.8.0-beta01.</p>
 
+  <h2>Optional notification panel</h2>
+  <p>Android binds Sahaj’s notification listener only after you grant notification access in system settings. This lets Sahaj read notification content, which can include private messages. The panel displays active personal-profile notifications while open. Sahaj does not save a history, upload the content or put it in backups.</p>
+  <p>To remove access, open Panel → Manage notification access and turn off Sahaj. Home, app search and widgets work without it. The panel does not replace Android’s notification shade.</p>
   <h2>Velvet Browser (Pro)</h2>
   <p>Velvet Browser is a Pro feature; free users see a Pro upsell instead
   of the browser. Velvet Lite's private mode is on by default: history, cookies and web
@@ -95,11 +98,7 @@
   follow their own privacy policies. Sahaj only hosts them; it does not
   read their data.</p>
   <h2>Weather (Clean Home)</h2>
-  <p>Clean Home weather uses the free Open-Meteo API. Sahaj has <strong>no
-  location permission</strong>: you type a city name in Settings and only that
-  city name is sent to Open-Meteo to fetch the current temperature. The result
-  is cached on your phone for 30 minutes and fetched only while the home
-  screen is visible. No account, no tracking.</p>
+  <p>Clean Home can fetch a forecast for the saved city, initially Noida. Open-Meteo receives the city name and its returned map coordinates. Sahaj does not request GPS location. Forecasts are cached locally for 30 minutes.</p>
 </div></div></main>
 <footer><div class="wrap bottom"><div><a class="logo" href="./"><img src="assets/logo.png?v=ribbon1" alt="" width="38" height="38">Sahaj</a><p>Open source · Made in India</p><a href="https://github.com/itspsr/sahaj-launcher">GitHub ↗</a> &nbsp; <a href="https://github.com/sponsors/itspsr">Sponsor ↗</a></div><div><strong>Launcher</strong><a href="features.html">Features</a><a href="screenshots.html">Screenshots</a><a href="themes.html">Themes</a><a href="icons.html">Icon gallery</a><a href="download.html">Download</a></div><div><strong>Explore</strong><a href="best-android-launcher.html">Compare</a><a href="lite-mode.html">Lite mode</a><a href="free-vs-pro.html">Free vs Pro</a><a href="velvet.html">Velvet Browser</a></div><div><strong>Help</strong><a href="support.html">Support</a><a href="faq.html">FAQ</a><a href="privacy.html">Privacy</a></div></div><div class="wrap legal"><span>© 2026 Pratik Kumar</span><a href="https://github.com/itspsr/sahaj-launcher/blob/main/LICENSE">MIT License</a></div></footer>
 </body></html>

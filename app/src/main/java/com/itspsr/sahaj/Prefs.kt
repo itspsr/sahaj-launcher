@@ -422,7 +422,7 @@ class Prefs(context: Context) {
                 id to (bits.getOrNull(1)?.toIntOrNull() ?: 1)
             }
         set(v) = sp.edit().putString("home_widgets",
-            v.take(3).joinToString(",") { "${it.first}:${it.second}" }).apply()
+            v.joinToString(",") { "${it.first}:${it.second}" }).apply()
 
     // ---------- v0.5: favourites dock, labels, weather scene, layouts ----------
 

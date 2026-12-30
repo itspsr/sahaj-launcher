@@ -67,7 +67,6 @@ class ThemesActivity : Activity() {
     }
 
     private fun buildUi() {
-        val pro = prefs.isPro()
         val root = Ui.column(this).apply {
             setBackgroundColor(Ui.background(prefs))
             setPadding(Ui.dp(this@ThemesActivity, 24f), Ui.dp(this@ThemesActivity, 48f),
@@ -148,8 +147,14 @@ class ThemesActivity : Activity() {
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(this@ThemesActivity, 120f))
         }
-        previewWrap.addView(View(this).apply {
-            background = bg
+        previewWrap.addView(ImageView(this).apply {
+            setImageDrawable(bg)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            background = GradientDrawable().apply {
+                setColor(Color.BLACK)
+                cornerRadius = Ui.dp(this@ThemesActivity, 16f).toFloat()
+            }
+            clipToOutline = true
             alpha = if (locked) 0.45f else 1f
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
@@ -313,14 +318,14 @@ class ThemesActivity : Activity() {
             override fun getItemId(p: Int) = p.toLong()
             override fun getView(p: Int, convertView: View?, parent: ViewGroup): View {
                 val wp = pickerWallpapers[p]
-                val bg = BitmapDrawable(resources, previewBitmap(wp))
+                val bg = BitmapDrawable(resources, previewBitmap(wp, prefs.wallpaperAmoled && wp.id != 202))
                 val selected = prefs.wallpaperId == wp.id
                 val locked = !ProGate.wallpaperAllowed(pro, wp.id)
                 return card(
                     (if (selected) "● " else "") + wp.name,
                     (if (locked) "PRO · " else "") +
                         (if (wp.signature) "Signature · " else if (wp.premium) "Premium · " else "") +
-                        "AMOLED" + if (pro) " · 2K · 4K · 8K" else "",
+                        (if (Studio.find(wp.id) != null) "Studio" else "Classic") + if (pro) " · 2K · 4K · 8K" else "",
                     bg,
                     locked = locked
                 )
@@ -336,6 +341,7 @@ class ThemesActivity : Activity() {
             }
             prefs.wallpaperId = wp.id
             if (Studio.find(wp.id) != null) prefs.wallpaperDim = 0
+            if (wp.id == 202) prefs.wallpaperAmoled = false
             // Accent follows the wallpaper so clock/labels/icons agree.
             prefs.accent = Data100.readableAccent(wp.glowColor)
             prefs.dynamicAccent = false
