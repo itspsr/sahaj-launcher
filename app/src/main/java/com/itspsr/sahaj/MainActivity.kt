@@ -250,7 +250,7 @@ class MainActivity : Activity() {
 
     /** Everything that changes the built UI; checked on resume. */
     private fun uiSignature(): String = listOf(
-        prefs.orbitOn, prefs.frostOn, prefs.powerPill, prefs.stackOn,
+        prefs.fullScreen, prefs.homeActions, prefs.artIcons, prefs.orbitOn, prefs.frostOn, prefs.powerPill, prefs.stackOn,
         prefs.clockStyle, prefs.clockSizePct, prefs.clockPosition, prefs.clockColorMode,
         prefs.wallpaperId, prefs.wallpaperAmoled, prefs.wallpaperDim, prefs.searchBarStyle,
         prefs.fontScalePct, prefs.drawerColumns, prefs.drawerDim, prefs.hideHints,
@@ -670,7 +670,7 @@ class MainActivity : Activity() {
         button("All apps") { openDrawer() }
         button("Panel") { openPanel() }
         button("Settings") { startActivity(Intent(this, SettingsActivity::class.java)) }
-        col.addView(actions)
+        if (prefs.homeActions) col.addView(actions) else col.addView(Ui.spacer(this, 10))
         favDock = if (prefs.homeFavOn) buildFavDock(false) else null
         favDock?.let { col.addView(it) }
         frame.isClickable = true
@@ -997,16 +997,23 @@ class MainActivity : Activity() {
         val byKey = visibleApps().associateBy { it.component }
         val saved = prefs.homeFavSlots
         val remaining = byKey.values.filter { it.profileSerial == null && it.component !in saved }.toMutableList()
+        val defaults = listOf(
+            getSystemService(android.telecom.TelecomManager::class.java)?.defaultDialerPackage,
+            android.provider.Telephony.Sms.getDefaultSmsPackage(this),
+            null,
+            Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA)
+                .resolveActivity(packageManager)?.packageName
+        )
         val suggestions = listOf(
             listOf("Phone","Dialer"), listOf("Messages","Messaging","SMS"),
-            listOf("Chrome","Browser","Internet","Firefox"), listOf("Camera"),
+            emptyList<String>(), listOf("Camera"),
             listOf("Gallery","Photos","Gallery Go"), listOf("Play Store","Store","Market"),
             listOf("Contacts","People"), listOf("Files","Documents","Settings")
         )
         val items = saved.mapIndexed { slot, key ->
             val app = byKey[key]
             when {
-                key == AppPicker.VELVET -> HomeItem("Velvet",key)
+                key == AppPicker.VELVET || (slot == 2 && key.isEmpty()) -> HomeItem("Velvet Browser",AppPicker.VELVET)
                 app != null -> HomeItem(displayLabel(app),key)
                 key.isNotBlank() -> HomeItem("Add","")
                 else -> {
@@ -1016,10 +1023,15 @@ class MainActivity : Activity() {
                         remaining.removeAll(group.toSet())
                         HomeItem(if (slot == 6) "Google" else "Microsoft","",group)
                     } else {
-                        val match = suggestions[slot].firstNotNullOfOrNull { word ->
+                        val match = remaining.firstOrNull { it.packageName == defaults.getOrNull(slot) }
+                            ?: suggestions[slot].firstNotNullOfOrNull { word ->
                             remaining.firstOrNull { it.label.equals(word,true) }
                         }
-                        match?.let { remaining.remove(it); HomeItem(displayLabel(it),it.component) }
+                        if (match != null) {
+                            remaining.remove(match)
+                            HomeItem(displayLabel(match),match.component)
+                        } else if (slot < 4) HomeItem("Choose " + suggestions[slot].first(), "")
+                        else null
                     }
                 }
             }
@@ -1041,6 +1053,7 @@ class MainActivity : Activity() {
         val config = resources.configuration
         val iconDp = Customise.homeIconSize(config.screenWidthDp,config.screenHeightDp,prefs.homeIconDp)
         val px = Ui.dp(this,iconDp.toFloat())
+        val saved = prefs.homeFavSlots
         for (slot in if (upper) 4..7 else 0..3) {
             val (label, component, group) = items[slot]
             val cell = Ui.column(this).apply {
@@ -1066,7 +1079,12 @@ class MainActivity : Activity() {
                 layoutParams = LinearLayout.LayoutParams(px,px).apply { gravity = Gravity.CENTER_HORIZONTAL }
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
             }
-            if (group.isNotEmpty()) {
+            val automatic = !upper && saved[slot].isEmpty() && component.isNotEmpty()
+            if (component == AppPicker.VELVET || (automatic && prefs.artIcons)) {
+                val pos = if (component == AppPicker.VELVET) 2 else slot
+                tile.addView(HorizonIcon(this,pos,accent,prefs.wallpaperId == 201 || prefs.iconTreatment in listOf(1,2,8)),
+                    FrameLayout.LayoutParams(px,px))
+            } else if (group.isNotEmpty()) {
                 tile.background = Ui.frost(this,iconDp*.28f)
                 val unit = px/4
                 group.take(9).forEachIndexed { i, app ->
@@ -1095,6 +1113,7 @@ class MainActivity : Activity() {
                     layoutParams = LinearLayout.LayoutParams(-1,-2).apply { topMargin = Ui.dp(context,4f) }
                 })
             }
+            Ui.pressable(cell,premium)
             dock.addView(cell)
         }
     }
@@ -1105,22 +1124,10 @@ class MainActivity : Activity() {
         favDock?.let { fillFavDock(it,false,items) }
     }
 
-    /**
-     * The single Velvet Browser entry point. Velvet is Pro only:
-     * Free users get the Pro upsell instead, from every entry point
-     * (favourite dock, clean menu, dock button, gestures, search
-     * action, Google-search and Train fallbacks).
-     */
     private fun openVelvet(url: String? = null) {
-        if (ProGate.velvetAllowed(prefs.isPro())) {
-            val intent = Intent(this, VelvetActivity::class.java)
-            if (url != null) intent.putExtra("url", url)
-            startActivity(intent)
-        } else {
-            Ui.openPro(this,
-                "Velvet Browser is part of Sahaj Pro — 100 themes, " +
-                "112 wallpapers and 100 icon styles included.")
-        }
+        startActivity(Intent(this, VelvetActivity::class.java).apply {
+            if (url != null) putExtra("url",url)
+        })
     }
 
     private fun launchFav(component: String, label: String) {
@@ -1146,12 +1153,8 @@ class MainActivity : Activity() {
             return
         }
         AppPicker.show(this, visibleApps(), Customise.slotName(slot),
-            velvetLabel = if (prefs.isPro()) "Velvet Browser" else "Velvet Browser · PRO",
+            velvetLabel = "Velvet Browser",
             labelOf = { displayLabel(it) }) { picked ->
-            if (picked == AppPicker.VELVET && !prefs.isPro()) {
-                openVelvet() // shows the Pro upsell; slot is not changed
-                return@show
-            }
             prefs.homeFavSlots = Customise.withFavSlot(prefs.homeFavSlots, slot, picked)
             refreshFavDock()
             Toast.makeText(this, "${Customise.slotName(slot)} updated", Toast.LENGTH_SHORT).show()
@@ -1238,7 +1241,31 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && ::prefs.isInitialized) syncSystemBars()
+    }
+
+    @Suppress("DEPRECATION")
+    private fun syncSystemBars() {
+        val immersive = prefs.fullScreen && cleanEnabled() && !drawerOpen
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            window.insetsController?.let { bars ->
+                val mask = android.view.WindowInsets.Type.systemBars()
+                if (immersive) {
+                    bars.systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    bars.hide(mask)
+                } else bars.show(mask)
+            }
+        } else {
+            window.decorView.systemUiVisibility = if (immersive)
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                    View.SYSTEM_UI_FLAG_FULLSCREEN else View.SYSTEM_UI_FLAG_VISIBLE
+        }
+    }
+
     private fun applyDrawerVisibility() {
+        syncSystemBars()
         val clean = cleanEnabled()
         orbit?.resumeHome(foregroundHome && clean && !drawerOpen)
         drawerView?.visibility = if (!clean || drawerOpen) View.VISIBLE else View.GONE
@@ -1283,11 +1310,23 @@ class MainActivity : Activity() {
         v.scaleY = 1f
         val mode = prefs.drawerMotion
         if (!premium || mode == 3 || !android.animation.ValueAnimator.areAnimatorsEnabled()) return
-        if (mode == 0) v.translationY = Ui.dp(this, 32f) * (if (entering) 1f else -0.6f)
-        if (mode == 2) { v.scaleX = .91f; v.scaleY = .91f }
-        v.alpha = .12f
-        v.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(225)
-            .setInterpolator(android.view.animation.DecelerateInterpolator()).start()
+        val outgoing = (if (entering) cleanView else drawerView) ?: return
+        outgoing.animate().cancel()
+        outgoing.visibility = View.VISIBLE
+        v.bringToFront()
+        if (mode == 0) v.translationY = Ui.dp(this, 26f) * (if (entering) 1f else -.45f)
+        if (mode == 2) { v.scaleX = .955f; v.scaleY = .955f }
+        v.alpha = 0f
+        outgoing.animate().alpha(0f).setDuration(210)
+            .setInterpolator(android.view.animation.AccelerateInterpolator())
+            .withEndAction {
+                if (drawerOpen == entering) {
+                    outgoing.visibility = View.GONE
+                    outgoing.alpha = 1f
+                }
+            }.start()
+        v.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setDuration(235)
+            .setInterpolator(android.view.animation.PathInterpolator(.2f,0f,0f,1f)).start()
     }
 
     private fun openPanel() = startActivity(Intent(this, PanelActivity::class.java))
@@ -1855,7 +1894,7 @@ class MainActivity : Activity() {
                         add(Row.Action("Train $q", "Check status on TrainKahaHai", "train", q))
                     android.util.Patterns.WEB_URL.matcher(q).matches() && q.contains(".") ->
                         add(Row.Action(
-                            if (prefs.isPro()) "Open in Velvet" else "Open in Velvet · PRO",
+                            "Open in Velvet",
                             query, "velvet",
                             if (q.startsWith("http")) query else "https://$query"))
                 }

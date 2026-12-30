@@ -74,9 +74,9 @@ class SettingsActivity : Activity() {
         val stored = prefs.homeFavSlots.getOrElse(slot) { "" }
         val name = when {
             stored == AppPicker.VELVET ->
-                if (prefs.isPro()) "Velvet Browser" else "Velvet Browser · PRO"
+                "Velvet Browser"
             !DrawerLogic.visible(stored, prefs.hidden) -> "Hidden"
-            stored.isEmpty() -> "Auto (smart default)"
+            stored.isEmpty() -> listOf("Phone", "Messages", "Velvet Browser", "Camera").getOrNull(slot) ?: "Automatic"
             else -> apps.firstOrNull { it.component == stored }?.label
                 ?: stored.substringBefore("/")
         }
@@ -107,6 +107,16 @@ class SettingsActivity : Activity() {
         col.addView(Ui.spacer(this, 14))
         when (category) {
             "Home layout" -> {
+                col.addView(switchRow("Full screen on Home",prefs.fullScreen) { prefs.fullScreen = it })
+                col.addView(switchRow("Show Home action buttons",prefs.homeActions) { prefs.homeActions = it })
+                col.addView(Ui.body(this,"Hold empty space for Settings and Panel. Swipe up for apps. Swipe from an edge for system bars.",dim = true))
+                col.addView(switchRow("Horizon icons for automatic apps",prefs.artIcons) { prefs.artIcons = it })
+                col.addView(actionRow("Use Phone · Messages · Velvet · Camera") {
+                    prefs.homeFavSlots = List(4) { "" } + prefs.homeFavSlots.drop(4)
+                    prefs.homeFavOn = true
+                    prefs.secondRow = false
+                    buildUi()
+                })
                 col.addView(switchRow("Show bottom dock", prefs.homeFavOn) {
                     prefs.homeFavOn = it; buildUi()
                 })
@@ -132,14 +142,8 @@ class SettingsActivity : Activity() {
                                     Toast.LENGTH_SHORT).show()
                             } else {
                                 AppPicker.show(this, apps.filter { DrawerLogic.visible(it.component, prefs.hidden) }, Customise.slotName(slot),
-                                    velvetLabel = if (prefs.isPro()) "Velvet Browser"
-                                        else "Velvet Browser · PRO",
+                                    velvetLabel = "Velvet Browser",
                                     labelOf = { it.label + if (it.profileSerial != null) " · Work" else "" }) { picked ->
-                                    if (picked == AppPicker.VELVET && !prefs.isPro()) {
-                                        upsell("Velvet Browser is part of Sahaj Pro — " +
-                                            "additional clock and customisation options.")
-                                        return@show
-                                    }
                                     prefs.homeFavSlots =
                                         Customise.withFavSlot(prefs.homeFavSlots, slot, picked)
                                     buildUi()
@@ -188,7 +192,7 @@ class SettingsActivity : Activity() {
                 col.addView(actionRow("Browse themes, wallpapers and icons") {
                     startActivity(Intent(this, ThemesActivity::class.java))
                 })
-                col.addView(Ui.body(this, "109 themes · 121 wallpapers · 100 icon styles", dim = true))
+                col.addView(Ui.body(this, "112 themes · 124 wallpapers · 100 icon styles", dim = true))
                 col.addView(switchRow("Glass surfaces", prefs.frostOn) { prefs.frostOn = it })
                 col.addView(switchRow("Orbit scene overrides wallpaper", prefs.orbitOn) { prefs.orbitOn = it })
                 col.addView(Ui.spacer(this, 12))
@@ -307,7 +311,7 @@ class SettingsActivity : Activity() {
                     onLocked = {
                         upsell("Home layout presets beyond Classic Clean are part of " +
                             "Sahaj Pro — additional clock and customisation options." +
-                            "and Velvet Browser.")
+                            "and advanced controls.")
                     }) {
                     prefs.homeLayout = it; buildUi()
                 })
@@ -348,7 +352,7 @@ class SettingsActivity : Activity() {
                     onLocked = {
                         upsell("Floating Glass and Minimal Line search bars are part of " +
                             "Sahaj Pro — additional clock and customisation options." +
-                            "and Velvet Browser.")
+                            "and advanced controls.")
                     }) {
                     prefs.searchBarStyle = it
                     prefs.searchBarOn = it != Customise.SEARCH_HIDDEN
@@ -475,11 +479,6 @@ class SettingsActivity : Activity() {
                 col.addView(segmented(
                     listOf("Velvet", "Search", "Off"),
                     listOf("velvet", "search", "none").indexOf(prefs.doubleTapAction).coerceAtLeast(0),
-                    locked = { it == 0 && !prefs.isPro() },
-                    onLocked = {
-                        upsell("Velvet Browser is part of Sahaj Pro — 100 themes, " +
-                            "112 wallpapers and 100 icon styles included.")
-                    }
                 ) {
                     prefs.doubleTapAction = listOf("velvet", "search", "none")[it]
                     buildUi()
@@ -546,7 +545,7 @@ class SettingsActivity : Activity() {
                 col.addView(Ui.spacer(this, 8))
                 col.addView(Ui.body(this,
                     "Sahaj Launcher v${packageManager.getPackageInfo(packageName,0).versionName}\nSimple phone. A calm home screen.\n" +
-                    "Free artwork includes 109 themes, 121 wallpapers and 100 icon styles.",
+                    "Free artwork includes 112 themes, 124 wallpapers and 100 icon styles.",
                     dim = true))
                 col.addView(Ui.label(this, "Sahaj Pro", prefs.accent))
                 col.addView(Ui.spacer(this, 12))
