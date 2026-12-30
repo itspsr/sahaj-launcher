@@ -199,6 +199,10 @@ tap_label 'next widget'
 capture widget-page
 grep -q 'Widget.*2 / 2' captures/widget-page.xml
 tap_label 'previous widget'
+# Do not kill the process between the injected tap and SharedPreferences.apply().
+capture previous
+grep -q 'Today.*1 / 2' captures/previous.xml
+adb shell run-as "$pkg" cat shared_prefs/sahaj.xml | grep -q 'name="stack_page" value="0"'
 adb shell am force-stop "$pkg"
 adb shell am start -W -n "$pkg/.MainActivity"
 capture signature-restart

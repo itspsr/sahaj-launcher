@@ -629,7 +629,9 @@ class MainActivity : Activity() {
                     setPadding(Ui.dp(context,16f),Ui.dp(context,7f),Ui.dp(context,16f),Ui.dp(context,7f))
                 }
             }
-            col.addView(cleanBattery)
+            col.addView(cleanBattery, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { gravity = Gravity.CENTER_HORIZONTAL })
         } else {
             cleanBattery = null
         }
