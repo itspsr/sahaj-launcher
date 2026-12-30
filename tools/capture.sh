@@ -165,3 +165,19 @@ for id in 201 202 203 204 205 206 207 208; do
   grep -q 'text="Panel"' "captures/look-$id.xml"
 done
 if grep -q "Process: $pkg," captures/crash.txt; then exit 1; fi
+
+# Exercise a real system widget on the disposable AOSP image.
+adb shell input swipe 540 1350 540 1350 950
+sleep 1
+tap_label 'add widget'
+sleep 1
+tap_label 'analog clock'
+capture bind
+if grep -q 'package="com.android.settings"' captures/bind.xml; then
+  tap_label 'create' || tap_label 'allow' || tap_label 'add widget' || tap_label 'ok'
+fi
+capture hosted
+adb shell run-as "$pkg" cat shared_prefs/sahaj.xml | grep -Eq 'name="home_widgets">[0-9]+:1'
+adb shell dumpsys appwidget > captures/providers.txt
+grep -qi 'analog' captures/providers.txt
+if grep -q "Process: $pkg," captures/crash.txt; then exit 1; fi

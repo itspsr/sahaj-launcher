@@ -764,7 +764,11 @@ class MainActivity : Activity() {
             .map { info ->
                 val name = runCatching { info.loadLabel(packageManager) }.getOrNull()
                     ?: info.provider.shortClassName
-                val label = "$name  ·  ${info.minWidth} × ${info.minHeight} px"
+                val app = runCatching {
+                    val source = packageManager.getApplicationInfo(info.provider.packageName, 0)
+                    packageManager.getApplicationLabel(source).toString()
+                }.getOrDefault("")
+                val label = if (app.isBlank() || app.equals(name, ignoreCase = true)) name else "$name  ·  $app"
                 label to { requestWidget(info) }
             }.sortedBy { it.first.lowercase() }
         if (choices.isEmpty()) {
