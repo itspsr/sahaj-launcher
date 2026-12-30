@@ -182,6 +182,30 @@ adb shell dumpsys appwidget > captures/providers.txt
 grep -qi 'analog' captures/providers.txt
 if grep -q "Process: $pkg," captures/crash.txt; then exit 1; fi
 
+# Configure Signature through real long presses. The hosted clock remains bound.
+for feature in "glass surfaces" "power pill" "orbit scene" "widget stack"; do
+  adb shell input swipe 540 1560 540 1560 950
+  sleep 1
+  tap_label "signature home"
+  sleep 1
+  tap_label "$feature"
+  sleep 1
+done
+capture signature
+grep -q 'Today.*1 / 2' captures/signature.xml
+tap_label 'next widget'
+capture widget-page
+grep -q 'Widget.*2 / 2' captures/widget-page.xml
+tap_label 'previous widget'
+adb shell am force-stop "$pkg"
+adb shell am start -W -n "$pkg/.MainActivity"
+capture signature-restart
+grep -q 'Today.*1 / 2' captures/signature-restart.xml
+adb shell run-as "$pkg" cat shared_prefs/sahaj.xml > captures/choices.xml
+for key in home_orbit power_pill home_stack home_frost; do
+  grep -q "name=\"$key\" value=\"true\"" captures/choices.xml
+done
+
 # The Standard package has only local shortcuts and must never register a listener.
 adb install -r app/build/outputs/apk/standard/app-standard.apk
 adb shell am start -W -n "$pkg/.MainActivity"

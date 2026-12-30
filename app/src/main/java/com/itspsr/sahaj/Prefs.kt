@@ -15,6 +15,23 @@ class Prefs(context: Context) {
         context.getSharedPreferences("sahaj", Context.MODE_PRIVATE)
     private val appContext = context.applicationContext
 
+    // Additive settings. Missing v6 keys keep the existing Home appearance.
+    var orbitOn: Boolean
+        get() = sp.getBoolean("home_orbit", false)
+        set(v) = sp.edit().putBoolean("home_orbit", v).apply()
+    var frostOn: Boolean
+        get() = sp.getBoolean("home_frost", false)
+        set(v) = sp.edit().putBoolean("home_frost", v).apply()
+    var stackOn: Boolean
+        get() = sp.getBoolean("home_stack", false)
+        set(v) = sp.edit().putBoolean("home_stack", v).apply()
+    var stackPage: Int
+        get() = sp.getInt("stack_page", 0)
+        set(v) = sp.edit().putInt("stack_page", v).apply()
+    var powerPill: Boolean
+        get() = sp.getBoolean("power_pill", false)
+        set(v) = sp.edit().putBoolean("power_pill", v).apply()
+
     var gridMode: Boolean
         get() = sp.getBoolean("grid", false)
         set(v) = sp.edit().putBoolean("grid", v).apply()
@@ -235,7 +252,7 @@ class Prefs(context: Context) {
     fun exportJson(): String {
         val root = org.json.JSONObject()
         root.put("app", "sahaj-launcher")
-        root.put("version", 6)
+        root.put("version", 7)
         val values = org.json.JSONObject()
         for ((k, v) in sp.all) {
             if (k.startsWith("launch:")) continue // counts stay on this phone

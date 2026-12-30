@@ -242,6 +242,7 @@ class ThemesActivity : Activity() {
             // so it keeps the free Signature default instead.
             val wallpaperId = if (ProGate.wallpaperAllowed(prefs.isPro(), theme.wallpaperId))
                 theme.wallpaperId else ProGate.DEFAULT_WALLPAPER_ID
+            prefs.orbitOn = false
             prefs.wallpaperId = wallpaperId
             prefs.iconShape = theme.iconShape
             prefs.iconTreatment =
@@ -339,6 +340,7 @@ class ThemesActivity : Activity() {
                     "100 icon styles and Velvet Browser.")
                 return@grid
             }
+            prefs.orbitOn = false
             prefs.wallpaperId = wp.id
             if (Studio.find(wp.id) != null) prefs.wallpaperDim = 0
             if (wp.id == 202) prefs.wallpaperAmoled = false

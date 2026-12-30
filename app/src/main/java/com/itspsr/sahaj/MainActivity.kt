@@ -83,6 +83,9 @@ class MainActivity : Activity() {
     private var drawerView: View? = null
     private var cleanView: FrameLayout? = null
     private var cleanClock: ClockView? = null
+    private var orbit: OrbitView? = null
+    private var deck: WidgetDeck? = null
+    private var foregroundHome = false
     private var cleanBattery: TextView? = null
     // v0.4 widgets
     private lateinit var widgetHost: AppWidgetHost
@@ -126,6 +129,7 @@ class MainActivity : Activity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             updateClock()
             updateBattery()
+            orbit?.resumeHome(foregroundHome && !drawerOpen)
         }
     }
 
@@ -172,6 +176,7 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        foregroundHome = true
         prefs.enforceProGate()
         // Re-read prefs: user may have changed theme/mode in Settings.
         val newPremium = prefs.isPremium()
@@ -192,7 +197,10 @@ class MainActivity : Activity() {
         updateBanner()
         maybeRefreshWeather()
         updateWeatherScene()
+        orbit?.resumeHome(!drawerOpen)
         val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_BATTERY_CHANGED)
+            addAction(android.os.PowerManager.ACTION_POWER_SAVE_MODE_CHANGED)
             addAction(Intent.ACTION_TIME_TICK)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
             addAction(Intent.ACTION_TIME_CHANGED)
@@ -201,6 +209,8 @@ class MainActivity : Activity() {
     }
 
     override fun onPause() {
+        foregroundHome = false
+        orbit?.resumeHome(false)
         weatherScene?.stop()
         super.onPause()
         try { unregisterReceiver(tickReceiver) } catch (_: Exception) { }
@@ -239,6 +249,7 @@ class MainActivity : Activity() {
 
     /** Everything that changes the built UI; checked on resume. */
     private fun uiSignature(): String = listOf(
+        prefs.orbitOn, prefs.frostOn, prefs.powerPill, prefs.stackOn,
         prefs.clockStyle, prefs.clockSizePct, prefs.clockPosition, prefs.clockColorMode,
         prefs.wallpaperId, prefs.wallpaperAmoled, prefs.wallpaperDim, prefs.searchBarStyle,
         prefs.fontScalePct, prefs.drawerColumns, prefs.drawerDim, prefs.hideHints,
@@ -255,6 +266,9 @@ class MainActivity : Activity() {
     // ---------- UI construction (programmatic, no layout inflation cost) ----------
 
     private fun buildUi() {
+        deck = null
+        orbit?.resumeHome(false)
+        orbit = null
         weatherScene?.stop()
         root = FrameLayout(this).apply {
             isFocusableInTouchMode = true
@@ -470,31 +484,34 @@ class MainActivity : Activity() {
     // ---------- v0.3 Clean Home: wallpaper + clock/date/weather + search ----------
 
     private fun buildCleanHome(): FrameLayout {
-        val light = prefs.wallpaperId == 202 && !prefs.wallpaperAmoled
+        val light = !prefs.orbitOn && prefs.wallpaperId == 202 && !prefs.wallpaperAmoled
         val homeInk = if (light) 0xFF172036.toInt() else Ui.TEXT_DIM
         val frame = FrameLayout(this)
-        // Full-screen premium wallpaper (generated, half-res render = light).
-        val def = Data100.wallpaperById(prefs.wallpaperId)
-        val dm = resources.displayMetrics
-        val bmp = WallpaperRenderer.render(
-            def, (dm.widthPixels / 2).coerceAtLeast(360),
-            (dm.heightPixels / 2).coerceAtLeast(640),
-            amoledVariant = prefs.wallpaperAmoled, resources = resources)
-        frame.addView(ImageView(this).apply {
-            setImageBitmap(bmp)
-            scaleType = ImageView.ScaleType.CENTER_CROP
-        }, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-        // Readability dim (same slider as classic home).
-        val dim = prefs.wallpaperDim
-        val dimAlpha = if (prefs.wallpaperId == 201) 0 else if (dim >= 0) dim.coerceIn(0, 230) / 2 else 40
-        frame.addView(View(this).apply {
-            setBackgroundColor(Color.argb(dimAlpha, 5, 5, 8))
-        }, FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        if (prefs.orbitOn) {
+            orbit = OrbitView(this,premium).also { frame.addView(it,FrameLayout.LayoutParams(-1,-1)) }
+        } else {
+            val def = Data100.wallpaperById(prefs.wallpaperId)
+            val dm = resources.displayMetrics
+            val bmp = WallpaperRenderer.render(
+                def, (dm.widthPixels / 2).coerceAtLeast(360),
+                (dm.heightPixels / 2).coerceAtLeast(640),
+                amoledVariant = prefs.wallpaperAmoled, resources = resources)
+            frame.addView(ImageView(this).apply {
+                setImageBitmap(bmp)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+            }, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            // Readability dim (same slider as classic home).
+            val dim = prefs.wallpaperDim
+            val dimAlpha = if (prefs.wallpaperId == 201) 0 else if (dim >= 0) dim.coerceIn(0, 230) / 2 else 40
+            frame.addView(View(this).apply {
+                setBackgroundColor(Color.argb(dimAlpha, 5, 5, 8))
+            }, FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        }
         // Live weather scene around the clock (clouds/rain/sun/moon...).
         weatherScene = WeatherSceneView(this).apply {
-            intensity = if (Studio.find(prefs.wallpaperId) != null) 0 else prefs.weatherEffects
+            intensity = if (prefs.orbitOn || Studio.find(prefs.wallpaperId) != null) 0 else prefs.weatherEffects
             animated = premium // Lite mode: static scene, zero animation cost
             accentColor = accent
             scene = currentWeatherScene()
@@ -599,13 +616,18 @@ class MainActivity : Activity() {
         }
         col.addView(weatherView)
 
-        if (!prefs.hideHints) {
+        if (!prefs.hideHints || prefs.powerPill) {
             col.addView(Ui.spacer(this, 5))
             cleanBattery = TextView(this).apply {
                 textSize = 12.5f
                 setTextColor(homeInk)
                 gravity = Gravity.CENTER
                 text = batteryView.text
+                if (prefs.powerPill) {
+                    setTextColor(Ui.TEXT)
+                    background = Ui.frost(context,20f)
+                    setPadding(Ui.dp(context,16f),Ui.dp(context,7f),Ui.dp(context,16f),Ui.dp(context,7f))
+                }
             }
             col.addView(cleanBattery)
         } else {
@@ -660,7 +682,9 @@ class MainActivity : Activity() {
         }.apply { isVerticalScrollBarEnabled = false }
         val col = Ui.column(this)
         scroll.addView(col)
-        if (prefs.builtInCards) {
+        if (prefs.stackOn) {
+            deck = WidgetDeck(this,prefs).also { col.addView(it) }
+        } else if (prefs.builtInCards) {
             col.addView(TextView(this).apply {
                 textSize = 13.5f * fontScale()
                 setTextColor(Ui.TEXT)
@@ -698,9 +722,11 @@ class MainActivity : Activity() {
             }
             holder.addView(hostView, FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
-            col.addView(holder)
+            deck?.append(holder, Ui.dp(this,heightDp.toFloat())) ?: col.addView(holder)
             updateWidgetSize(widgetId, heightDp)
         }
+        deck?.show()
+        updateDeck()
         return scroll
     }
 
@@ -870,9 +896,9 @@ class MainActivity : Activity() {
      * (transparent, hairline underline). Tap behaviour unchanged.
      */
     private fun buildSearchBar(): View {
-        val style = prefs.searchBarStyle
+        val style = if (prefs.frostOn) 1 else prefs.searchBarStyle
         val bar = Ui.row(this).apply {
-            background = when (style) {
+            background = if (prefs.frostOn) Ui.frost(context,30f) else when (style) {
                 1, 4 -> Ui.glass(this@MainActivity, 30f, if (style == 4) 0x3D else 0x2A)
                 2 -> android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.RECTANGLE
@@ -988,7 +1014,7 @@ class MainActivity : Activity() {
 
     private fun buildFavDock(): LinearLayout {
         val dock = Ui.row(this).apply {
-            background = Ui.glass(this@MainActivity, 28f, 0x14).apply { setColor(0xAA161A22.toInt()) }
+            background = if (prefs.frostOn) Ui.frost(context,28f) else Ui.glass(this@MainActivity, 28f, 0x14).apply { setColor(0xAA161A22.toInt()) }
             setPadding(Ui.dp(this@MainActivity, 10f), Ui.dp(this@MainActivity, 10f),
                 Ui.dp(this@MainActivity, 10f), Ui.dp(this@MainActivity, 8f))
         }
@@ -1140,7 +1166,7 @@ class MainActivity : Activity() {
 
     private fun updateWeatherScene() {
         val sceneView = weatherScene ?: return
-        sceneView.intensity = if (Studio.find(prefs.wallpaperId) != null) 0 else prefs.weatherEffects
+        sceneView.intensity = if (prefs.orbitOn || Studio.find(prefs.wallpaperId) != null) 0 else prefs.weatherEffects
         sceneView.animated = premium
         sceneView.accentColor = accent
         sceneView.scene = currentWeatherScene()
@@ -1174,6 +1200,7 @@ class MainActivity : Activity() {
 
     private fun applyDrawerVisibility() {
         val clean = cleanEnabled()
+        orbit?.resumeHome(foregroundHome && clean && !drawerOpen)
         drawerView?.visibility = if (!clean || drawerOpen) View.VISIBLE else View.GONE
         cleanView?.visibility = if (clean && !drawerOpen) View.VISIBLE else View.GONE
     }
@@ -1225,9 +1252,31 @@ class MainActivity : Activity() {
 
     private fun openPanel() = startActivity(Intent(this, PanelActivity::class.java))
 
+    private fun signatureOptions() {
+        fun option(title: String, enabled: Boolean, change: (Boolean) -> Unit) =
+            "$title   ·   ${if (enabled) "On" else "Off"}" to {
+                change(!enabled)
+                buildUi()
+                rebuildRows()
+                updateClock()
+                updateBattery()
+                updateBanner()
+                updateWeatherScene()
+                Unit
+            }
+        showGlassMenu("Signature Home",listOf(
+            option("Glass surfaces",prefs.frostOn) { prefs.frostOn = it },
+            option("Orbit scene",prefs.orbitOn) { prefs.orbitOn = it },
+            option("Power pill",prefs.powerPill) { prefs.powerPill = it },
+            option("Widget stack",prefs.stackOn) { prefs.stackOn = it },
+            "Add widget" to { addWidget() }
+        ))
+    }
+
     private fun showCleanMenu() {
         showGlassMenu("Sahaj Home", listOf(
             "Add widget" to { addWidget() },
+            "Signature Home" to { signatureOptions() },
             "Themes and wallpapers" to { startActivity(Intent(this, ThemesActivity::class.java)) },
             "Panel" to { openPanel() },
             "Settings" to { startActivity(Intent(this, SettingsActivity::class.java)) }
@@ -1269,9 +1318,11 @@ class MainActivity : Activity() {
                     prefs.weatherCacheIsDay = now.isDay
                     prefs.weatherCacheWind = now.windKmh.toFloat()
                     weatherView?.text = text
+                    updateDeck()
                     updateWeatherScene()
                 } else if (prefs.weatherCacheText.isEmpty()) {
                     weatherView?.text = "☁ Weather offline · $city (tap to change city)"
+                    updateDeck()
                 }
                 // Fail + purana cache hai: purana hi dikhta rahega.
             }
@@ -2015,7 +2066,7 @@ class MainActivity : Activity() {
         }
         val dialog = android.app.Dialog(this)
         val col = Ui.column(this).apply {
-            background = Ui.glass(this@MainActivity, 26f).apply { setColor(0xFF181A22.toInt()) }
+            background = if (prefs.frostOn) Ui.frost(context,26f) else Ui.glass(this@MainActivity, 26f).apply { setColor(0xFF181A22.toInt()) }
             setPadding(Ui.dp(this@MainActivity, 22f), Ui.dp(this@MainActivity, 20f),
                 Ui.dp(this@MainActivity, 22f), Ui.dp(this@MainActivity, 18f))
         }
@@ -2065,6 +2116,9 @@ class MainActivity : Activity() {
             (resources.displayMetrics.widthPixels * 0.88).toInt(),
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
+        if (prefs.frostOn && premium && android.os.Build.VERSION.SDK_INT >= 31) {
+            dialog.window?.setBackgroundBlurRadius(Ui.dp(this,18f))
+        }
         dialog.show()
         if (premium) Ui.entrance(col, true)
     }
@@ -2182,14 +2236,21 @@ class MainActivity : Activity() {
             .uppercase(Locale.ENGLISH)
     }
 
+    private fun updateDeck() {
+        deck?.update(cleanDate?.text?.toString().orEmpty(),batteryView.text.toString(),
+            weatherView?.text?.toString().orEmpty())
+    }
+
     private fun updateBattery() {
         if (!::batteryView.isInitialized) return
         try {
             val intent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
             val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
             val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
-            if (level >= 0) batteryView.text = "Battery ${level * 100 / scale}%"
-            cleanBattery?.text = batteryView.text
+            val charging = intent?.getIntExtra(BatteryManager.EXTRA_STATUS,-1) == BatteryManager.BATTERY_STATUS_CHARGING
+            if (level >= 0 && scale > 0) batteryView.text = "Battery ${level * 100 / scale}%"
+            cleanBattery?.text = if (prefs.powerPill) SignatureLogic.power(level,scale,charging) else batteryView.text
+            updateDeck()
         } catch (_: Exception) { }
     }
 
