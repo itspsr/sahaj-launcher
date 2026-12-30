@@ -6,9 +6,15 @@
   nav.classList.add("ready");
   function toggleMenu(open) {
     menu.setAttribute("aria-expanded", String(open));
-    menu.textContent = open ? "Close" : "Menu";
+    menu.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    nav.classList.toggle("open", open);
   }
   menu.onclick = () => toggleMenu(menu.getAttribute("aria-expanded") !== "true");
+  nav.querySelectorAll("nav a").forEach(a =>
+    a.addEventListener("click", () => toggleMenu(false)));
+  addEventListener("resize", () => {
+    if (innerWidth > 1080) toggleMenu(false);
+  });
   document.addEventListener("click", e => {
     if (!menu.contains(e.target)) toggleMenu(false);
   });
