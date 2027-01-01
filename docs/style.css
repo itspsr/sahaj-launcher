@@ -748,3 +748,7 @@ th,td{padding:16px 20px;line-height:1.55}
 /* fix: 3D icon offset pushed icons above cards on narrow screens */
 .grid,.big-nums{perspective:none}
 .card .icon,.big-num{transform:none}
+/* page visual: one distinct image per page */
+.page-visual{max-width:300px;margin:28px auto}
+.page-visual img{width:100%;height:auto}
+.page-visual figcaption{text-align:center;margin-top:12px;color:var(--muted,#b8b2a4)}
