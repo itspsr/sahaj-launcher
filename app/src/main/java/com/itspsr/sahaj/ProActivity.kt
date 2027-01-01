@@ -19,7 +19,7 @@ import android.widget.Toast
 /**
  * Sahaj Pro (v0.9.1) — Free vs Pro, real payment.
  *
- * Free: 109 themes · 121 wallpapers · 100 icon styles · Flip Clock +
+ * Free: 109 themes · 121 wallpapers · 100 icon styles · Flip Classic +
  * Thin Minimal · full Clean Home. Velvet Browser and advanced
  * customisation are Pro. Pro: 100 / 112 / 100, all 10 clock styles,
  * Velvet Browser, full customisation, plus the maker's modules.
@@ -115,8 +115,8 @@ class ProActivity : Activity() {
             isVerticalScrollBarEnabled = false
         }
         val col = Ui.column(this).apply {
-            setPadding(Ui.dp(this@ProActivity, 24f), Ui.dp(this@ProActivity, 48f),
-                Ui.dp(this@ProActivity, 24f), Ui.dp(this@ProActivity, 32f))
+            setPadding(Ui.dp(this@ProActivity, Ui.PAGE_PAD), Ui.dp(this@ProActivity, Ui.PAGE_TOP),
+                Ui.dp(this@ProActivity, Ui.PAGE_PAD), Ui.dp(this@ProActivity, 32f))
         }
         col.addView(Ui.logoHeader(this, prefs, "Sahaj Pro"))
         col.addView(Ui.spacer(this, 8))
@@ -138,7 +138,7 @@ class ProActivity : Activity() {
                 setLineSpacing(0f, 1.35f)
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.RECTANGLE
-                    cornerRadius = Ui.dp(this@ProActivity, 16f).toFloat()
+                    cornerRadius = Ui.dp(this@ProActivity, Ui.RADIUS_ROW).toFloat()
                     setColor(android.graphics.Color.argb(0x2E,
                         android.graphics.Color.red(prefs.accent),
                         android.graphics.Color.green(prefs.accent),
@@ -153,7 +153,7 @@ class ProActivity : Activity() {
 
         // Current plan status.
         val statusCard = Ui.column(this).apply {
-            background = Ui.glass(this@ProActivity, 20f, 0x1A)
+            background = Ui.glass(this@ProActivity, Ui.RADIUS_CARD, 0x1A)
             setPadding(Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 16f),
                 Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 16f))
         }
@@ -204,13 +204,14 @@ class ProActivity : Activity() {
 
     private fun comparisonCard(): View {
         val card = Ui.column(this).apply {
-            background = Ui.glass(this@ProActivity, 20f, 0x14)
+            background = Ui.glass(this@ProActivity, Ui.RADIUS_CARD, 0x14)
             setPadding(Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 16f),
                 Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 16f))
         }
         fun row(feature: String, free: String, pro: String, header: Boolean = false): View {
             val r = Ui.row(this).apply {
-                setPadding(0, Ui.dp(this@ProActivity, 7f), 0, Ui.dp(this@ProActivity, 7f))
+                minimumHeight = Ui.dp(this@ProActivity, 44f)
+                setPadding(0, Ui.dp(this@ProActivity, 8f), 0, Ui.dp(this@ProActivity, 8f))
             }
             fun cell(text: String, weight: Float, accent: Boolean = false): TextView =
                 TextView(this).apply {
@@ -234,6 +235,7 @@ class ProActivity : Activity() {
         }
         val pro = prefs.isPro()
         card.addView(row("Feature", if (pro) "Free" else "Free ●", if (pro) "Pro ●" else "Pro", header = true))
+        card.addView(Ui.divider(this))
         card.addView(row("🎨 Themes", "109", "109"))
         card.addView(row("🖼 Wallpapers", "121", "121"))
         card.addView(row("⬢ Icon styles", "100", "100"))
@@ -251,7 +253,7 @@ class ProActivity : Activity() {
 
     private fun moduleCard(module: Module, unlocked: Boolean): View {
         val card = Ui.column(this).apply {
-            background = Ui.glass(this@ProActivity, 20f, 0x14)
+            background = Ui.glass(this@ProActivity, Ui.RADIUS_CARD, 0x14)
             setPadding(Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 18f),
                 Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 18f))
         }
@@ -299,46 +301,16 @@ class ProActivity : Activity() {
     }
 
     private fun accentButton(text: String, onClick: () -> Unit): TextView =
-        TextView(this).apply {
-            this.text = text
-            textSize = 16f
-            gravity = Gravity.CENTER
-            typeface = Ui.TF_MEDIUM
-            setTextColor(android.graphics.Color.WHITE)
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = Ui.dp(this@ProActivity, 16f).toFloat()
-                setColor(prefs.accent)
-            }
-            setPadding(Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 15f),
-                Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 15f))
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT)
-            setOnClickListener { onClick() }
-            Ui.pressable(this, premium)
-        }
+        Ui.button(this, text, prefs.accent, primary = true, premium = premium, onClick = onClick)
+            .apply { textSize = 16f }
 
     private fun ghostButton(text: String, onClick: () -> Unit): TextView =
-        TextView(this).apply {
-            this.text = text
-            textSize = 14.5f
-            gravity = Gravity.CENTER
-            setTextColor(Ui.TEXT)
-            background = Ui.glass(this@ProActivity, 16f, 0x14)
-            setPadding(Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 13f),
-                Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 13f))
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT)
-            setOnClickListener { onClick() }
-            Ui.pressable(this, premium)
-        }
+        Ui.button(this, text, prefs.accent, primary = false, premium = premium, onClick = onClick)
 
     /** Free plan: price, Buy (Dodo checkout), license-key activation. */
     private fun buyCard(): View {
         val card = Ui.column(this).apply {
-            background = Ui.glass(this@ProActivity, 20f, 0x1A)
+            background = Ui.glass(this@ProActivity, Ui.RADIUS_CARD, 0x1A)
             setPadding(Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 18f),
                 Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 18f))
         }
@@ -373,9 +345,10 @@ class ProActivity : Activity() {
             textSize = 15f
             inputType = InputType.TYPE_CLASS_TEXT or
                 InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            background = Ui.glass(this@ProActivity, 14f, 0x14)
-            setPadding(Ui.dp(this@ProActivity, 16f), Ui.dp(this@ProActivity, 13f),
-                Ui.dp(this@ProActivity, 16f), Ui.dp(this@ProActivity, 13f))
+            background = Ui.glass(this@ProActivity, Ui.RADIUS_ROW, 0x14)
+            minimumHeight = Ui.dp(this@ProActivity, 52f)
+            setPadding(Ui.dp(this@ProActivity, 16f), Ui.dp(this@ProActivity, 14f),
+                Ui.dp(this@ProActivity, 16f), Ui.dp(this@ProActivity, 14f))
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT)
@@ -401,7 +374,7 @@ class ProActivity : Activity() {
                         LicenseManager.ActivateResult.Success -> {
                             IconStyler.clearCache()
                             Toast.makeText(this,
-                                "★ Pro unlocked — 100/100 sab khul gaya!",
+                                "★ Pro unlocked — sab khul gaya!",
                                 Toast.LENGTH_LONG).show()
                             buildUi()
                         }
@@ -435,7 +408,7 @@ class ProActivity : Activity() {
     /** Pro plan: active license + deactivate-this-device. */
     private fun activeCard(): View {
         val card = Ui.column(this).apply {
-            background = Ui.glass(this@ProActivity, 20f, 0x1A)
+            background = Ui.glass(this@ProActivity, Ui.RADIUS_CARD, 0x1A)
             setPadding(Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 18f),
                 Ui.dp(this@ProActivity, 20f), Ui.dp(this@ProActivity, 18f))
         }
@@ -452,7 +425,7 @@ class ProActivity : Activity() {
                 runOnUiThread {
                     IconStyler.clearCache()
                     Toast.makeText(this,
-                        "Device deactivate ho gaya — back to Free (10/10/10)",
+                        "Device deactivate ho gaya — back to Free",
                         Toast.LENGTH_LONG).show()
                     buildUi()
                 }

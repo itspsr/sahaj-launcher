@@ -13,11 +13,13 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * Sahaj design language (v0.7.0: darker, more minimal): deep AMOLED
- * near-black, warm off-white type, one restrained accent (crimson by
- * default), thinner hairlines, calmer glass. Generous whitespace,
- * thin type, letter-spaced small-caps labels. Glass is a translucent
- * fill + hairline border only — no RenderEffect blur (readability).
+ * Sahaj design language (v0.9.2 polish): deep AMOLED near-black, warm
+ * off-white type, one restrained accent (crimson by default), thin
+ * hairlines, calm glass, generous whitespace, quiet typography.
+ * One spacing/radius/type scale for every section — home, drawer,
+ * search, settings, themes, icons, wallpapers, Pro, Velvet, Studio —
+ * and every touch target at least 48dp. Glass is a translucent fill +
+ * hairline border only — no RenderEffect blur (readability).
  */
 object Ui {
     const val BG = 0xFF050506.toInt()          // deep near-black
@@ -25,6 +27,15 @@ object Ui {
     const val TEXT = 0xFFF5F1EA.toInt()        // warm off-white
     const val TEXT_DIM = 0xFFABA49A.toInt()   // readable dim on black
     const val HAIRLINE = 0x1FFFFFFF            // white 12% — thinner
+
+    // ---- v0.9.2 design tokens (dp / sp) ----
+    const val PAGE_PAD = 24f        // page side padding, every section
+    const val PAGE_TOP = 48f        // page top padding under status bar
+    const val RADIUS_CARD = 20f     // cards / sheets
+    const val RADIUS_CHIP = 14f     // chips / segmented controls / tabs
+    const val RADIUS_ROW = 16f      // action rows / buttons / inputs
+    const val TOUCH_MIN = 48f       // minimum touch target, everywhere
+    const val SECTION_GAP = 32      // spacer between settings sections
 
     fun frost(ctx: Context, radius: Float) = GradientDrawable(
         GradientDrawable.Orientation.TL_BR,
@@ -64,7 +75,8 @@ object Ui {
             textSize = 11f
             setTextColor(accent)
             typeface = TF_MEDIUM
-            letterSpacing = 0.22f
+            letterSpacing = 0.20f
+            includeFontPadding = false
         }
 
     fun title(ctx: Context, text: String, sizeSp: Float = 28f): TextView =
@@ -73,7 +85,8 @@ object Ui {
             textSize = sizeSp
             setTextColor(TEXT)
             typeface = TF_LIGHT
-            letterSpacing = 0.01f
+            letterSpacing = 0.005f
+            includeFontPadding = false
         }
 
     fun body(ctx: Context, text: String, dim: Boolean = false): TextView =
@@ -81,7 +94,7 @@ object Ui {
             this.text = text
             textSize = 15f
             setTextColor(if (dim) TEXT_DIM else TEXT)
-            setLineSpacing(0f, 1.35f)
+            setLineSpacing(0f, 1.42f)
         }
 
     /** Premium entrance: short fade + rise. One-shot, GPU-cheap. */
@@ -142,8 +155,63 @@ object Ui {
             setColor(Color.argb(0x2E, Color.red(accent), Color.green(accent), Color.blue(accent)))
             setStroke(dp(ctx, 0.7f).coerceAtLeast(1), accent)
         }
-        setPadding(dp(ctx, 7f), dp(ctx, 3f), dp(ctx, 7f), dp(ctx, 3f))
+        setPadding(dp(ctx, 8f), dp(ctx, 4f), dp(ctx, 8f), dp(ctx, 4f))
     }
+
+    /** Hairline divider, full width, consistent everywhere. */
+    fun divider(ctx: Context): View = View(ctx).apply {
+        setBackgroundColor(HAIRLINE)
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(ctx, 0.7f).coerceAtLeast(1))
+    }
+
+    /**
+     * The one button style: 52dp tall, 16dp radius. Primary = accent
+     * fill; ghost = calm glass. Used by Pro, Velvet and Ruko so every
+     * section's actions look and feel identical.
+     */
+    fun button(
+        ctx: Context, text: String, accent: Int,
+        primary: Boolean = false, premium: Boolean = true,
+        onClick: () -> Unit
+    ): TextView = TextView(ctx).apply {
+        this.text = text
+        textSize = 15f
+        gravity = Gravity.CENTER
+        typeface = TF_MEDIUM
+        minimumHeight = dp(ctx, 52f)
+        setTextColor(if (primary) Color.WHITE else TEXT)
+        background = if (primary) GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = dp(ctx, RADIUS_ROW).toFloat()
+            setColor(accent)
+        } else glass(ctx, RADIUS_ROW, 0x14)
+        setPadding(dp(ctx, 20f), dp(ctx, 14f), dp(ctx, 20f), dp(ctx, 14f))
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT)
+        setOnClickListener { onClick() }
+        pressable(this, premium)
+    }
+
+    /** Quiet centred empty/loading state: title + one dim line. */
+    fun emptyState(ctx: Context, title: String, detail: String): LinearLayout =
+        column(ctx).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(ctx, 32f), dp(ctx, 40f), dp(ctx, 32f), dp(ctx, 40f))
+            addView(TextView(ctx).apply {
+                text = title
+                textSize = 16f
+                typeface = TF_LIGHT
+                gravity = Gravity.CENTER
+                setTextColor(TEXT)
+            })
+            addView(spacer(ctx, 6))
+            addView(body(ctx, detail, dim = true).apply {
+                textSize = 13.5f
+                gravity = Gravity.CENTER
+            })
+        }
 
     /** Header row: the app's own launcher icon next to the eyebrow label. */
     fun logoHeader(ctx: Context, prefs: Prefs, eyebrow: String): LinearLayout {

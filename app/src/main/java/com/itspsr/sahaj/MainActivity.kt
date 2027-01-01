@@ -286,8 +286,8 @@ class MainActivity : Activity() {
             requestFocus()
         }
         val column = Ui.column(this).apply {
-            setPadding(Ui.dp(this@MainActivity, 24f), Ui.dp(this@MainActivity, 44f),
-                Ui.dp(this@MainActivity, 24f), Ui.dp(this@MainActivity, 18f))
+            setPadding(Ui.dp(this@MainActivity, Ui.PAGE_PAD), Ui.dp(this@MainActivity, Ui.PAGE_TOP),
+                Ui.dp(this@MainActivity, Ui.PAGE_PAD), Ui.dp(this@MainActivity, 16f))
             if (prefs.drawerDim > 0) {
                 setBackgroundColor(Color.argb(prefs.drawerDim.coerceIn(0, 180), 5, 5, 8))
             }
@@ -301,7 +301,8 @@ class MainActivity : Activity() {
             textSize = 13f
             setTextColor(Ui.TEXT)
             gravity = Gravity.CENTER
-            background = Ui.glass(this@MainActivity, 16f)
+            minimumHeight = Ui.dp(this@MainActivity, Ui.TOUCH_MIN)
+            background = Ui.glass(this@MainActivity, Ui.RADIUS_ROW)
             setPadding(Ui.dp(this@MainActivity, 16f), Ui.dp(this@MainActivity, 12f),
                 Ui.dp(this@MainActivity, 16f), Ui.dp(this@MainActivity, 12f))
             setOnClickListener { requestDefaultHome() }
@@ -312,8 +313,8 @@ class MainActivity : Activity() {
         header.addView(Ui.spacer(this, 18))
 
         clockView = TextView(this).apply {
-            textSize = 56f
-            letterSpacing = -0.01f
+            textSize = 54f
+            letterSpacing = -0.015f
             setTextColor(Ui.TEXT)
             typeface = Ui.TF_LIGHT
             includeFontPadding = false
@@ -338,16 +339,17 @@ class MainActivity : Activity() {
         metaRow.addView(dot); metaRow.addView(dateView); metaRow.addView(batteryView)
         header.addView(Ui.spacer(this, 6))
         header.addView(metaRow)
-        header.addView(Ui.spacer(this, 22))
+        header.addView(Ui.spacer(this, 24))
 
         searchBox = EditText(this).apply {
             hint = if (prefs.seniorMode) "Search apps" else "Search apps — try \"photo\" or 250*4"
             textSize = 15f
             setTextColor(Ui.TEXT)
             setHintTextColor(Ui.TEXT_DIM)
-            background = Ui.glass(this@MainActivity, 18f)
-            setPadding(Ui.dp(this@MainActivity, 18f), Ui.dp(this@MainActivity, 13f),
-                Ui.dp(this@MainActivity, 18f), Ui.dp(this@MainActivity, 13f))
+            background = Ui.glass(this@MainActivity, Ui.RADIUS_ROW)
+            minimumHeight = Ui.dp(this@MainActivity, 52f)
+            setPadding(Ui.dp(this@MainActivity, 18f), Ui.dp(this@MainActivity, 14f),
+                Ui.dp(this@MainActivity, 18f), Ui.dp(this@MainActivity, 14f))
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             isSingleLine = true
             filters = arrayOf(android.text.InputFilter.LengthFilter(128))
@@ -435,8 +437,13 @@ class MainActivity : Activity() {
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
 
         // A shared AdapterView.emptyView can make both layouts visible on refresh.
-        emptyResults = Ui.label(this, "No matching apps. Try initials or a shorter name.", Ui.TEXT_DIM)
-        emptyResults.gravity = Gravity.CENTER
+        emptyResults = Ui.body(this,
+            "No matching apps.\nTry initials or a shorter name.", dim = true).apply {
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setPadding(Ui.dp(this@MainActivity, 32f), Ui.dp(this@MainActivity, 48f),
+                Ui.dp(this@MainActivity, 32f), Ui.dp(this@MainActivity, 48f))
+        }
         content.addView(emptyResults)
 
         rail = buildRail()
@@ -532,8 +539,8 @@ class MainActivity : Activity() {
 
         val col = Ui.column(this).apply {
             gravity = Gravity.CENTER_HORIZONTAL
-            val edge = Ui.dp(context,12f)
-            setPadding(edge,Ui.dp(context,if (resources.configuration.screenHeightDp < 720) 18f else 42f),
+            val edge = Ui.dp(context,20f)
+            setPadding(edge,Ui.dp(context,if (resources.configuration.screenHeightDp < 720) 18f else 48f),
                 edge,Ui.dp(context,prefs.bottomGap.toFloat()))
         }
         val compact = resources.configuration.screenHeightDp < 660 || resources.configuration.fontScale > 1.3f
@@ -549,7 +556,8 @@ class MainActivity : Activity() {
             textSize = 13f
             setTextColor(Ui.TEXT)
             gravity = Gravity.CENTER
-            background = Ui.glass(this@MainActivity, 16f)
+            minimumHeight = Ui.dp(this@MainActivity, Ui.TOUCH_MIN)
+            background = Ui.glass(this@MainActivity, Ui.RADIUS_ROW)
             setPadding(Ui.dp(this@MainActivity, 16f), Ui.dp(this@MainActivity, 12f),
                 Ui.dp(this@MainActivity, 16f), Ui.dp(this@MainActivity, 12f))
             setOnClickListener { requestDefaultHome() }
@@ -568,19 +576,23 @@ class MainActivity : Activity() {
         }
 
         cleanDate = TextView(this).apply {
-            textSize = 13.5f * fontScale()
+            textSize = 12.5f * fontScale()
             setTextColor(homeInk)
             gravity = Gravity.CENTER
             typeface = Ui.TF_MEDIUM
-            letterSpacing = 0.18f
+            letterSpacing = 0.22f
+            includeFontPadding = false
             setShadowLayer(8f, 0f, 2f, Color.argb(140, 0, 0, 0))
+            // Flip Classic carries date + day under its cards — no duplicate.
+            visibility = if (prefs.clockStyle == Customise.CLOCK_FLIP)
+                View.GONE else View.VISIBLE
         }
         col.addView(cleanDate)
         if (prefs.greetingOn && prefs.greetingText.isNotBlank()) {
             col.addView(Ui.spacer(this, 3))
             col.addView(TextView(this).apply {
                 text = prefs.greetingText
-                textSize = 14.5f * fontScale()
+                textSize = 14f * fontScale()
                 setTextColor(accent)
                 gravity = Gravity.CENTER
                 typeface = Typeface.create(Ui.TF_LIGHT, Typeface.ITALIC)
@@ -609,6 +621,8 @@ class MainActivity : Activity() {
                     Toast.LENGTH_SHORT).show()
                 // In-place clock swap; buildUi() re-rendered the wallpaper.
                 style = prefs.clockStyle
+                cleanDate?.visibility = if (style == Customise.CLOCK_FLIP)
+                    View.GONE else View.VISIBLE
                 if (light) textColor = if (style == Customise.CLOCK_FLIP) Color.WHITE else homeInk
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -624,9 +638,10 @@ class MainActivity : Activity() {
         col.addView(Ui.spacer(this, 8))
 
         weatherView = TextView(this).apply {
-            textSize = 14.5f * fontScale()
+            textSize = 13.5f * fontScale()
             setTextColor(homeInk)
             gravity = Gravity.CENTER
+            minimumHeight = Ui.dp(this@MainActivity, Ui.TOUCH_MIN)
             setShadowLayer(8f, 0f, 2f, Color.argb(140, 0, 0, 0))
             text = prefs.weatherCacheText.ifEmpty { "Loading weather…" }
             setOnClickListener { startActivity(Intent(this@MainActivity, SettingsActivity::class.java)) }
@@ -636,7 +651,7 @@ class MainActivity : Activity() {
         if (!prefs.hideHints || prefs.powerPill) {
             col.addView(Ui.spacer(this, 5))
             cleanBattery = TextView(this).apply {
-                textSize = 12.5f
+                textSize = 12f
                 setTextColor(homeInk)
                 gravity = Gravity.CENTER
                 text = batteryView.text
@@ -668,9 +683,11 @@ class MainActivity : Activity() {
         val actions = Ui.row(this)
         fun button(label: String, action: () -> Unit) {
             actions.addView(TextView(this).apply {
-                text = label
+                text = label.uppercase()
                 gravity = Gravity.CENTER
-                textSize = 13f
+                textSize = 11.5f
+                letterSpacing = 0.14f
+                typeface = Ui.TF_MEDIUM
                 setTextColor(homeInk)
                 setOnClickListener { action() }
                 setOnLongClickListener { showCleanMenu(); true }
@@ -934,9 +951,10 @@ class MainActivity : Activity() {
                     setColor(Color.argb(0xF2, 255, 255, 255))
                 }
             }
-            setPadding(Ui.dp(this@MainActivity, 22f), Ui.dp(this@MainActivity, 15f),
-                Ui.dp(this@MainActivity, 22f), Ui.dp(this@MainActivity, 15f))
-            elevation = Ui.dp(this@MainActivity, if (style == 4) 14f else 6f).toFloat()
+            setPadding(Ui.dp(this@MainActivity, 20f), Ui.dp(this@MainActivity, 6f),
+                Ui.dp(this@MainActivity, 12f), Ui.dp(this@MainActivity, 6f))
+            minimumHeight = Ui.dp(this@MainActivity, 54f)
+            elevation = Ui.dp(this@MainActivity, if (style == 4) 12f else 4f).toFloat()
             if (style == 4) {
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
@@ -954,7 +972,8 @@ class MainActivity : Activity() {
         bar.addView(TextView(this).apply {
             text = "⠿"
             contentDescription = "All apps"
-            minimumWidth = Ui.dp(this@MainActivity, 44f)
+            minimumWidth = Ui.dp(this@MainActivity, Ui.TOUCH_MIN)
+            minimumHeight = Ui.dp(this@MainActivity, Ui.TOUCH_MIN)
             gravity = Gravity.CENTER
             setOnClickListener { openDrawer() }
             textSize = 24f
@@ -964,7 +983,7 @@ class MainActivity : Activity() {
             text = "Search apps"
             isSingleLine = true
             ellipsize = android.text.TextUtils.TruncateAt.END
-            textSize = 16.5f
+            textSize = 15.5f
             setTextColor(if (onWhite) 0xFF5F6368.toInt() else Ui.TEXT_DIM)
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
@@ -973,14 +992,16 @@ class MainActivity : Activity() {
             textSize = 14f
             setTextColor(if (onWhite) 0xFF5F6368.toInt() else Ui.TEXT)
             gravity = Gravity.CENTER
-            minimumWidth = Ui.dp(this@MainActivity, 48f)
+            minimumWidth = Ui.dp(this@MainActivity, Ui.TOUCH_MIN)
+            minimumHeight = Ui.dp(this@MainActivity, Ui.TOUCH_MIN)
             setOnClickListener { openGoogleSearch() }
         })
         bar.addView(TextView(this).apply {
             text = "🎤"
-            textSize = 17f
+            textSize = 16f
             gravity = Gravity.CENTER
-            setPadding(Ui.dp(this@MainActivity, 10f), 0, 0, 0)
+            minimumWidth = Ui.dp(this@MainActivity, Ui.TOUCH_MIN)
+            minimumHeight = Ui.dp(this@MainActivity, Ui.TOUCH_MIN)
             contentDescription = "Voice search"
             setOnClickListener { openVoiceSearch() }
         })
@@ -1055,7 +1076,8 @@ class MainActivity : Activity() {
             val cell = Ui.column(this).apply {
                 gravity = Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT,1f)
-                minimumHeight = Ui.dp(context,48f)
+                minimumHeight = Ui.dp(context,Ui.TOUCH_MIN)
+                setPadding(0, Ui.dp(context,6f), 0, Ui.dp(context,4f))
                 contentDescription = "$label. ${if (upper) "Home" else "Dock"} ${slot%4+1}. Long-press to change."
                 setOnClickListener {
                     when {
@@ -1101,7 +1123,7 @@ class MainActivity : Activity() {
                         setShadowLayer(0f,0f,0f,Color.TRANSPARENT)
                     }
                     gravity = Gravity.CENTER
-                    layoutParams = LinearLayout.LayoutParams(-1,-2).apply { topMargin = Ui.dp(context,4f) }
+                    layoutParams = LinearLayout.LayoutParams(-1,-2).apply { topMargin = Ui.dp(context,5f) }
                 })
             }
             dock.addView(cell)
@@ -1400,9 +1422,10 @@ class MainActivity : Activity() {
                 letterSpacing = 0.12f
                 gravity = Gravity.CENTER
                 setTextColor(if (selected) accent else Ui.TEXT_DIM)
-                background = Ui.glass(this@MainActivity, 14f, if (selected) 0x38 else 0x12)
-                setPadding(Ui.dp(this@MainActivity, 16f), Ui.dp(this@MainActivity, 9f),
-                    Ui.dp(this@MainActivity, 16f), Ui.dp(this@MainActivity, 9f))
+                background = Ui.glass(this@MainActivity, Ui.RADIUS_CHIP, if (selected) 0x38 else 0x12)
+                minimumHeight = Ui.dp(this@MainActivity, Ui.TOUCH_MIN)
+                setPadding(Ui.dp(this@MainActivity, 16f), Ui.dp(this@MainActivity, 12f),
+                    Ui.dp(this@MainActivity, 16f), Ui.dp(this@MainActivity, 12f))
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { marginEnd = Ui.dp(this@MainActivity, 8f) }
@@ -1417,7 +1440,7 @@ class MainActivity : Activity() {
                             val sel = SmartLogic.FOCUS_MODES.getOrNull(j)?.id == mode.id
                             chip.setTextColor(if (sel) accent else Ui.TEXT_DIM)
                             chip.background = Ui.glass(
-                                this@MainActivity, 14f, if (sel) 0x38 else 0x12)
+                                this@MainActivity, Ui.RADIUS_CHIP, if (sel) 0x38 else 0x12)
                         }
                     }
                     rebuildRows()
@@ -1438,9 +1461,12 @@ class MainActivity : Activity() {
         val card = TextView(this).apply {
             textSize = if (prefs.seniorMode) 16f else 13.5f
             setTextColor(Ui.TEXT)
-            background = Ui.glass(this@MainActivity, 18f, 0x16).apply { setColor(0xB3191C26.toInt()) }
-            setPadding(Ui.dp(this@MainActivity, 18f), Ui.dp(this@MainActivity, 13f),
-                Ui.dp(this@MainActivity, 18f), Ui.dp(this@MainActivity, 13f))
+            background = Ui.glass(this@MainActivity, Ui.RADIUS_CARD, 0x16).apply { setColor(0xB3191C26.toInt()) }
+            minimumHeight = Ui.dp(this@MainActivity, 52f)
+            gravity = Gravity.CENTER_VERTICAL
+            setLineSpacing(0f, 1.35f)
+            setPadding(Ui.dp(this@MainActivity, 18f), Ui.dp(this@MainActivity, 14f),
+                Ui.dp(this@MainActivity, 18f), Ui.dp(this@MainActivity, 14f))
             setOnClickListener {
                 when (cardIndex % 3) {
                     1 -> startActivity(Intent(this@MainActivity, RukoActivity::class.java))
@@ -1507,9 +1533,9 @@ class MainActivity : Activity() {
 
     private fun buildDock(): View {
         val dock = Ui.row(this).apply {
-            background = Ui.glass(this@MainActivity, 24f)
-            setPadding(Ui.dp(this@MainActivity, 8f), Ui.dp(this@MainActivity, 6f),
-                Ui.dp(this@MainActivity, 8f), Ui.dp(this@MainActivity, 6f))
+            background = Ui.glass(this@MainActivity, Ui.RADIUS_CARD)
+            setPadding(Ui.dp(this@MainActivity, 8f), Ui.dp(this@MainActivity, 4f),
+                Ui.dp(this@MainActivity, 8f), Ui.dp(this@MainActivity, 4f))
         }
         fun dockButton(text: String, accentText: Boolean, action: () -> Unit): TextView =
             TextView(this).apply {
@@ -1519,6 +1545,7 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 setTextColor(if (accentText) accent else Ui.TEXT)
                 typeface = Ui.TF_MEDIUM
+                minimumHeight = Ui.dp(this@MainActivity, Ui.TOUCH_MIN)
                 setPadding(0, Ui.dp(this@MainActivity, 12f), 0, Ui.dp(this@MainActivity, 12f))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 setOnClickListener {
@@ -1935,11 +1962,13 @@ class MainActivity : Activity() {
                 Ui.dp(this@MainActivity, 22f), Ui.dp(this@MainActivity, 14f))
         }
         col.addView(Ui.title(this, title, 20f))
-        col.addView(Ui.spacer(this, 10))
+        col.addView(Ui.spacer(this, 14))
+        col.addView(Ui.divider(this))
+        col.addView(Ui.spacer(this, 6))
         for ((label, action) in items) {
             col.addView(TextView(this).apply {
                 text = label
-                minimumHeight = Ui.dp(this@MainActivity, 50f)
+                minimumHeight = Ui.dp(this@MainActivity, 52f)
                 gravity = Gravity.CENTER_VERTICAL
                 textSize = if (prefs.seniorMode) 18f else 15.5f
                 setTextColor(Ui.TEXT)
@@ -2121,8 +2150,8 @@ class MainActivity : Activity() {
         col.addView(Ui.spacer(this, 14))
         val grid = GridView(this).apply {
             numColumns = 4
-            horizontalSpacing = Ui.dp(this@MainActivity, 10f)
-            verticalSpacing = Ui.dp(this@MainActivity, 16f)
+            horizontalSpacing = Ui.dp(this@MainActivity, 12f)
+            verticalSpacing = Ui.dp(this@MainActivity, 18f)
         }
         grid.adapter = object : BaseAdapter() {
             override fun getCount() = apps.size
@@ -2277,10 +2306,12 @@ class MainActivity : Activity() {
         val time = SimpleDateFormat(Weather.clockPattern(is24), Locale.getDefault()).format(now)
         clockView.text = time
         dateView.text = SimpleDateFormat("EEEE · d MMM", Locale.ENGLISH).format(now)
-        cleanClock?.setTime(java.util.Calendar.getInstance(), is24)
-        cleanDate?.text = SimpleDateFormat(
+        val dateLine = SimpleDateFormat(
             Customise.datePattern(prefs.dateFormat), Locale.ENGLISH).format(now)
             .uppercase(Locale.ENGLISH)
+        cleanClock?.dateText = dateLine
+        cleanClock?.setTime(java.util.Calendar.getInstance(), is24)
+        cleanDate?.text = dateLine
     }
 
     private fun updateBattery() {
@@ -2364,8 +2395,8 @@ class MainActivity : Activity() {
             val row = rows[position]
             if (row is Row.Header) {
                 val tv = (convertView as? TextView) ?: Ui.label(this@MainActivity, "", accent).apply {
-                    setPadding(Ui.dp(this@MainActivity, 2f), Ui.dp(this@MainActivity, 20f),
-                        0, Ui.dp(this@MainActivity, 10f))
+                    setPadding(Ui.dp(this@MainActivity, 2f), Ui.dp(this@MainActivity, 24f),
+                        0, Ui.dp(this@MainActivity, 8f))
                 }
                 tv.text = row.text.uppercase()
                 tv.setTextColor(accent)
@@ -2384,8 +2415,9 @@ class MainActivity : Activity() {
                     view0 = LinearLayout(this@MainActivity).apply {
                         orientation = if (grid0) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
                         gravity = if (grid0) Gravity.CENTER else Gravity.CENTER_VERTICAL
-                        setPadding(Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 9f),
-                            Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 9f))
+                        setPadding(Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 10f),
+                            Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 10f))
+                        if (!grid0) minimumHeight = Ui.dp(this@MainActivity, 56f)
                     }
                     holder0.icon = ImageView(this@MainActivity)
                     holder0.label = TextView(this@MainActivity).apply {
@@ -2446,10 +2478,11 @@ class MainActivity : Activity() {
                     )
                     orientation = if (grid) LinearLayout.VERTICAL else LinearLayout.HORIZONTAL
                     gravity = if (grid) Gravity.CENTER else Gravity.CENTER_VERTICAL
-                    setPadding(Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 9f),
-                        Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 9f))
-                    if (grid) setPadding(Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 6f),
-                        Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 6f))
+                    setPadding(Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 10f),
+                        Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 10f))
+                    if (!grid) minimumHeight = Ui.dp(this@MainActivity, 56f)
+                    if (grid) setPadding(Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 8f),
+                        Ui.dp(this@MainActivity, 4f), Ui.dp(this@MainActivity, 8f))
                 }
                 holder.icon = ImageView(this@MainActivity)
                 holder.label = TextView(this@MainActivity).apply {

@@ -11,9 +11,9 @@ import kotlin.math.roundToInt
  */
 object Customise {
 
-    // ---------- clock styles (6) ----------
+    // ---------- clock styles (10: Free 2 / Pro 10) ----------
 
-    const val CLOCK_FLIP = 0      // flip-tile style (own drawing, classic Sense-inspired layout)
+    const val CLOCK_FLIP = 0      // Flip Classic: two flip cards (own drawing, classic flip-clock layout)
     const val CLOCK_THIN = 1
     const val CLOCK_BOLD = 2
     const val CLOCK_ANALOG = 3
@@ -25,7 +25,7 @@ object Customise {
     const val CLOCK_GRADIENT = 9
 
     val CLOCK_STYLE_NAMES = listOf(
-        "Flip Clock", "Thin Minimal", "Bold Modern",
+        "Flip Classic", "Thin Minimal", "Bold Modern",
         "Analog Premium", "LED Digital", "Stacked",
         "Neon Glow", "Serif Elegant", "Outline", "Gradient Pop"
     )
@@ -45,6 +45,41 @@ object Customise {
         val hourText = if (is24Hour) h.toString().padStart(2, '0') else h.toString()
         return hourText to minute.toString().padStart(2, '0')
     }
+
+    // ---------- Flip Classic (pure logic, unit-tested) ----------
+
+    /** The two flip cards: (hour card, minute card), 12/24h aware. */
+    fun flipTiles(hour24: Int, minute: Int, is24Hour: Boolean): Pair<String, String> =
+        hourMinute(hour24, minute, is24Hour)
+
+    /**
+     * Should the flip animation run? Only when a card's text actually
+     * changed and there was a previous settled value (never on first
+     * draw, style switch or returning to the home screen).
+     */
+    fun flipShouldAnimate(
+        prevHour: String, prevMinute: String, newHour: String, newMinute: String
+    ): Boolean =
+        prevHour.isNotEmpty() && prevMinute.isNotEmpty() &&
+            (prevHour != newHour || prevMinute != newMinute)
+
+    /** Which cards flip: (hour flips, minute flips). */
+    fun flipCardsChanged(
+        prevHour: String, prevMinute: String, newHour: String, newMinute: String
+    ): Pair<Boolean, Boolean> = (prevHour != newHour) to (prevMinute != newMinute)
+
+    /**
+     * Vertical scale of the moving flap at animation progress 0..1:
+     * first half the old top half folds down (1 -> 0), second half the
+     * new bottom half unfolds (0 -> 1). Always within 0..1.
+     */
+    fun flipFlapScaleY(progress: Float): Float {
+        val p = progress.coerceIn(0f, 1f)
+        return if (p < 0.5f) 1f - p * 2f else (p - 0.5f) * 2f
+    }
+
+    /** True while the old top half is folding (first half of the flip). */
+    fun flipIsFolding(progress: Float): Boolean = progress.coerceIn(0f, 1f) < 0.5f
 
     /** Analog hand angles in degrees, 0 = pointing up, clockwise. */
     fun analogAngles(hour24: Int, minute: Int, second: Int): Triple<Float, Float, Float> {

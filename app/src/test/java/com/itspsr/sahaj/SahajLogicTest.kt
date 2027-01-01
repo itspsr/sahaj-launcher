@@ -132,7 +132,7 @@ class SahajLogicTest {
     @Test
     fun clockStylesCycleAndFormat() {
         assertEquals(10, Customise.CLOCK_STYLE_NAMES.size)
-        assertEquals("Flip Clock", Customise.clockStyleName(Customise.CLOCK_FLIP))
+        assertEquals("Flip Classic", Customise.clockStyleName(Customise.CLOCK_FLIP))
         assertEquals(Customise.CLOCK_THIN, Customise.nextClockStyle(Customise.CLOCK_FLIP))
         assertEquals(Customise.CLOCK_NEON, Customise.nextClockStyle(Customise.CLOCK_STACKED))
         assertEquals(Customise.CLOCK_FLIP, Customise.nextClockStyle(Customise.CLOCK_GRADIENT))
@@ -271,7 +271,7 @@ class SahajLogicTest {
         assertTrue(ProGate.clockFree(Customise.CLOCK_FLIP))
         assertTrue(ProGate.clockFree(Customise.CLOCK_THIN))
         assertTrue(!ProGate.clockFree(Customise.CLOCK_BOLD))
-        assertEquals("Flip Clock", Customise.clockStyleName(Customise.CLOCK_FLIP))
+        assertEquals("Flip Classic", Customise.clockStyleName(Customise.CLOCK_FLIP))
         assertEquals("Thin Minimal", Customise.clockStyleName(Customise.CLOCK_THIN))
     }
 

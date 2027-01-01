@@ -28,7 +28,7 @@ object ProGate {
 
     fun iconStyleIndexFree(index: Int): Boolean = index in 0 until TOTAL_ICON_STYLES
 
-    /** Free clock styles: Flip Clock + Thin Minimal only. */
+    /** Free clock styles: Flip Classic + Thin Minimal only. */
     fun clockFree(style: Int): Boolean =
         style == Customise.CLOCK_FLIP || style == Customise.CLOCK_THIN
 

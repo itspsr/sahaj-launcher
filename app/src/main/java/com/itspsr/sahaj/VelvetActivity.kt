@@ -95,8 +95,8 @@ class VelvetActivity : Activity() {
     private fun buildUpsell() {
         val col = Ui.column(this).apply {
             setBackgroundColor(Ui.background(prefs))
-            setPadding(Ui.dp(this@VelvetActivity, 24f), Ui.dp(this@VelvetActivity, 48f),
-                Ui.dp(this@VelvetActivity, 24f), Ui.dp(this@VelvetActivity, 32f))
+            setPadding(Ui.dp(this@VelvetActivity, Ui.PAGE_PAD), Ui.dp(this@VelvetActivity, Ui.PAGE_TOP),
+                Ui.dp(this@VelvetActivity, Ui.PAGE_PAD), Ui.dp(this@VelvetActivity, 32f))
         }
         col.addView(Ui.logoHeader(this, prefs, "Sahaj Pro"))
         col.addView(Ui.spacer(this, 16))
@@ -111,37 +111,14 @@ class VelvetActivity : Activity() {
             "wallpapers, 100 icon styles and the full Clean Home.",
             dim = true))
         col.addView(Ui.spacer(this, 24))
-        col.addView(TextView(this).apply {
-            text = "See Sahaj Pro"
-            textSize = 15f
-            gravity = Gravity.CENTER
-            setTextColor(prefs.accent)
-            background = Ui.glass(this@VelvetActivity, 16f, 0x2E)
-            setPadding(Ui.dp(this@VelvetActivity, 18f), Ui.dp(this@VelvetActivity, 15f),
-                Ui.dp(this@VelvetActivity, 18f), Ui.dp(this@VelvetActivity, 15f))
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            setOnClickListener {
-                Ui.openPro(this@VelvetActivity,
-                    "Velvet Browser is part of Sahaj Pro — ₹499 lifetime, " +
-                    "with 10 clock styles and advanced customisation.")
-            }
-            Ui.pressable(this, premium)
+        col.addView(Ui.button(this, "See Sahaj Pro", prefs.accent,
+            primary = true, premium = premium) {
+            Ui.openPro(this@VelvetActivity,
+                "Velvet Browser is part of Sahaj Pro — ₹499 lifetime, " +
+                "with 10 clock styles and advanced customisation.")
         })
         col.addView(Ui.spacer(this, 12))
-        col.addView(TextView(this).apply {
-            text = "Back"
-            textSize = 15f
-            gravity = Gravity.CENTER
-            setTextColor(Ui.TEXT)
-            background = Ui.glass(this@VelvetActivity, 16f, 0x14)
-            setPadding(Ui.dp(this@VelvetActivity, 18f), Ui.dp(this@VelvetActivity, 15f),
-                Ui.dp(this@VelvetActivity, 18f), Ui.dp(this@VelvetActivity, 15f))
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            setOnClickListener { finish() }
-            Ui.pressable(this, premium)
-        })
+        col.addView(Ui.button(this, "Back", prefs.accent, premium = premium) { finish() })
         setContentView(col)
         if (premium) Ui.entrance(col, true)
     }
@@ -151,8 +128,8 @@ class VelvetActivity : Activity() {
 
         // Top bar: back / address / menu
         val topBar = Ui.row(this).apply {
-            setPadding(Ui.dp(this@VelvetActivity, 10f), Ui.dp(this@VelvetActivity, 36f),
-                Ui.dp(this@VelvetActivity, 10f), Ui.dp(this@VelvetActivity, 10f))
+            setPadding(Ui.dp(this@VelvetActivity, 8f), Ui.dp(this@VelvetActivity, 36f),
+                Ui.dp(this@VelvetActivity, 8f), Ui.dp(this@VelvetActivity, 8f))
         }
         topBar.addView(navButton("‹") { if (webView.canGoBack()) webView.goBack() })
         topBar.addView(navButton("›") { if (webView.canGoForward()) webView.goForward() })
@@ -162,9 +139,10 @@ class VelvetActivity : Activity() {
             textSize = 14f
             setTextColor(Ui.TEXT)
             setHintTextColor(Ui.TEXT_DIM)
-            background = Ui.glass(this@VelvetActivity, 16f)
-            setPadding(Ui.dp(this@VelvetActivity, 16f), Ui.dp(this@VelvetActivity, 11f),
-                Ui.dp(this@VelvetActivity, 16f), Ui.dp(this@VelvetActivity, 11f))
+            background = Ui.glass(this@VelvetActivity, Ui.RADIUS_ROW)
+            minimumHeight = Ui.dp(this@VelvetActivity, Ui.TOUCH_MIN)
+            setPadding(Ui.dp(this@VelvetActivity, 16f), Ui.dp(this@VelvetActivity, 12f),
+                Ui.dp(this@VelvetActivity, 16f), Ui.dp(this@VelvetActivity, 12f))
             isSingleLine = true
             imeOptions = EditorInfo.IME_ACTION_GO
             inputType = android.text.InputType.TYPE_TEXT_VARIATION_URI
@@ -316,18 +294,21 @@ class VelvetActivity : Activity() {
 
         // Bottom strip: tabs + private indicator
         val bottom = Ui.row(this).apply {
-            setPadding(Ui.dp(this@VelvetActivity, 16f), Ui.dp(this@VelvetActivity, 8f),
-                Ui.dp(this@VelvetActivity, 16f), Ui.dp(this@VelvetActivity, 14f))
+            setPadding(Ui.dp(this@VelvetActivity, 16f), Ui.dp(this@VelvetActivity, 6f),
+                Ui.dp(this@VelvetActivity, 16f), Ui.dp(this@VelvetActivity, 12f))
             gravity = Gravity.CENTER
         }
         val tabLabel = TextView(this).apply {
             text = "Tabs"
             textSize = 12f
             letterSpacing = 0.14f
+            gravity = Gravity.CENTER
+            minimumHeight = Ui.dp(this@VelvetActivity, Ui.TOUCH_MIN)
+            minimumWidth = Ui.dp(this@VelvetActivity, 72f)
             setTextColor(Ui.TEXT)
-            setPadding(Ui.dp(this@VelvetActivity, 14f), Ui.dp(this@VelvetActivity, 8f),
-                Ui.dp(this@VelvetActivity, 14f), Ui.dp(this@VelvetActivity, 8f))
-            background = Ui.glass(this@VelvetActivity, 14f)
+            setPadding(Ui.dp(this@VelvetActivity, 16f), Ui.dp(this@VelvetActivity, 12f),
+                Ui.dp(this@VelvetActivity, 16f), Ui.dp(this@VelvetActivity, 12f))
+            background = Ui.glass(this@VelvetActivity, Ui.RADIUS_CHIP)
             setOnClickListener { showTabs() }
         }
         statusLabel = Ui.label(
@@ -352,8 +333,8 @@ class VelvetActivity : Activity() {
             textSize = 20f
             setTextColor(Ui.TEXT)
             gravity = Gravity.CENTER
-            minWidth = Ui.dp(this@VelvetActivity, 48f)
-            minHeight = Ui.dp(this@VelvetActivity, 48f)
+            minWidth = Ui.dp(this@VelvetActivity, Ui.TOUCH_MIN)
+            minHeight = Ui.dp(this@VelvetActivity, Ui.TOUCH_MIN)
             setPadding(Ui.dp(this@VelvetActivity, 10f), Ui.dp(this@VelvetActivity, 10f),
                 Ui.dp(this@VelvetActivity, 10f), Ui.dp(this@VelvetActivity, 10f))
             setOnClickListener {
@@ -406,8 +387,8 @@ class VelvetActivity : Activity() {
             setBackgroundColor(Ui.BG)
         }
         val col = Ui.column(this).apply {
-            setPadding(Ui.dp(this@VelvetActivity, 28f), Ui.dp(this@VelvetActivity, 40f),
-                Ui.dp(this@VelvetActivity, 28f), Ui.dp(this@VelvetActivity, 32f))
+            setPadding(Ui.dp(this@VelvetActivity, Ui.PAGE_PAD), Ui.dp(this@VelvetActivity, Ui.PAGE_TOP),
+                Ui.dp(this@VelvetActivity, Ui.PAGE_PAD), Ui.dp(this@VelvetActivity, 32f))
         }
         col.addView(Ui.logoHeader(this, prefs, "Velvet · Tor"))
         col.addView(Ui.spacer(this, 14))
@@ -429,8 +410,9 @@ class VelvetActivity : Activity() {
                 textSize = 15f
                 gravity = Gravity.CENTER
                 minHeight = Ui.dp(this@VelvetActivity, 52f)
+                typeface = Ui.TF_MEDIUM
                 setTextColor(if (primary) prefs.accent else Ui.TEXT)
-                background = Ui.glass(this@VelvetActivity, 16f, if (primary) 0x2E else 0x14)
+                background = Ui.glass(this@VelvetActivity, Ui.RADIUS_ROW, if (primary) 0x2E else 0x14)
                 setPadding(Ui.dp(this@VelvetActivity, 18f), Ui.dp(this@VelvetActivity, 15f),
                     Ui.dp(this@VelvetActivity, 18f), Ui.dp(this@VelvetActivity, 15f))
                 layoutParams = LinearLayout.LayoutParams(

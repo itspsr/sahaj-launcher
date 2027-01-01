@@ -25,10 +25,15 @@
   keeps the classic big-icon home.
 - **Clock styles — 2 free, 10 with Pro** — Free: Flip Clock (two big
   tiles with a split-flap line and a subtle flip each minute) and Thin
-  Minimal. Pro adds Bold Modern, Analog Premium, LED Digital, Stacked,
-  Neon Glow, Serif Elegant, Outline and Gradient Pop (10 total).
+  Minimal. Pro unlocks all 10, including new **Flip Classic** (v0.9.2):
+  an HTC Sense-inspired split-flap flip clock with big white tiles and a
+  weather strip, rebuilt from scratch — plus styles such as Bold Modern,
+  Analog Premium, LED Digital, Stacked, Neon Glow and Serif Elegant.
   Long-press the clock to cycle; size, position (top/center) and colour
   are adjustable.
+- **Bilkul minimal home (v0.9.2)** — clock, date, weather, four
+  favourites and one search bar. Nothing else: no grid, no clutter.
+  Everything else stays one swipe or one Hinglish search away.
 - **Real widgets (new in v0.4)** — long-press home → Add widget. Pick an installed provider
   in Sahaj and approve binding in Android when prompted, with S/M/L heights,
   plus the built-in battery/storage/safety card.
@@ -64,9 +69,8 @@
 - **Labels your way (v0.5)** — drawer/favourite labels on-off, size,
   colour (auto/white/accent/black), style (plain/pill/bold), 1–2 lines,
   plus a custom greeting label under the date
-- **Clock styles** — Free: Flip Clock and Thin Minimal. Pro: all 10
-  (Flip, Thin, Bold, Analog, LED, Stacked, Neon Glow, Serif Elegant,
-  Outline, Gradient Pop)
+- **Clock styles** — Free: Flip Clock and Thin Minimal (2). Pro: all 10,
+  including Flip Classic (HTC Sense-inspired split-flap, v0.9.2)
 - **Home layout presets (Pro)** — Classic Clean / Clock Top /
   Minimal Center / Dock Focus, one tap in Settings or the home menu
 - **Free artwork** — 9 Studio designs, 100 classic themes, 100 classic wallpapers and 12 Signature wallpapers. Screen resolution is free. Pro adds higher export resolutions.

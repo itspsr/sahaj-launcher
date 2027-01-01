@@ -69,8 +69,8 @@ class ThemesActivity : Activity() {
     private fun buildUi() {
         val root = Ui.column(this).apply {
             setBackgroundColor(Ui.background(prefs))
-            setPadding(Ui.dp(this@ThemesActivity, 24f), Ui.dp(this@ThemesActivity, 48f),
-                Ui.dp(this@ThemesActivity, 24f), Ui.dp(this@ThemesActivity, 16f))
+            setPadding(Ui.dp(this@ThemesActivity, Ui.PAGE_PAD), Ui.dp(this@ThemesActivity, Ui.PAGE_TOP),
+                Ui.dp(this@ThemesActivity, Ui.PAGE_PAD), Ui.dp(this@ThemesActivity, 16f))
         }
         root.addView(Ui.logoHeader(this, prefs, "Sahaj"))
         root.addView(Ui.spacer(this, 8))
@@ -85,15 +85,16 @@ class ThemesActivity : Activity() {
         fun refreshTabs() {
             tabViews.forEachIndexed { i, tv ->
                 tv.setTextColor(if (i == tab) prefs.accent else Ui.TEXT_DIM)
-                tv.background = if (i == tab) Ui.glass(this, 14f) else null
+                tv.background = if (i == tab) Ui.glass(this, Ui.RADIUS_CHIP) else null
             }
         }
         tabNames.forEachIndexed { i, name ->
             val tv = TextView(this).apply {
                 text = name.uppercase()
                 textSize = 12f
-                minimumHeight = Ui.dp(context,48f)
-                letterSpacing = 0.04f
+                minimumHeight = Ui.dp(context, Ui.TOUCH_MIN)
+                letterSpacing = 0.12f
+                typeface = Ui.TF_MEDIUM
                 gravity = Gravity.CENTER
                 setPadding(Ui.dp(this@ThemesActivity, 2f), Ui.dp(this@ThemesActivity, 11f),
                     Ui.dp(this@ThemesActivity, 2f), Ui.dp(this@ThemesActivity, 11f))
@@ -135,7 +136,7 @@ class ThemesActivity : Activity() {
             GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(def.topColor, def.bottomColor)
         ).apply {
-            cornerRadius = Ui.dp(this@ThemesActivity, 16f).toFloat()
+            cornerRadius = Ui.dp(this@ThemesActivity, 18f).toFloat()
             setStroke(1, Ui.HAIRLINE)
         }
 
@@ -153,7 +154,7 @@ class ThemesActivity : Activity() {
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = GradientDrawable().apply {
                 setColor(Color.BLACK)
-                cornerRadius = Ui.dp(this@ThemesActivity, 16f).toFloat()
+                cornerRadius = Ui.dp(this@ThemesActivity, 18f).toFloat()
             }
             clipToOutline = true
             alpha = if (locked) 0.45f else 1f
@@ -173,19 +174,21 @@ class ThemesActivity : Activity() {
         col.addView(Ui.spacer(this, 8))
         col.addView(TextView(this).apply {
             text = title
-            textSize = 13f
+            textSize = 13.5f
+            typeface = Ui.TF_MEDIUM
             setTextColor(if (locked) Ui.TEXT_DIM else Ui.TEXT)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
         })
         col.addView(TextView(this).apply {
             text = subtitle
-            textSize = 11f
+            textSize = 11.5f
             setTextColor(Ui.TEXT_DIM)
             maxLines = 1
             ellipsize = android.text.TextUtils.TruncateAt.END
         })
-        col.setPadding(Ui.dp(this, 6f), Ui.dp(this, 6f), Ui.dp(this, 6f), Ui.dp(this, 10f))
+        col.setPadding(Ui.dp(this, 4f), Ui.dp(this, 4f), Ui.dp(this, 4f), Ui.dp(this, 8f))
+        col.minimumHeight = Ui.dp(this, Ui.TOUCH_MIN)
         Ui.pressable(col, premium)
         return col
     }
@@ -193,8 +196,8 @@ class ThemesActivity : Activity() {
     private fun grid(columns: Int, adapter: BaseAdapter, onClick: (Int) -> Unit): GridView =
         GridView(this).apply {
             numColumns = columns
-            horizontalSpacing = Ui.dp(this@ThemesActivity, 10f)
-            verticalSpacing = Ui.dp(this@ThemesActivity, 10f)
+            horizontalSpacing = Ui.dp(this@ThemesActivity, 12f)
+            verticalSpacing = Ui.dp(this@ThemesActivity, 14f)
             isVerticalScrollBarEnabled = false
             setAdapter(adapter)
             setOnItemClickListener { _, _, pos, _ -> onClick(pos) }
@@ -273,7 +276,10 @@ class ThemesActivity : Activity() {
         toggleRow.addView(Ui.body(this, "AMOLED variant").apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         })
+        toggleRow.minimumHeight = Ui.dp(this, 56f)
         toggleRow.addView(Switch(this).apply {
+            minimumHeight = Ui.dp(this@ThemesActivity, Ui.TOUCH_MIN)
+            minimumWidth = Ui.dp(this@ThemesActivity, Ui.TOUCH_MIN)
             isChecked = prefs.wallpaperAmoled
             setOnCheckedChangeListener { _, v ->
                 prefs.wallpaperAmoled = v
@@ -288,11 +294,12 @@ class ThemesActivity : Activity() {
             resRow.addView(TextView(this).apply {
                 text = if (locked) "$name · PRO" else name.uppercase()
                 textSize = if (locked) 10.5f else 12f
-                letterSpacing = 0.1f
+                letterSpacing = 0.08f
                 gravity = Gravity.CENTER
+                minimumHeight = Ui.dp(this@ThemesActivity, Ui.TOUCH_MIN)
                 setTextColor(
                     if (i == prefs.wallpaperRes) prefs.accent else Ui.TEXT_DIM)
-                background = Ui.glass(this@ThemesActivity, 14f,
+                background = Ui.glass(this@ThemesActivity, Ui.RADIUS_CHIP,
                     if (i == prefs.wallpaperRes) 0x33 else 0x14)
                 setPadding(Ui.dp(this@ThemesActivity, 8f), Ui.dp(this@ThemesActivity, 11f),
                     Ui.dp(this@ThemesActivity, 8f), Ui.dp(this@ThemesActivity, 11f))
@@ -378,8 +385,11 @@ class ThemesActivity : Activity() {
                 ).apply { marginEnd = Ui.dp(this@ThemesActivity, 10f) }
             })
         }
+        autoRow.minimumHeight = Ui.dp(this, 56f)
         var resettingAuto = false
         autoRow.addView(Switch(this).apply {
+            minimumHeight = Ui.dp(this@ThemesActivity, Ui.TOUCH_MIN)
+            minimumWidth = Ui.dp(this@ThemesActivity, Ui.TOUCH_MIN)
             isChecked = prefs.autoIconTheme && pro
             setOnCheckedChangeListener { sw, v ->
                 if (resettingAuto) return@setOnCheckedChangeListener
@@ -404,16 +414,22 @@ class ThemesActivity : Activity() {
         wrap.addView(Ui.spacer(this, 10))
         val accentRow = Ui.row(this)
         for ((name, color) in Data100.accents) {
-            val swatch = View(this).apply {
+            val dot = View(this).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
                     setColor(color)
                     if (prefs.accent == color) setStroke(Ui.dp(this@ThemesActivity, 2f), Color.WHITE)
                 }
+                layoutParams = FrameLayout.LayoutParams(
+                    Ui.dp(this@ThemesActivity, 34f), Ui.dp(this@ThemesActivity, 34f),
+                    Gravity.CENTER)
+            }
+            val swatch = FrameLayout(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
-                    Ui.dp(this@ThemesActivity, 34f), Ui.dp(this@ThemesActivity, 34f)
-                ).apply { marginEnd = Ui.dp(this@ThemesActivity, 12f) }
+                    Ui.dp(this@ThemesActivity, Ui.TOUCH_MIN),
+                    Ui.dp(this@ThemesActivity, Ui.TOUCH_MIN))
                 contentDescription = name
+                addView(dot)
                 setOnClickListener {
                     prefs.accent = color
                     prefs.dynamicAccent = false
@@ -444,7 +460,7 @@ class ThemesActivity : Activity() {
                         Ui.dp(this@ThemesActivity, 4f), Ui.dp(this@ThemesActivity, 8f))
                     background = GradientDrawable().apply {
                         shape = GradientDrawable.RECTANGLE
-                        cornerRadius = Ui.dp(this@ThemesActivity, 16f).toFloat()
+                        cornerRadius = Ui.dp(this@ThemesActivity, Ui.RADIUS_ROW).toFloat()
                         setColor(Color.argb(if (selected) 0x2E else 0x0D, 255, 255, 255))
                         if (selected) setStroke(
                             Ui.dp(this@ThemesActivity, 1.5f).coerceAtLeast(1), prefs.accent)
@@ -478,8 +494,9 @@ class ThemesActivity : Activity() {
                 cell.addView(Ui.spacer(this@ThemesActivity, 6))
                 cell.addView(TextView(this@ThemesActivity).apply {
                     text = (if (selected) "● " else "") + IconStyles.name(shapeIdx, treatmentIdx)
-                    textSize = 10f
+                    textSize = 10.5f
                     gravity = Gravity.CENTER
+                    setLineSpacing(0f, 1.25f)
                     setTextColor(when {
                         selected -> prefs.accent
                         locked -> Ui.TEXT_DIM

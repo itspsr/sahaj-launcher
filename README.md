@@ -5,7 +5,7 @@
 
 **A four-app dock, one-handed search and a home screen you can make your own.**
 
-Android 8.0+ · Kotlin · Framework Views · [MIT](LICENSE) · 0.9.1
+Android 8.0+ · Kotlin · Framework Views · [MIT](LICENSE) · 0.9.2
 
 [Download the beta](https://itspsr.github.io/sahaj-launcher/download.html) · [Explore Studio](https://itspsr.github.io/sahaj-launcher/themes.html) · [See all features](FEATURES.md) · [Changelog](CHANGELOG.md)
 
@@ -13,6 +13,16 @@ Android 8.0+ · Kotlin · Framework Views · [MIT](LICENSE) · 0.9.1
 
 [Android 13 emulator captures](https://itspsr.github.io/sahaj-launcher/screenshots.html) · [Testing notes](TESTING.md)
 </div>
+
+## New in v0.9.2 — Flip Classic + bilkul minimal home
+
+**Flip Classic** brings back the classic flip clock: big split-flap tiles in the spirit of HTC Sense, rebuilt from scratch for Sahaj, with a weather strip under the tiles. It is one of **10 Pro clock styles** (2 stay free — Flip Clock and Thin Minimal). Pair it with the **bilkul minimal home**: clock, date, weather, four favourites, one search bar — nothing else.
+
+All 109 themes, 121 wallpapers and 100 icon styles remain free. **Sahaj Pro — ₹499 one-time, lifetime** adds Velvet Browser (.onion via Orbot), the 10 clock styles including Flip Classic, and advanced customisation: [Buy Pro](https://checkout.dodopayments.com/buy/pdt_0NvDmmw6aqJfzewKWClSp?quantity=1)
+
+<img width="228" alt="Design preview (rendered, not a device capture) of Flip Classic on a minimal Sahaj home" src="docs/assets/preview-flip-classic.png"> <img width="228" alt="Design preview (rendered, not a device capture) of the bilkul minimal Sahaj home" src="docs/assets/preview-minimal-home.png">
+
+*Design previews — rendered, not device captures.*
 
 ## Signature Home · 0.9 beta
 
@@ -58,7 +68,7 @@ All 109 themes, 121 wallpapers and 100 icon styles are free.
 | Feature | Free | Pro |
 |---|:---:|:---:|
 | Themes / wallpapers / icon styles | 109 / 121 / 100 | 109 / 121 / 100 |
-| Clock styles | 2 (Flip Clock, Thin Minimal) | **10 clock styles** |
+| Clock styles | 2 (Flip Clock, Thin Minimal) | **10, incl. Flip Classic** |
 | Velvet Browser | — (Pro upsell shown) | ✅ **Velvet Browser (Pro-only, .onion via Orbot)** |
 | Advanced customisation | — | ✅ Auto icon-theme matching, 2K/4K/8K wallpaper resolution, swipe left/right actions, Floating Glass/Minimal Line search bar styles, home layout presets |
 | Pro modules | — | ✅ Ruko Shield (working); Train, FormReady, BharatBox, Seller and Security coming |

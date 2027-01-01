@@ -97,8 +97,8 @@ class SettingsActivity : Activity() {
         }
         scrollView = scroll
         val col = Ui.column(this).apply {
-            setPadding(Ui.dp(this@SettingsActivity, 24f), Ui.dp(this@SettingsActivity, 48f),
-                Ui.dp(this@SettingsActivity, 24f), Ui.dp(this@SettingsActivity, 32f))
+            setPadding(Ui.dp(this@SettingsActivity, Ui.PAGE_PAD), Ui.dp(this@SettingsActivity, Ui.PAGE_TOP),
+                Ui.dp(this@SettingsActivity, Ui.PAGE_PAD), Ui.dp(this@SettingsActivity, 32f))
         }
         col.addView(Ui.logoHeader(this, prefs, "Sahaj"))
         col.addView(Ui.spacer(this, 8))
@@ -181,7 +181,7 @@ class SettingsActivity : Activity() {
                     (prefs.labelMaxLines - 1).coerceIn(0, 1)) {
                     prefs.labelMaxLines = it + 1; buildUi()
                 })
-                col.addView(Ui.spacer(this, 28))
+                col.addView(Ui.spacer(this, Ui.SECTION_GAP))
 
             }
             "Themes & icons" -> {
@@ -231,7 +231,7 @@ class SettingsActivity : Activity() {
                 col.addView(switchRow("Accent from wallpaper (dynamic)", prefs.dynamicAccent) {
                     prefs.dynamicAccent = it
                 })
-                col.addView(Ui.spacer(this, 28))
+                col.addView(Ui.spacer(this, Ui.SECTION_GAP))
 
             }
             "Motion & effects" -> {
@@ -255,7 +255,7 @@ class SettingsActivity : Activity() {
                     premium = prefs.isPremium()
                     buildUi()
                 })
-                col.addView(Ui.spacer(this, 28))
+                col.addView(Ui.spacer(this, Ui.SECTION_GAP))
 
             }
             "Clock & search" -> {
@@ -279,7 +279,7 @@ class SettingsActivity : Activity() {
                     locked = { !ProGate.clockAllowed(prefs.isPro(), it) },
                     onLocked = {
                         upsell("This clock style is part of Sahaj Pro — Free includes " +
-                            "Flip Clock and Thin Minimal; Pro has all 10 clock styles, " +
+                            "Flip Classic and Thin Minimal; Pro has all 10 clock styles, " +
                             "additional clock and customisation options.")
                     }) {
                     prefs.clockStyle = it; buildUi()
@@ -418,7 +418,7 @@ class SettingsActivity : Activity() {
                 col.addView(chipRows(WeatherSceneLogic.PREVIEW_NAMES, prefs.weatherPreview, 4) {
                     prefs.weatherPreview = it; buildUi()
                 })
-                col.addView(Ui.spacer(this, 28))
+                col.addView(Ui.spacer(this, Ui.SECTION_GAP))
 
             }
             "Drawer & display" -> {
@@ -510,7 +510,7 @@ class SettingsActivity : Activity() {
                     }) {
                     prefs.swipeRightAction = Customise.GESTURE_ACTIONS[it]; buildUi()
                 })
-                col.addView(Ui.spacer(this, 28))
+                col.addView(Ui.spacer(this, Ui.SECTION_GAP))
 
             }
             "Apps & backup" -> {
@@ -529,7 +529,7 @@ class SettingsActivity : Activity() {
                     exportBackup()
                 })
                 col.addView(actionRow("Restore backup") { importBackup() })
-                col.addView(Ui.spacer(this, 28))
+                col.addView(Ui.spacer(this, Ui.SECTION_GAP))
 
             }
             "Privacy & about" -> {
@@ -540,7 +540,7 @@ class SettingsActivity : Activity() {
                     "Android controls notification access. Weather uses Open-Meteo with a city name and city coordinates. " +
                     "Velvet visits websites you open. Widgets follow their providers’ policies.",
                     dim = true))
-                col.addView(Ui.spacer(this, 28))
+                col.addView(Ui.spacer(this, Ui.SECTION_GAP))
 
                 col.addView(Ui.label(this, "About", prefs.accent))
                 col.addView(Ui.spacer(this, 8))
@@ -613,7 +613,7 @@ class SettingsActivity : Activity() {
     private fun accentSwatches(): View {
         val row = Ui.row(this)
         for ((name, color) in Data100.accents) {
-            val swatch = View(this).apply {
+            val dot = View(this).apply {
                 background = android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.OVAL
                     setColor(color)
@@ -621,10 +621,16 @@ class SettingsActivity : Activity() {
                         setStroke(Ui.dp(this@SettingsActivity, 2f), android.graphics.Color.WHITE)
                     }
                 }
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    Ui.dp(this@SettingsActivity, 34f), Ui.dp(this@SettingsActivity, 34f),
+                    Gravity.CENTER)
+            }
+            val swatch = android.widget.FrameLayout(this).apply {
                 layoutParams = LinearLayout.LayoutParams(
-                    Ui.dp(this@SettingsActivity, 34f), Ui.dp(this@SettingsActivity, 34f)
-                ).apply { marginEnd = Ui.dp(this@SettingsActivity, 12f) }
+                    Ui.dp(this@SettingsActivity, Ui.TOUCH_MIN),
+                    Ui.dp(this@SettingsActivity, Ui.TOUCH_MIN))
                 contentDescription = name
+                addView(dot)
                 setOnClickListener {
                     prefs.accent = color
                     prefs.dynamicAccent = false
@@ -650,15 +656,16 @@ class SettingsActivity : Activity() {
             val chip = TextView(this).apply {
                 text = if (isLocked) "${name.uppercase()} · PRO" else name.uppercase()
                 textSize = when {
-                    isLocked -> 10f
-                    items.size >= 5 -> 10.5f
+                    isLocked -> 10.5f
+                    items.size >= 5 -> 11f
                     else -> 12f
                 }
-                letterSpacing = 0.1f
+                letterSpacing = 0.08f
                 gravity = Gravity.CENTER
                 maxLines = 2
+                minimumHeight = Ui.dp(this@SettingsActivity, Ui.TOUCH_MIN)
                 setTextColor(if (i == selected && !isLocked) prefs.accent else Ui.TEXT_DIM)
-                background = Ui.glass(this@SettingsActivity, 14f,
+                background = Ui.glass(this@SettingsActivity, Ui.RADIUS_CHIP,
                     if (i == selected && !isLocked) 0x33 else 0x14)
                 setPadding(Ui.dp(this@SettingsActivity, 8f), Ui.dp(this@SettingsActivity, 12f),
                     Ui.dp(this@SettingsActivity, 8f), Ui.dp(this@SettingsActivity, 12f))
@@ -678,8 +685,8 @@ class SettingsActivity : Activity() {
         onChange: (Boolean) -> Unit
     ): View {
         val row = Ui.row(this).apply {
-            setPadding(0, Ui.dp(this@SettingsActivity, 12f), 0, Ui.dp(this@SettingsActivity, 12f))
-            minimumHeight = Ui.dp(this@SettingsActivity, 52f)
+            setPadding(0, Ui.dp(this@SettingsActivity, 10f), 0, Ui.dp(this@SettingsActivity, 10f))
+            minimumHeight = Ui.dp(this@SettingsActivity, 56f)
         }
         row.addView(Ui.body(this, title).apply {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -694,7 +701,8 @@ class SettingsActivity : Activity() {
         var resetting = false
         row.addView(Switch(this).apply {
             contentDescription = title
-            minimumHeight = Ui.dp(this@SettingsActivity,48f)
+            minimumHeight = Ui.dp(this@SettingsActivity, Ui.TOUCH_MIN)
+            minimumWidth = Ui.dp(this@SettingsActivity, Ui.TOUCH_MIN)
             isChecked = checked && !locked
             setOnCheckedChangeListener { sw, v ->
                 if (resetting) return@setOnCheckedChangeListener
@@ -715,10 +723,13 @@ class SettingsActivity : Activity() {
     private fun sliderRow(
         title: String, value: Int, min: Int, max: Int, onChange: (Int) -> Unit
     ): View {
-        val col = Ui.column(this)
+        val col = Ui.column(this).apply {
+            setPadding(0, Ui.dp(this@SettingsActivity, 6f), 0, Ui.dp(this@SettingsActivity, 6f))
+        }
         val label = Ui.body(this, "$title — $value", dim = true)
         col.addView(label)
         col.addView(SeekBar(this).apply {
+            minimumHeight = Ui.dp(this@SettingsActivity, Ui.TOUCH_MIN)
             this.max = max - min
             progress = value - min
             progressTintList = android.content.res.ColorStateList.valueOf(prefs.accent)
@@ -741,7 +752,9 @@ class SettingsActivity : Activity() {
             text = title
             textSize = 15f
             setTextColor(Ui.TEXT)
-            background = Ui.glass(this@SettingsActivity, 16f, 0x14)
+            gravity = Gravity.CENTER_VERTICAL
+            minimumHeight = Ui.dp(this@SettingsActivity, 56f)
+            background = Ui.glass(this@SettingsActivity, Ui.RADIUS_ROW, 0x14)
             setPadding(Ui.dp(this@SettingsActivity, 18f), Ui.dp(this@SettingsActivity, 15f),
                 Ui.dp(this@SettingsActivity, 18f), Ui.dp(this@SettingsActivity, 15f))
             layoutParams = LinearLayout.LayoutParams(

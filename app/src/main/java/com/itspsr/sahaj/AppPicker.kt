@@ -33,8 +33,8 @@ object AppPicker {
     ) {
         val dialog = Dialog(ctx)
         val col = Ui.column(ctx).apply {
-            background = Ui.glass(ctx, 24f, 0xF2)
-            setPadding(Ui.dp(ctx, 20f), Ui.dp(ctx, 18f), Ui.dp(ctx, 20f), Ui.dp(ctx, 12f))
+            background = Ui.glass(ctx, Ui.RADIUS_CARD, 0xF2)
+            setPadding(Ui.dp(ctx, 20f), Ui.dp(ctx, 20f), Ui.dp(ctx, 20f), Ui.dp(ctx, 12f))
         }
         col.addView(Ui.title(ctx, title, 19f))
         col.addView(Ui.spacer(ctx, 12))
@@ -43,8 +43,9 @@ object AppPicker {
             textSize = 15f
             setTextColor(Ui.TEXT)
             setHintTextColor(Ui.TEXT_DIM)
-            background = Ui.glass(ctx, 16f)
-            setPadding(Ui.dp(ctx, 16f), Ui.dp(ctx, 12f), Ui.dp(ctx, 16f), Ui.dp(ctx, 12f))
+            background = Ui.glass(ctx, Ui.RADIUS_ROW)
+            minimumHeight = Ui.dp(ctx, 52f)
+            setPadding(Ui.dp(ctx, 16f), Ui.dp(ctx, 14f), Ui.dp(ctx, 16f), Ui.dp(ctx, 14f))
             isSingleLine = true
         }
         col.addView(search)
@@ -72,6 +73,8 @@ object AppPicker {
                 val tv = (convertView as? TextView) ?: TextView(ctx).apply {
                     textSize = 15.5f
                     setTextColor(Ui.TEXT)
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    minimumHeight = Ui.dp(ctx, 52f)
                     setPadding(Ui.dp(ctx, 6f), Ui.dp(ctx, 13f), Ui.dp(ctx, 6f), Ui.dp(ctx, 13f))
                 }
                 tv.text = rows[p].first
@@ -92,13 +95,18 @@ object AppPicker {
                 onPick(picked)
             }
         }
+        val empty = Ui.emptyState(ctx, "No apps found",
+            "Try a shorter name.").apply { visibility = View.GONE }
         col.addView(list)
+        col.addView(empty)
         search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
             override fun afterTextChanged(s: Editable?) {
                 buildRows(s?.toString().orEmpty())
                 adapter.notifyDataSetChanged()
+                empty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
+                list.visibility = if (rows.isEmpty()) View.GONE else View.VISIBLE
             }
         })
 

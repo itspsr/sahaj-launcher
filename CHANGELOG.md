@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.2 · Flip Classic + bilkul minimal home
+
+- **Flip Classic** — a new HTC Sense-inspired split-flap flip clock with
+  big tiles and a weather strip, rebuilt from scratch. It joins the Pro
+  clock styles: **2 free / 10 with Pro**, counts unchanged.
+- **Bilkul minimal home** — clock, date, weather, four favourites and one
+  search bar, nothing else; everything else is one swipe/search away.
+- Website: every section polished (hero, features, screenshots, themes,
+  icons, Free vs Pro, Velvet, download, FAQ and the alternatives pages)
+  with consistent spacing, typography, cards and buttons, and rendered
+  design previews of Flip Classic and the minimal home (labelled as
+  previews, not device captures).
+- Unchanged: all 109 themes, 121 wallpapers and 100 icon styles free;
+  Pro ₹499 one-time, lifetime (Velvet Browser + 10 clock styles +
+  advanced customisation).
+
 ## 0.9.1 · Signature Home + Pro payment live
 
 - Sahaj Pro payment is live: ₹499 one-time (lifetime) via Dodo Payments

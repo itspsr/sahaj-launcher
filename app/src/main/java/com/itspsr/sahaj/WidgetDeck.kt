@@ -22,7 +22,7 @@ class WidgetDeck(context: Context, private val prefs: Prefs) : LinearLayout(cont
     init {
         orientation = VERTICAL
         val strip = Ui.row(context).apply {
-            background = Ui.frost(context,24f)
+            background = Ui.frost(context, Ui.RADIUS_CARD)
         }
         fun step(label:String,description:String,delta:Int) {
             strip.addView(TextView(context).apply {
@@ -32,19 +32,20 @@ class WidgetDeck(context: Context, private val prefs: Prefs) : LinearLayout(cont
                 gravity = Gravity.CENTER
                 contentDescription = description
                 setOnClickListener { show(delta) }
-            }, LinearLayout.LayoutParams(dp(58),dp(48)))
+            }, LinearLayout.LayoutParams(dp(56),dp(48)))
         }
         step("‹","Previous widget",-1)
         counter.gravity = Gravity.CENTER
         counter.setTextColor(Ui.TEXT)
-        counter.textSize = 14f
+        counter.textSize = 13.5f
+        counter.letterSpacing = 0.04f
         strip.addView(counter,LinearLayout.LayoutParams(0,dp(48),1f))
         step("›","Next widget",1)
         addView(strip)
-        addView(Ui.spacer(context,8))
+        addView(Ui.spacer(context,10))
         addView(pages, LinearLayout.LayoutParams(-1,-2))
-        week.background = Ui.frost(context,22f)
-        week.setPadding(dp(4),dp(4),dp(4),dp(4))
+        week.background = Ui.frost(context, Ui.RADIUS_CARD)
+        week.setPadding(dp(6),dp(6),dp(6),dp(6))
         append(week,-2)
     }
 
@@ -63,15 +64,16 @@ class WidgetDeck(context: Context, private val prefs: Prefs) : LinearLayout(cont
             val cell = TextView(context).apply {
                 text = day.format(date.time).let { it.substring(0,it.offsetByCodePoints(0,1)) } + "\n" + date.get(Calendar.DAY_OF_MONTH)
                 gravity = Gravity.CENTER
-                textSize = 14f
-                minimumHeight = dp(58)
+                textSize = 13.5f
+                setLineSpacing(0f, 1.3f)
+                minimumHeight = dp(56)
                 contentDescription = "Open calendar for " + full.format(date.time)
                 isSelected = i == today
                 setTextColor(if (isSelected) Ui.BG else Ui.TEXT)
                 if (isSelected) {
                     typeface = Typeface.DEFAULT_BOLD
                     background = android.graphics.drawable.GradientDrawable().apply {
-                        cornerRadius = dp(17).toFloat()
+                        cornerRadius = dp(14).toFloat()
                         setColor(0xFFFFDAAC.toInt())
                     }
                 }

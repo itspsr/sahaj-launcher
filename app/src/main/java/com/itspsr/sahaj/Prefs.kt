@@ -163,7 +163,7 @@ class Prefs(context: Context) {
      * When not Pro, reset every locked selection to its free default
      * so a locked theme/wallpaper/style can never stay applied:
      * theme -> 0, wallpaper -> 100 (Signature Aurora Mesh),
-     * icon treatment -> Original, clock -> Flip Clock,
+     * icon treatment -> Original, clock -> Flip Classic,
      * auto icon theme -> off, wallpaper resolution -> Screen,
      * swipe left/right -> Off, double-tap Velvet -> Search,
      * Floating Glass/Minimal Line search bar -> White,

@@ -16,13 +16,15 @@ import kotlin.math.sin
 
 /**
  * The Clean Home clock, drawn by hand (no assets, no fonts bundled).
- * Six styles: Flip Clock (two big tiles HH | MM with a split-flap line
- * and a subtle flip on minute change — original drawing inspired by the
- * classic flip-clock layout, no HTC assets), Thin Minimal, Bold Modern,
- * Analog Premium, LED Digital, Stacked.
+ * Ten styles (Free: Flip Classic + Thin Minimal; Pro: all 10).
+ * Flip Classic is the signature style: two large flip cards (hours |
+ * minutes) with a centre split line, hinge notches and a real flip
+ * animation when the minute/hour changes, date + day below the cards.
+ * Original drawing inspired by the classic flip-clock layout — no
+ * third-party name, logo or assets anywhere in the UI.
  *
- * Battery: static drawing; only the flip style animates, once per minute,
- * for ~450ms, and only while the home screen is visible (the activity
+ * Battery: static drawing; only Flip Classic animates, once per minute,
+ * for ~560ms, and only while the home screen is visible (the activity
  * drives updates from ACTION_TIME_TICK).
  */
 class ClockView(context: Context) : View(context) {
@@ -32,6 +34,8 @@ class ClockView(context: Context) : View(context) {
     var textColor: Int = Ui.TEXT
     var accentColor: Int = Data100.DEFAULT_ACCENT
     var premium: Boolean = true
+    /** Date + day line drawn under the Flip Classic cards. */
+    var dateText: String = ""
 
     private var hour24 = 0
     private var minute = 0
@@ -56,10 +60,9 @@ class ClockView(context: Context) : View(context) {
         second = cal.get(Calendar.SECOND)
         is24Hour = is24HourFormat
         amPm = if (is24Hour) "" else if (hour24 < 12) "AM" else "PM"
-        val (h, m) = Customise.hourMinute(hour24, minute, is24Hour)
-        if (style == Customise.CLOCK_FLIP && premium &&
-            prevMinuteText.isNotEmpty() && (m != prevMinuteText || h != prevHourText) &&
-            isShown
+        val (h, m) = Customise.flipTiles(hour24, minute, is24Hour)
+        if (style == Customise.CLOCK_FLIP && premium && isShown &&
+            Customise.flipShouldAnimate(prevHourText, prevMinuteText, h, m)
         ) {
             startFlip()
         } else {
@@ -74,7 +77,7 @@ class ClockView(context: Context) : View(context) {
         flipAnimator?.cancel()
         flipProgress = 0f
         flipAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 520
+            duration = 560
             interpolator = android.view.animation.PathInterpolator(0.3f, 0f, 0.2f, 1f)
             addUpdateListener {
                 flipProgress = it.animatedValue as Float
@@ -97,7 +100,7 @@ class ClockView(context: Context) : View(context) {
     /** Height in dp for the current style/size, used by the layout. */
     fun desiredHeightDp(): Int {
         val base = when (style) {
-            Customise.CLOCK_FLIP -> 150
+            Customise.CLOCK_FLIP -> 188   // cards + date/day line below
             Customise.CLOCK_ANALOG -> 210
             Customise.CLOCK_STACKED -> 230
             else -> 120
@@ -296,53 +299,86 @@ class ClockView(context: Context) : View(context) {
     }
 
     /**
-     * Flip-tile clock: two big rounded tiles (HH | MM), split-flap line
-     * across the middle, soft shadow. On minute change the tile flips:
-     * the old top half folds down and the new bottom half unfolds.
-     * All drawn here — no copied assets.
+     * Flip Classic: two large flip cards (HH | MM) on near-black glass,
+     * white digits, centre split line with hinge notches, soft shadow,
+     * and the date + day in quiet letter-spaced type below, marked by a
+     * short accent rule. On minute/hour change only the changed card
+     * flips: its old top half folds down, the new bottom half unfolds.
+     * All drawn here — original implementation, no copied assets.
      */
     private fun drawFlip(canvas: Canvas, w: Float, h: Float) {
-        val (hh, mm) = Customise.hourMinute(hour24, minute, is24Hour)
-        val gap = w * 0.035f
-        val tileW = min((w - gap) / 2f, h * 1.06f)
-        val tileH = min(h * 0.94f, tileW * 0.98f)
+        val (hh, mm) = Customise.flipTiles(hour24, minute, is24Hour)
+        val dateH = if (dateText.isNotEmpty()) h * 0.20f else 0f
+        val cardsH = h - dateH
+        val gap = w * 0.032f
+        val tileW = min((w - gap) / 2f, cardsH * 1.04f)
+        val tileH = min(cardsH * 0.97f, tileW * 0.96f)
         val totalW = tileW * 2 + gap
         val left = (w - totalW) / 2f
-        val top = (h - tileH) / 2f
+        val top = (cardsH - tileH) / 2f
+        val (hourFlips, minuteFlips) = Customise.flipCardsChanged(
+            prevHourText, prevMinuteText, hh, mm)
         drawFlipTile(canvas, RectF(left, top, left + tileW, top + tileH),
-            prevHourText.ifEmpty { hh }, hh)
+            prevHourText.ifEmpty { hh }, hh, animate = hourFlips)
         drawFlipTile(canvas, RectF(left + tileW + gap, top, left + totalW, top + tileH),
-            prevMinuteText.ifEmpty { mm }, mm)
-        drawAmPm(canvas, w, h)
+            prevMinuteText.ifEmpty { mm }, mm, animate = minuteFlips)
+        drawAmPm(canvas, w, cardsH)
+        if (dateText.isNotEmpty()) {
+            val ruleY = cardsH + dateH * 0.30f
+            paint.style = Paint.Style.FILL
+            paint.color = accentColor
+            val ruleW = w * 0.055f
+            canvas.drawRoundRect(
+                RectF(w / 2f - ruleW / 2f, ruleY, w / 2f + ruleW / 2f, ruleY + h * 0.012f),
+                h * 0.006f, h * 0.006f, paint)
+            textPaint.typeface = Ui.TF_MEDIUM
+            textPaint.color = Color.argb(216, 245, 241, 234)
+            textPaint.clearShadowLayer()
+            textPaint.letterSpacing = 0.20f
+            fitText(dateText, w * 0.9f, dateH * 0.42f)
+            val fm = textPaint.fontMetrics
+            canvas.drawText(dateText, w / 2f,
+                cardsH + dateH * 0.72f - (fm.ascent + fm.descent) / 2f, textPaint)
+            textPaint.letterSpacing = 0f
+        }
     }
 
-    private fun drawFlipTile(canvas: Canvas, rect: RectF, oldText: String, newText: String) {
-        val radius = rect.height() * 0.13f
+    private fun drawFlipTile(
+        canvas: Canvas, rect: RectF, oldText: String, newText: String, animate: Boolean
+    ) {
+        val radius = rect.height() * 0.14f
         // Soft shadow
         paint.style = Paint.Style.FILL
-        paint.color = Color.argb(90, 0, 0, 0)
+        paint.shader = null
+        paint.color = Color.argb(96, 0, 0, 0)
         canvas.drawRoundRect(
-            RectF(rect.left, rect.top + rect.height() * 0.03f, rect.right, rect.bottom + rect.height() * 0.03f),
+            RectF(rect.left, rect.top + rect.height() * 0.035f,
+                rect.right, rect.bottom + rect.height() * 0.035f),
             radius, radius, paint)
-        // Tile body: near-black glass so digits pop on any wallpaper
-        paint.color = Color.argb(228, 10, 10, 13)
+        // Card body: vertical near-black gradient so white digits pop on
+        // any wallpaper; top half a touch lighter, like a real flip card.
+        paint.shader = android.graphics.LinearGradient(
+            0f, rect.top, 0f, rect.bottom,
+            intArrayOf(0xF22B2B30.toInt(), 0xF21B1B1F.toInt(), 0xF20C0C0F.toInt()),
+            floatArrayOf(0f, 0.5f, 1f), android.graphics.Shader.TileMode.CLAMP)
         canvas.drawRoundRect(rect, radius, radius, paint)
+        paint.shader = null
         // Top sheen
-        paint.color = Color.argb(18, 255, 255, 255)
+        paint.color = Color.argb(16, 255, 255, 255)
         canvas.save()
         canvas.clipRect(rect.left, rect.top, rect.right, rect.centerY())
         canvas.drawRoundRect(rect, radius, radius, paint)
         canvas.restore()
 
         textPaint.typeface = Ui.TF_BOLD
-        textPaint.color = textColor
+        textPaint.color = Color.WHITE
         textPaint.clearShadowLayer()
-        fitText("00", rect.width() * 0.86f, rect.height() * 0.72f)
+        fitText("00", rect.width() * 0.84f, rect.height() * 0.70f)
         val fm = textPaint.fontMetrics
         val baseline = rect.centerY() - (fm.ascent + fm.descent) / 2f
         val cx = rect.centerX()
 
-        if (flipProgress >= 1f || oldText == newText) {
+        if (flipProgress >= 1f || oldText == newText || !animate) {
             canvas.drawText(newText, cx, baseline, textPaint)
         } else {
             val p = flipProgress
@@ -355,44 +391,45 @@ class ClockView(context: Context) : View(context) {
             canvas.clipRect(rect.left, rect.centerY(), rect.right, rect.bottom)
             canvas.drawText(oldText, cx, baseline, textPaint)
             canvas.restore()
-            // Folding flap: first half old top folds down, then new bottom unfolds
-            if (p < 0.5f) {
-                val scaleY = 1f - p * 2f
-                canvas.save()
-                canvas.clipRect(rect.left, rect.top, rect.right, rect.centerY())
-                canvas.translate(0f, rect.centerY())
-                canvas.scale(1f, scaleY)
-                canvas.translate(0f, -rect.centerY())
-                canvas.drawText(oldText, cx, baseline, textPaint)
-                canvas.restore()
-                shadeFlap(canvas, rect, topHalf = true, alpha = (p * 2f * 90).toInt())
-            } else {
-                val scaleY = (p - 0.5f) * 2f
-                canvas.save()
-                canvas.clipRect(rect.left, rect.centerY(), rect.right, rect.bottom)
-                canvas.translate(0f, rect.centerY())
-                canvas.scale(1f, scaleY)
-                canvas.translate(0f, -rect.centerY())
-                canvas.drawText(newText, cx, baseline, textPaint)
-                canvas.restore()
-                shadeFlap(canvas, rect, topHalf = false, alpha = ((1f - p) * 2f * 90).toInt())
-            }
+            // Moving flap: old top folds down, then new bottom unfolds.
+            val folding = Customise.flipIsFolding(p)
+            val scaleY = Customise.flipFlapScaleY(p)
+            canvas.save()
+            if (folding) canvas.clipRect(rect.left, rect.top, rect.right, rect.centerY())
+            else canvas.clipRect(rect.left, rect.centerY(), rect.right, rect.bottom)
+            canvas.translate(0f, rect.centerY())
+            canvas.scale(1f, scaleY)
+            canvas.translate(0f, -rect.centerY())
+            canvas.drawText(if (folding) oldText else newText, cx, baseline, textPaint)
+            canvas.restore()
+            val shade = if (folding) (p * 2f * 96).toInt()
+                        else ((1f - p) * 2f * 96).toInt()
+            shadeFlap(canvas, rect, topHalf = folding, alpha = shade)
         }
-        // Split-flap line + side notches
-        paint.color = Color.argb(160, 0, 0, 0)
-        canvas.drawRect(rect.left, rect.centerY() - 1.2f, rect.right, rect.centerY() + 1.2f, paint)
-        paint.color = Color.argb(60, 255, 255, 255)
-        canvas.drawRect(rect.left, rect.centerY() + 1.2f, rect.right, rect.centerY() + 2.2f, paint)
+        // Centre split line: dark groove + hairline highlight under it
+        paint.color = Color.argb(190, 0, 0, 0)
+        canvas.drawRect(rect.left, rect.centerY() - 1.4f, rect.right, rect.centerY() + 1.4f, paint)
+        paint.color = Color.argb(56, 255, 255, 255)
+        canvas.drawRect(rect.left, rect.centerY() + 1.4f, rect.right, rect.centerY() + 2.6f, paint)
+        // Hinge notches at both ends of the split, accent pin in each
+        val notchR = rect.height() * 0.045f
+        paint.color = Color.argb(200, 0, 0, 0)
+        canvas.drawCircle(rect.left, rect.centerY(), notchR, paint)
+        canvas.drawCircle(rect.right, rect.centerY(), notchR, paint)
+        paint.color = accentColor
+        canvas.drawCircle(rect.left, rect.centerY(), notchR * 0.34f, paint)
+        canvas.drawCircle(rect.right, rect.centerY(), notchR * 0.34f, paint)
         // Hairline rim
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1.4f
-        paint.color = Color.argb(70, 255, 255, 255)
+        paint.color = Color.argb(72, 255, 255, 255)
         canvas.drawRoundRect(rect, radius, radius, paint)
         paint.style = Paint.Style.FILL
     }
 
     private fun shadeFlap(canvas: Canvas, rect: RectF, topHalf: Boolean, alpha: Int) {
-        paint.color = Color.argb(alpha.coerceIn(0, 120), 0, 0, 0)
+        paint.shader = null
+        paint.color = Color.argb(alpha.coerceIn(0, 128), 0, 0, 0)
         if (topHalf) canvas.drawRect(rect.left, rect.top, rect.right, rect.centerY(), paint)
         else canvas.drawRect(rect.left, rect.centerY(), rect.right, rect.bottom, paint)
     }

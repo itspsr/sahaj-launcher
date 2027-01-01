@@ -30,13 +30,13 @@ abstract class PanelBase : Activity() {
         setTextColor(ink)
         textSize = 15f
         gravity = Gravity.CENTER_VERTICAL
-        minimumHeight = dp(50)
-        setPadding(dp(16),dp(12),dp(16),dp(12))
+        minimumHeight = dp(52)
+        setPadding(dp(18),dp(13),dp(18),dp(13))
         background = GradientDrawable().apply {
             setColor(tile)
-            cornerRadius = dp(18).toFloat()
+            cornerRadius = dp(16).toFloat()
         }
-        layoutParams = LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(8) }
+        layoutParams = LinearLayout.LayoutParams(-1,-2).apply { bottomMargin = dp(10) }
         if (onTap != null) setOnClickListener { onTap() }
     }
 
@@ -47,7 +47,7 @@ abstract class PanelBase : Activity() {
         val bg = intArrayOf(0xFF182747.toInt(),0xFF15161B.toInt(),Color.BLACK,0xFFEDEFF5.toInt())[mode]
         val root = Ui.column(this).apply {
             setBackgroundColor(bg)
-            setPadding(dp(16),dp(20),dp(16),dp(8))
+            setPadding(dp(20),dp(24),dp(20),dp(12))
         }
         root.addView(row("‹   Panel") { finish() }.apply { textSize = 21f })
         val modes = Ui.row(this)
@@ -65,8 +65,8 @@ abstract class PanelBase : Activity() {
                     setTextColor(Color.BLACK)
                 }
                 layoutParams = LinearLayout.LayoutParams(0,dp(48),1f).apply {
-                    marginEnd = dp(3)
-                    bottomMargin = dp(12)
+                    marginEnd = dp(6)
+                    bottomMargin = dp(14)
                 }
             })
         }

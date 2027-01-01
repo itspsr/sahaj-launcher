@@ -32,8 +32,8 @@ class RukoActivity : Activity() {
             isVerticalScrollBarEnabled = false
         }
         val col = Ui.column(this).apply {
-            setPadding(Ui.dp(this@RukoActivity, 24f), Ui.dp(this@RukoActivity, 48f),
-                Ui.dp(this@RukoActivity, 24f), Ui.dp(this@RukoActivity, 32f))
+            setPadding(Ui.dp(this@RukoActivity, Ui.PAGE_PAD), Ui.dp(this@RukoActivity, Ui.PAGE_TOP),
+                Ui.dp(this@RukoActivity, Ui.PAGE_PAD), Ui.dp(this@RukoActivity, 32f))
         }
         col.addView(Ui.label(this, "Ruko Shield · Pro", prefs.accent))
         col.addView(Ui.spacer(this, 8))
@@ -50,7 +50,8 @@ class RukoActivity : Activity() {
             textSize = 15f
             setTextColor(Ui.TEXT)
             setHintTextColor(Ui.TEXT_DIM)
-            background = Ui.glass(this@RukoActivity, 18f)
+            background = Ui.glass(this@RukoActivity, Ui.RADIUS_CARD)
+            setLineSpacing(0f, 1.4f)
             setPadding(Ui.dp(this@RukoActivity, 18f), Ui.dp(this@RukoActivity, 16f),
                 Ui.dp(this@RukoActivity, 18f), Ui.dp(this@RukoActivity, 16f))
             minLines = 4
@@ -72,10 +73,12 @@ class RukoActivity : Activity() {
             text = "CHECK NOW"
             textSize = 13f
             letterSpacing = 0.18f
+            typeface = Ui.TF_MEDIUM
             gravity = android.view.Gravity.CENTER
-            setTextColor(Color.BLACK)
+            minimumHeight = Ui.dp(this@RukoActivity, 54f)
+            setTextColor(Color.WHITE)
             background = android.graphics.drawable.GradientDrawable().apply {
-                cornerRadius = Ui.dp(this@RukoActivity, 16f).toFloat()
+                cornerRadius = Ui.dp(this@RukoActivity, Ui.RADIUS_ROW).toFloat()
                 setColor(prefs.accent)
             }
             setPadding(0, Ui.dp(this@RukoActivity, 16f), 0, Ui.dp(this@RukoActivity, 16f))
