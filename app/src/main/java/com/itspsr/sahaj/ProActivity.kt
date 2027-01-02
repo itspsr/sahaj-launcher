@@ -123,8 +123,8 @@ class ProActivity : Activity() {
         col.addView(Ui.title(this, "Free vs Pro"))
         col.addView(Ui.spacer(this, 6))
         col.addView(Ui.body(this,
-            "The launcher stays free, with no ads. Pro unlocks the full " +
-            "catalogue, Velvet Browser and full customisation.",
+            "The launcher stays free, with no ads. Basic Velvet and all artwork are free. " +
+            "Pro adds onion access through Orbot, eight clock styles and advanced controls.",
             dim = true))
         col.addView(Ui.spacer(this, 18))
 
@@ -411,11 +411,11 @@ class ProActivity : Activity() {
             dim = true).apply { textSize = 13.5f })
         card.addView(Ui.spacer(this, 14))
         card.addView(ghostButton("Deactivate this device") {
-            LicenseManager.deactivateAsync(prefs) {
+            LicenseManager.deactivateAsync(prefs) { released ->
                 runOnUiThread {
                     IconStyler.clearCache()
                     Toast.makeText(this,
-                        "Device deactivate ho gaya — back to Free",
+                        if (released) "Device deactivated" else "Deactivation failed. Check your connection and try again.",
                         Toast.LENGTH_LONG).show()
                     buildUi()
                 }

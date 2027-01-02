@@ -140,6 +140,7 @@ object LicenseClient {
 /** Background-thread license operations; callbacks run on that thread. */
 object LicenseManager {
     private val revalidating = AtomicBoolean(false)
+    private val changing = AtomicBoolean(false)
 
     sealed class ActivateResult {
         object Success : ActivateResult()
@@ -150,6 +151,7 @@ object LicenseManager {
     }
 
     fun activateAsync(prefs: Prefs, rawKey: String, done: (ActivateResult) -> Unit) {
+        if (!changing.compareAndSet(false,true)) return
         val key = LicenseLogic.normalizeKey(rawKey)
         Thread {
             val result = try {
@@ -176,23 +178,27 @@ object LicenseManager {
             } catch (_: Exception) {
                 ActivateResult.ServerError
             }
+            changing.set(false)
             done(result)
         }.apply { isDaemon = true }.start()
     }
 
-    /** Deactivate this device (frees a slot), then clear locally.
-     *  Local clear happens even if the network call fails. */
-    fun deactivateAsync(prefs: Prefs, done: () -> Unit) {
+    /** Keep local credentials until the server confirms the slot was released. */
+    fun deactivateAsync(prefs: Prefs, done: (Boolean) -> Unit) {
+        if (!changing.compareAndSet(false,true)) return
         val key = prefs.licenseKey
-        val instanceId = prefs.licenseInstanceId
+        val id = prefs.licenseInstanceId
         Thread {
-            if (!key.isNullOrBlank() && !instanceId.isNullOrBlank()) {
-                try { LicenseClient.deactivate(key, instanceId) }
-                catch (_: Exception) { /* still clear locally */ }
+            val released = try {
+                !key.isNullOrBlank() && !id.isNullOrBlank() &&
+                    LicenseClient.deactivate(key,id).first == 200
+            } catch (_: Exception) { false }
+            if (released && prefs.licenseInstanceId == id) {
+                prefs.clearLicense()
+                prefs.enforceProGate()
             }
-            prefs.clearLicense()
-            prefs.enforceProGate()
-            done()
+            changing.set(false)
+            done(released)
         }.apply { isDaemon = true }.start()
     }
 
@@ -205,12 +211,13 @@ object LicenseManager {
         if (!prefs.isPro()) return
         if (!LicenseLogic.shouldRevalidate(
                 prefs.licenseLastValidated, System.currentTimeMillis())) return
-        if (!revalidating.compareAndSet(false, true)) return
         val key = prefs.licenseKey ?: return
         val instanceId = prefs.licenseInstanceId ?: return
+        if (!revalidating.compareAndSet(false, true)) return
         Thread {
             try {
                 val (code, body) = LicenseClient.validate(key, instanceId)
+                if (prefs.licenseInstanceId != instanceId || prefs.licenseKey != key) return@Thread
                 when (LicenseLogic.parseValidate(code, body)) {
                     LicenseLogic.ValidateOutcome.VALID ->
                         prefs.licenseLastValidated = System.currentTimeMillis()

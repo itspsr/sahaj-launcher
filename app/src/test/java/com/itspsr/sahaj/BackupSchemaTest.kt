@@ -20,6 +20,9 @@ class BackupSchemaTest {
         assertTrue(runCatching { BackupSchema.read(ByteArray(BackupSchema.LIMIT+1).inputStream()) }.isFailure)
     }
     @Test fun deviceStateStaysLocal() {
+        for (name in listOf("license_key","license_instance_id","license_last_validated","license_activated_at","pro_test_unlock")) {
+            assertFalse(BackupSchema.portable(name))
+        }
         assertEquals(mapOf("grid" to true),parse(""""license_key":"fake","pro_test_unlock":true,"launch:x":2,"home_widgets":"5:1","grid":true"""))
     }
 }
