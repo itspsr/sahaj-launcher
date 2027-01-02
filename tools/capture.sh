@@ -18,20 +18,6 @@ capture() {
   adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
   adb logcat -b crash -d > captures/crash.txt
 }
-sleep 7
-capture home
-python3 - <<'CHECK'
-import xml.etree.ElementTree as ET
-nodes = ET.parse('captures/home.xml').iter('node')
-labels = [e.get('content-desc','') for e in nodes if 'Long-press to change.' in e.get('content-desc','')]
-print('Home row',labels)
-assert len(labels)==4 and all('. Dock '+str(i+1) in d for i,d in enumerate(labels))
-assert labels[0].startswith('Phone.') and labels[1].startswith(('Messages.','Messaging.'))
-assert labels[2].startswith('Velvet Browser.') and labels[3].startswith('Camera.')
-CHECK
-adb shell input swipe 14 1580 14 480 180
-capture drawer
-sleep 1
 # Locate buttons from their actual Android accessibility bounds.
 tap_label() {
   adb shell uiautomator dump /sdcard/view.xml >/dev/null
@@ -53,6 +39,25 @@ PY
   if [[ "$1" == "search apps" ]]; then search_position=$coords; fi
   adb shell input tap $coords
 }
+sleep 7
+capture home
+# A fresh Android 13 device presents a one-time immersive tutorial.
+if grep -q 'android:id/immersive_cling_title' captures/home.xml; then
+  tap_label 'android:id/ok'
+  capture home
+fi
+python3 - <<'CHECK'
+import xml.etree.ElementTree as ET
+nodes = ET.parse('captures/home.xml').iter('node')
+labels = [e.get('content-desc','') for e in nodes if 'Long-press to change.' in e.get('content-desc','')]
+print('Home row',labels)
+assert len(labels)==4 and all('. Dock '+str(i+1) in d for i,d in enumerate(labels))
+assert labels[0].startswith('Phone.') and labels[1].startswith(('Messages.','Messaging.'))
+assert labels[2].startswith('Velvet Browser.') and labels[3].startswith('Camera.')
+CHECK
+adb shell input swipe 14 1580 14 480 180
+capture drawer
+sleep 1
 adb shell input keyevent HOME
 sleep 2
 tap_label "search apps" || adb shell input tap 440 2000
