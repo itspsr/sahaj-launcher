@@ -5,7 +5,7 @@ import org.junit.Test
 
 class StudioTest {
     @Test fun studioIsFreeAndStable() {
-        assertEquals(9, Studio.looks.map { it.id }.distinct().size)
+        assertEquals(12, Studio.looks.map { it.id }.distinct().size)
         for (look in Studio.looks) {
             assertTrue(ProGate.themeFree(look.id))
             assertTrue(ProGate.wallpaperFree(look.id))
@@ -20,6 +20,6 @@ class StudioTest {
         Data100.allWallpapers.forEach { assertEquals(it,Data100.wallpaperById(it.id)) }
         assertEquals(4,Studio.panels.distinct().size)
         assertEquals(4,Studio.motions.distinct().size)
-        assertEquals(9,Studio.papers.map { it.topColor to it.glowColor }.distinct().size)
+        assertEquals(12,Studio.papers.map { it.topColor to it.glowColor }.distinct().size)
     }
 }

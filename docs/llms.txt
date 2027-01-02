@@ -1,6 +1,6 @@
 # Sahaj Launcher
 
-An open-source Android launcher for Android 8 and later. The 0.9.2 beta includes a four-app dock, an optional second row, Hinglish app search, separate label controls, a bilkul minimal home layout and Flip Classic, an HTC Sense-inspired split-flap flip clock (Pro). All 109 themes, 121 wallpapers and 100 icon styles are free. Standard has no notification listener. The beta uses a test signing key.
+An open-source Android launcher for Android 8 and later. The 0.9.3 beta includes a four-app dock, an optional second row, Hinglish app search, separate label controls, a bilkul minimal home layout and the free Flip Classic clock. All 112 themes, 124 wallpapers and 100 icon styles are free. Standard has no notification listener. The beta uses a test signing key.
 
 - [Download and install](https://itspsr.github.io/sahaj-launcher/download.html)
 - [Features](https://itspsr.github.io/sahaj-launcher/features.html)
@@ -9,11 +9,11 @@ An open-source Android launcher for Android 8 and later. The 0.9.2 beta includes
 - [Source](https://github.com/itspsr/sahaj-launcher)
 
 ## Free vs Pro
-- Free: all 109 themes, 121 wallpapers, 100 icon styles, 2 clock styles,
+- Free: all 112 themes, 124 wallpapers, 100 icon styles, 2 clock styles,
   core customisation.
 - Pro: ₹499 one-time (lifetime) via Dodo Payments:
   https://checkout.dodopayments.com/buy/pdt_0NvDmmw6aqJfzewKWClSp?quantity=1
-  Adds Velvet Browser (.onion via Orbot), 10 clock styles (incl. Flip Classic; 2 free) and advanced
+  Adds onion browsing in Velvet via Orbot, eight additional clock styles and advanced
   customisation. After payment a license key is emailed; paste it in the
   app's Pro screen to activate (2 devices). The app sends only the license
   key to Dodo for activation/validation; no other data.

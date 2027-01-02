@@ -1,8 +1,24 @@
+# 0.9.3 · Horizon Home
+
+[Build and tests](https://github.com/itspsr/sahaj-launcher/actions/runs/53272887141) passed 59 JVM tests and built debug, unsigned release (631,911 bytes) and Standard (634,939 bytes). The public Standard APK is the test-signed artifact from this run. Signing with a production key remains unverified.
+
+[Android 13 emulator](https://github.com/itspsr/sahaj-launcher/actions/runs/53272887107) passed the Home startup, four-slot order, Velvet launch, drawer, search, settings, widget and panel checks. The screenshots and tour come from this run. CI used ADB and an independently built APK from the same source. Physical installation and Play Protect outcomes remain unverified.
+
+| Manual verification | Samsung | Xiaomi | Vivo / Oppo | Pixel |
+|---|---|---|---|---|
+| Export, upgrade with Play Protect on, restore legacy backup, verify folders and custom slots, rebind widgets | Untested | Untested | Untested | Untested |
+| Check full screen, cutouts, rotation, gesture and three-button navigation, 200% text, dock actions | Untested | Untested | Untested | Untested |
+| Hold blank space, add widget, switch themes, check scroll position and motion off | Untested | Untested | Untested | Untested |
+| Test purchase, activation, offline access and deactivation with a real entitlement | Untested | Untested | Untested | Untested |
+| Measure release cold start under 500 ms and 300-app search under 50 ms on 4 GB hardware, inspect drawer and rail frames at 60/90/120 Hz where supported | Untested | Untested | Untested | Untested |
+
+## Historical results
+
 # 0.9.0-beta01 · Signature Home
 
 [Android 13 emulator](https://github.com/itspsr/sahaj-launcher/actions/runs/52742882080) passed Home, search, drawer, settings navigation, switch scroll retention, panel, widget, charging and motion checks. The 1080 × 2340 capture at 400 dpi contains four slots per row and shows a default size of 76 dp. The emulator has no Chrome or Play Store, so those slots show fallback apps. Studio gallery captures 201–208 exercise saved wallpaper IDs. Bloom was selected through the picker.
 
-[Build and tests](https://github.com/itspsr/sahaj-launcher/actions/runs/52744248151) passed 40 JVM tests and built debug, release (620,495 bytes unsigned) and Standard (623,375 bytes test-signed). Only unit test files changed between capture and packaging. The downloadable APK is the Standard artifact from this run. The emulator installed its own independently signed build. Physical performance and installation remain unverified.
+[Build and tests](https://github.com/itspsr/sahaj-launcher/actions/runs/52744248151) passed 40 JVM tests and built debug, release (620,495 bytes unsigned) and Standard (623,375 bytes test-signed). Only unit test files changed between capture and packaging. The 0.9.0 download was the Standard artifact from this run. The emulator installed its own independently signed build. Physical performance and installation remain unverified.
 
 The Android 13 workflow exercises the four long-press controls, paging a bound Android clock, relaunching Home and opening the Standard shortcuts panel. A CI install uses ADB. It cannot determine the result of Google Play Protect on a physical phone.
 

@@ -9,8 +9,8 @@
 
 ## Studio beta
 
-- Nine free coordinated designs. Bloom and Tide use layered curves, Terminal uses a perspective grid, Petal uses geometric petals, and Summit and Orbit use offline photographs. Ink, Obsidian and Porcelain cover black, dark and light backgrounds.
-- Home has separate Settings and Panel buttons. Hold empty space for widgets, themes, the panel and settings.
+- Twelve free coordinated designs. Bloom and Tide use layered curves, Terminal uses a perspective grid, Petal uses geometric petals, and Summit and Orbit use offline photographs. Ink, Obsidian and Porcelain cover black, dark and light backgrounds.
+- Home action buttons are optional. Hold empty space for widgets, themes, the panel and settings.
 - Choose Slide, Fade, Zoom or Off for drawer motion. Lite mode and disabled Android animations take priority.
 - Standard provides settings shortcuts without notification access. In the developer build, the optional notification listener reads active personal-profile alerts for the in-app panel. Allow access in Android settings to see content. No history is saved.
 
@@ -23,9 +23,9 @@
   swipe down = notifications, long-press = home menu, back/home returns
   to Clean Home. Classic home is one Settings toggle away; Senior Mode
   keeps the classic big-icon home.
-- **Clock styles — 2 free, 10 with Pro** — Free: Flip Clock (two big
+- **Clock styles — 2 free, 10 with Pro** — Free: Flip Classic (two big
   tiles with a split-flap line and a subtle flip each minute) and Thin
-  Minimal. Pro unlocks all 10, including new **Flip Classic** (v0.9.2):
+  Minimal. Pro adds eight more styles. The free **Flip Classic** (v0.9.2):
   an HTC Sense-inspired split-flap flip clock with big white tiles and a
   weather strip, rebuilt from scratch — plus styles such as Bold Modern,
   Analog Premium, LED Digital, Stacked, Neon Glow and Serif Elegant.
@@ -51,7 +51,7 @@
 - **Calculator in search** — type `250*4`, tap the answer to copy; `call`, `wifi`, 5-digit train numbers also work
 - **Backup & Restore** — settings, favourites and folders as a JSON file you own
 - **Premium clock header** — large light-weight time, date, battery %, wallpaper-aware accent colour
-- **Gestures** — double-tap Search (free; Velvet is a Pro double-tap option), swipe down for notifications, swipe up from Home for the drawer; swipe left/right actions are Pro
+- **Gestures** — double-tap Search (Velvet or Off also available), swipe down for notifications, swipe up from Home for the drawer; swipe left/right actions are Pro
 - **Work profile & dual apps** supported via Android `LauncherApps`
 - **Set-as-default flow** built in (Android home-role request)
 
@@ -63,17 +63,17 @@
   Effects On/Subtle/Off + a preview picker to try every scene;
   animates only while home is visible (~30fps, ≤60 particles), still
   in Lite mode
-- **Home layout** — four bottom slots and a second row of four. Size, spacing and labels have separate controls. Long-press a slot to replace it.
+- **Home layout** — four bottom slots and an optional upper row. Size, spacing and labels have separate controls. Long-press a slot to replace it.
 - **Clean search bar** — app drawer, local search, Web and mic controls. Styles White / Glass / Dark / Hidden free,
   Floating Glass / Minimal Line with Pro
 - **Labels your way (v0.5)** — drawer/favourite labels on-off, size,
   colour (auto/white/accent/black), style (plain/pill/bold), 1–2 lines,
   plus a custom greeting label under the date
-- **Clock styles** — Free: Flip Clock and Thin Minimal (2). Pro: all 10,
+- **Clock styles** — Free: Flip Classic and Thin Minimal (2). Pro: all 10,
   including Flip Classic (HTC Sense-inspired split-flap, v0.9.2)
 - **Home layout presets (Pro)** — Classic Clean / Clock Top /
   Minimal Center / Dock Focus, one tap in Settings or the home menu
-- **Free artwork** — 9 Studio designs, 100 classic themes, 100 classic wallpapers and 12 Signature wallpapers. Screen resolution is free. Pro adds higher export resolutions.
+- **Free artwork** — 12 Studio designs, 100 classic themes, 100 classic wallpapers and 12 Signature wallpapers. Screen resolution is free. Pro adds higher export resolutions.
 - **Auto icon-theme matching (Pro)** — every app icon follows the
   current wallpaper/theme colours and changes when you change wallpaper;
   manual icon-style choice stays available
@@ -89,13 +89,12 @@
   haptics toggle, hide-hints toggle; swipe left/right actions are Pro
 - **AMOLED true-black mode**, dynamic accent colour from your wallpaper, icon/label size controls
 
-## Velvet Browser — Pro
-Velvet Browser is **Pro-only**: free users see a Pro upsell instead of the
-browser. With Pro:
+## Velvet Browser
+Basic browsing is free in the third dock position.
 - Private by default: **no history or cookies kept after exit**
 - Basic **tracker-host blocking**, desktop-site toggle, tabs-lite, share page
 - Can be chosen as your default browser for http/https links
-- **Connect your own Velvet Onion server** for full Tor browsing inside Sahaj
+- **Pro** supports onion requests through Orbot
   — *Velvet Lite alone is **not** Tor, and we label it honestly in-app*
 
 ## Premium vs Lite experience mode — high-end feel, low-end friendly

@@ -3,6 +3,12 @@ plugins {
     id 'org.jetbrains.kotlin.android'
 }
 
+def signingEnv = ['SAHAJ_KEYSTORE','SAHAJ_STORE_PASSWORD','SAHAJ_KEY_ALIAS','SAHAJ_KEY_PASSWORD']
+        .collectEntries { key -> [(key): System.getenv(key)] }
+def signed = signingEnv.values().every { it }
+if (!signed && signingEnv.values().any { it }) {
+    throw new GradleException("Incomplete Sahaj signing environment")
+}
 android {
     namespace 'com.itspsr.sahaj'
     compileSdk 34
@@ -11,8 +17,8 @@ android {
         applicationId 'com.itspsr.sahaj'
         minSdk 26
         targetSdk 34
-        versionCode 13
-        versionName '0.9.2'
+        versionCode 14
+        versionName '0.9.3'
     }
 
     sourceSets {
@@ -21,16 +27,27 @@ android {
             getByName(variant).manifest.srcFile 'src/alerts/AndroidManifest.xml'
         }
     }
+    signingConfigs {
+        if (signed) {
+            production {
+                storeFile rootProject.file(signingEnv.SAHAJ_KEYSTORE)
+                storePassword signingEnv.SAHAJ_STORE_PASSWORD
+                keyAlias signingEnv.SAHAJ_KEY_ALIAS
+                keyPassword signingEnv.SAHAJ_KEY_PASSWORD
+            }
+        }
+    }
     buildTypes {
         standard {
             initWith release
             versionNameSuffix '-standard'
-            signingConfig signingConfigs.debug
+            signingConfig (signed ? signingConfigs.production : signingConfigs.debug)
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         release {
+            if (signed) signingConfig signingConfigs.production
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -57,5 +74,6 @@ dependencies {
     // Intentionally zero runtime dependencies: pure Android framework + Kotlin stdlib.
     // Small APK, fast cold start, nothing phoning home. (.onion support
     // is our own SOCKS5 fetcher via Orbot — see VelvetOnion.kt.)
+    testImplementation 'org.json:json:20240303'
     testImplementation 'junit:junit:4.13.2'
 }

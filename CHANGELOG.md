@@ -1,9 +1,16 @@
 # Changelog
 
+## 0.9.3 · Horizon Home
+
+- Attach the Home view before requesting immersive mode. Show four illustrated shortcuts by default and preserve existing assignments. Add Nocturne, Halo and Dusk with overlapping drawer transitions.
+- Make basic Velvet free. Keep onion access in Pro. Flip Classic and Thin Minimal are free.
+- Validate version 9 backups before applying them, reject invalid types and sizes and keep device-specific state local. Check the Dodo product and business at activation.
+- Support signing from environment variables. The public Standard beta still uses a test key.
+
 ## 0.9.2 · Flip Classic + bilkul minimal home
 
 - **Flip Classic** — a new HTC Sense-inspired split-flap flip clock with
-  big tiles and a weather strip, rebuilt from scratch. It joins the Pro
+  big tiles and a weather strip, rebuilt from scratch. It is one of the free
   clock styles: **2 free / 10 with Pro**, counts unchanged.
 - **Bilkul minimal home** — clock, date, weather, four favourites and one
   search bar, nothing else; everything else is one swipe/search away.

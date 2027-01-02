@@ -18,11 +18,6 @@ capture() {
   adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp' || true
   adb logcat -b crash -d > captures/crash.txt
 }
-sleep 7
-capture home
-adb shell input swipe 14 1580 14 480 180
-capture drawer
-sleep 1
 # Locate buttons from their actual Android accessibility bounds.
 tap_label() {
   adb shell uiautomator dump /sdcard/view.xml >/dev/null
@@ -44,6 +39,25 @@ PY
   if [[ "$1" == "search apps" ]]; then search_position=$coords; fi
   adb shell input tap $coords
 }
+sleep 7
+capture home
+# A fresh Android 13 device presents a one-time immersive tutorial.
+if grep -q 'android:id/immersive_cling_title' captures/home.xml; then
+  tap_label 'android:id/ok'
+  capture home
+fi
+python3 - <<'CHECK'
+import xml.etree.ElementTree as ET
+nodes = ET.parse('captures/home.xml').iter('node')
+labels = [e.get('content-desc','') for e in nodes if 'Long-press to change.' in e.get('content-desc','')]
+print('Home row',labels)
+assert len(labels)==4 and all('. Dock '+str(i+1) in d for i,d in enumerate(labels))
+assert labels[0].startswith('Phone.') and labels[1].startswith(('Messages.','Messaging.'))
+assert labels[2].startswith('Velvet Browser.') and labels[3].startswith('Camera.')
+CHECK
+adb shell input swipe 14 1580 14 480 180
+capture drawer
+sleep 1
 adb shell input keyevent HOME
 sleep 2
 tap_label "search apps" || adb shell input tap 440 2000
@@ -116,6 +130,8 @@ adb shell input keyevent HOME
 sleep 3
 capture bloom
 adb shell run-as "$pkg" cat shared_prefs/sahaj.xml | grep -q 'name="theme_id" value="200"'
+adb shell input swipe 14 1350 14 1350 950
+sleep 1
 tap_label 'panel'
 capture panel
 grep -q 'Optional access' captures/panel.xml
@@ -126,7 +142,9 @@ for mode in dark amoled white normal; do
 done
 adb shell input keyevent BACK
 sleep 2
-tap_label 'settings'
+adb shell input swipe 14 1350 14 1350 950
+  sleep 1
+  tap_label 'settings'
 capture settings
 tap_label 'home layout'
 capture positions
@@ -171,13 +189,13 @@ adb shell cmd notification disallow_listener "$pkg/.PanelListener"
 if grep -q "Process: $pkg," captures/crash.txt; then exit 1; fi
 
 # Render every free Studio scene from its persisted wallpaper ID on this clean AVD.
-for id in 201 202 203 204 205 206 207 208; do
+for id in 209 210 211 201 202 203 204 205 206 207 208; do
   adb shell am force-stop "$pkg"
   printf '<map><int name="wallpaper_id" value="%s"/><boolean name="wallpaper_amoled" value="false"/><int name="wallpaper_dim" value="0"/><int name="clock_style" value="1"/></map>\n' "$id" |
     adb shell -T run-as "$pkg" tee shared_prefs/sahaj.xml >/dev/null
   adb shell am start -W -n "$pkg/.MainActivity"
   capture "look-$id"
-  grep -q 'text="Panel"' "captures/look-$id.xml"
+  grep -q 'Velvet Browser. Dock 3' "captures/look-$id.xml"
 done
 if grep -q "Process: $pkg," captures/crash.txt; then exit 1; fi
 
@@ -244,6 +262,8 @@ class CompareOrbit {
 }
 JAVA
 for experience in premium lite; do
+  adb shell input swipe 14 1350 14 1350 950
+  sleep 1
   tap_label 'settings'
   sleep 1
   tap_label "motion & effects"
@@ -267,6 +287,14 @@ grep -q 'Charging.*62%' captures/charging.xml
 adb install -r app/build/outputs/apk/standard/app-standard.apk
 adb shell am start -W -n "$pkg/.MainActivity"
 capture standard-home
+tap_label 'velvet browser. dock 3'
+sleep 3
+adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity|ResumedActivity' > captures/resumed.txt
+grep -q 'VelvetActivity' captures/resumed.txt
+adb shell input keyevent HOME
+sleep 2
+adb shell input swipe 14 1350 14 1350 950
+sleep 1
 tap_label 'panel'
 capture standard-panel
 grep -q 'Standard edition does not read notifications' captures/standard-panel.xml

@@ -20,7 +20,7 @@ import android.widget.TextView
 import android.widget.Toast
 
 /**
- * 109 themes · 121 wallpapers · 100 icon styles (all free).
+ * 112 themes · 124 wallpapers · 100 icon styles (all free).
  * Free plan: 10 / 10 / 10 (see [ProGate]); locked items show a PRO
  * badge, a dimmed preview, and open the Pro screen when tapped —
  * they are never applied. Previews are tiny rendered bitmaps /
@@ -76,7 +76,7 @@ class ThemesActivity : Activity() {
         root.addView(Ui.spacer(this, 8))
         root.addView(Ui.title(this, "Themes"))
         root.addView(Ui.spacer(this, 6))
-        root.addView(Ui.body(this, "Free  ·  109 themes  ·  121 wallpapers  ·  100 icon styles", dim = true))
+        root.addView(Ui.body(this, "Free  ·  112 themes  ·  124 wallpapers  ·  100 icon styles", dim = true))
         root.addView(Ui.spacer(this, 14))
 
         val tabRow = Ui.row(this)
@@ -309,7 +309,7 @@ class ThemesActivity : Activity() {
                     if (locked) {
                         Ui.openPro(this@ThemesActivity,
                             "2K / 4K / 8K wallpaper rendering is part of Sahaj Pro — " +
-                            "Velvet Browser, 10 clock styles and advanced customisation (₹499 lifetime).")
+                            "Onion browsing, 10 clock styles and advanced customisation (₹499 lifetime).")
                     } else {
                         prefs.wallpaperRes = i
                         showTab()
@@ -399,7 +399,7 @@ class ThemesActivity : Activity() {
                     resettingAuto = false
                     Ui.openPro(this@ThemesActivity,
                         "Auto icon-theme matching is part of Sahaj Pro — " +
-                        "₹499 lifetime with Velvet Browser and 10 clock styles.")
+                        "₹499 lifetime with onion browsing and 10 clock styles.")
                 } else {
                     prefs.autoIconTheme = v
                     IconStyler.clearCache()

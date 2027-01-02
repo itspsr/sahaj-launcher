@@ -38,6 +38,8 @@ with sync_playwright() as playwright:
             if path.name == "download.html":
                 apk = page.locator("main a[download]").get_attribute("href")
                 assert apk.endswith("-standard.apk")
+                version = Path("app/build.gradle").read_text().split("versionName '")[1].split("'")[0]
+                assert apk.endswith(f"sahaj-{version}-standard.apk")
                 digest = hashlib.sha256((base / apk).read_bytes()).hexdigest()
                 assert digest in page.locator("main").inner_text()
             if path.name == "icons.html":
@@ -45,7 +47,7 @@ with sync_playwright() as playwright:
                 page.select_option("#treatmentFilter", "5")
                 assert page.locator(".icon-cell:not([hidden])").count() == 10
             if path.name == "themes.html":
-                assert page.locator(".studio-gallery img").count() == 9
+                assert page.locator(".studio-gallery img").count() == 12
             if path.name == "index.html":
                 assert page.locator("main .launch-btn").get_attribute("href") == "download.html"
                 assert page.locator(".stage").get_attribute("href") == "screenshots.html"

@@ -1,9 +1,9 @@
 package com.itspsr.sahaj
 
-/** Artwork is free. Optional clock styles, advanced controls and Velvet remain separate. */
+/** Artwork is free. Optional clock styles, advanced controls remain separate. */
 object ProGate {
-    const val TOTAL_THEMES = 109
-    const val TOTAL_WALLPAPERS = 121
+    const val TOTAL_THEMES = 112
+    const val TOTAL_WALLPAPERS = 124
     const val TOTAL_ICON_STYLES = 100
     const val TOTAL_CLOCK_STYLES = 10
     const val FREE_THEMES = TOTAL_THEMES
@@ -32,8 +32,8 @@ object ProGate {
     fun clockFree(style: Int): Boolean =
         style == Customise.CLOCK_FLIP || style == Customise.CLOCK_THIN
 
-    /** Velvet Browser is never part of Free. */
-    fun velvetFree(): Boolean = false
+    /** Velvet Browser is a standard Home shortcut. */
+    fun velvetFree(): Boolean = true
 
     // ---------- allowed = Pro, or free ----------
 
@@ -82,8 +82,8 @@ object ProGate {
     fun homeLayoutAllowed(isPro: Boolean, layout: Int): Boolean =
         isPro || homeLayoutFree(layout)
 
-    /** Double-tap Search/Off are free; double-tap Velvet is Pro. */
-    fun doubleTapFree(action: String): Boolean = action != "velvet"
+    /** All predefined double-tap actions are free. */
+    fun doubleTapFree(action: String): Boolean = action in listOf("velvet","search","none")
 
     fun doubleTapAllowed(isPro: Boolean, action: String): Boolean =
         isPro || doubleTapFree(action)
