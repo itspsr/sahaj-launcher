@@ -25,8 +25,7 @@ import android.widget.Toast
 import java.io.ByteArrayInputStream
 
 /**
- * Velvet Browser — built into Sahaj Pro (not part of Free; free
- * users see an upsell screen here instead of the browser).
+ * Basic browsing is free. Onion access requires Pro.
  *
  * Honest labelling:
  *  - "Velvet Lite" (this WebView browser) is private-by-default: no history
@@ -68,59 +67,12 @@ class VelvetActivity : Activity() {
         prefs = Prefs(this)
         prefs.enforceProGate()
         premium = prefs.isPremium()
-        if (!ProGate.velvetAllowed(prefs.isPro())) {
-            buildUpsell()
-            return
-        }
         buildUi()
         val startUrl = intent?.data?.toString()
             ?: intent?.getStringExtra("url")
             ?: HOME
         tabs.add(startUrl)
         loadUrl(startUrl)
-    }
-
-    override fun onResume() {
-        super.onResume()
-        // Pro may have been activated from the upsell screen.
-        if (::prefs.isInitialized && !::webView.isInitialized && prefs.isPro()) {
-            recreate()
-        }
-        if (::prefs.isInitialized && ::webView.isInitialized && !prefs.isPro()) {
-            recreate() // Pro lost: back to upsell, no lingering access
-        }
-    }
-
-    /** Free plan: Velvet is Pro, so show the upsell instead of browsing. */
-    private fun buildUpsell() {
-        val col = Ui.column(this).apply {
-            setBackgroundColor(Ui.background(prefs))
-            setPadding(Ui.dp(this@VelvetActivity, Ui.PAGE_PAD), Ui.dp(this@VelvetActivity, Ui.PAGE_TOP),
-                Ui.dp(this@VelvetActivity, Ui.PAGE_PAD), Ui.dp(this@VelvetActivity, 32f))
-        }
-        col.addView(Ui.logoHeader(this, prefs, "Sahaj Pro"))
-        col.addView(Ui.spacer(this, 16))
-        col.addView(Ui.title(this, "Velvet Browser is part of Sahaj Pro"))
-        col.addView(Ui.spacer(this, 12))
-        col.addView(Ui.body(this,
-            "Velvet is Sahaj's private-by-default browser: no history or " +
-            "cookies kept after exit, basic tracker blocking, and full Tor " +
-            "browsing through your own self-hosted Velvet Onion server.\n\n" +
-            "Sahaj Pro (₹499 lifetime) also unlocks all 10 clock styles " +
-            "and full customisation. Free keeps all 109 themes, 121 " +
-            "wallpapers, 100 icon styles and the full Clean Home.",
-            dim = true))
-        col.addView(Ui.spacer(this, 24))
-        col.addView(Ui.button(this, "See Sahaj Pro", prefs.accent,
-            primary = true, premium = premium) {
-            Ui.openPro(this@VelvetActivity,
-                "Velvet Browser is part of Sahaj Pro — ₹499 lifetime, " +
-                "with 10 clock styles and advanced customisation.")
-        })
-        col.addView(Ui.spacer(this, 12))
-        col.addView(Ui.button(this, "Back", prefs.accent, premium = premium) { finish() })
-        setContentView(col)
-        if (premium) Ui.entrance(col, true)
     }
 
     private fun buildUi() {
@@ -208,6 +160,10 @@ class VelvetActivity : Activity() {
                 ): WebResourceResponse? {
                     val reqUrl = request.url.toString()
                     if (VelvetOnion.isOnionUrl(reqUrl)) {
+                        if (!prefs.isPro()) {
+                            if (request.isForMainFrame) runOnUiThread { showProNotice() }
+                            return WebResourceResponse("text/plain","utf-8",ByteArrayInputStream(ByteArray(0)))
+                        }
                         // Real Tor route via Orbot SOCKS5 (background thread).
                         val resp = VelvetOnion.fetch(
                             reqUrl, view.settings.userAgentString ?: DEFAULT_UA)
@@ -347,10 +303,15 @@ class VelvetActivity : Activity() {
     private fun normalize(input: String): String =
         VelvetOnion.normalizeAddress(input, HOME)
 
+    private fun showProNotice() {
+        if (!isFinishing && !isDestroyed) Ui.openPro(this, "Onion browsing requires Sahaj Pro and Orbot.")
+    }
+
     private fun loadUrl(url: String) {
         hideOnionExplainer()
         addressBar.setText(url)
         if (VelvetOnion.isOnionUrl(url)) {
+            if (!prefs.isPro()) { showProNotice(); return }
             // Check Orbot first: explainer instead of spinner-then-error.
             statusLabel.text = "Tor · checking Orbot…"
             Thread {
@@ -620,6 +581,7 @@ class VelvetActivity : Activity() {
     }
 
     private fun showConnectServer() {
+        if (!prefs.isPro()) { showProNotice(); return }
         val input = EditText(this).apply {
             hint = "https://your-velvet-server.example.com"
             setText(prefs.velvetServerUrl)

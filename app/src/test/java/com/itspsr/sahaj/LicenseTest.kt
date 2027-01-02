@@ -17,11 +17,20 @@ class LicenseTest {
     }
 
     @Test fun activateSuccessWithOurBusiness() {
-        val body = """{"id":"lki_abc","business_id":"${LicenseLogic.BUSINESS_ID}","license_key_id":"lk_1"}"""
+        val body = """{"customer":{"id":"customer"},"product":{"product_id":"${LicenseLogic.PRODUCT_ID}"},"id":"lki_abc","business_id":"${LicenseLogic.BUSINESS_ID}","license_key_id":"lk_1"}"""
         val out = LicenseLogic.parseActivate(200, body)
         assertTrue(out is LicenseLogic.ActivateOutcome.Success)
         assertEquals("lki_abc",
             (out as LicenseLogic.ActivateOutcome.Success).instanceId)
+    }
+
+    @Test fun missingAndUnrelatedProductsDoNotActivate() {
+        for (product in listOf("{}", """{"product_id":"unrelated"}""")) {
+            val body = """{"id":"lki_2","business_id":"${LicenseLogic.BUSINESS_ID}","product":$product}"""
+            assertTrue(LicenseLogic.parseActivate(201,body) is LicenseLogic.ActivateOutcome.WrongBusiness)
+        }
+        assertEquals(LicenseLogic.ValidateOutcome.UNKNOWN,
+            LicenseLogic.parseValidate(200,"""{"customer":{"valid":true}}"""))
     }
 
     @Test fun activateRejectsOtherBusiness() {

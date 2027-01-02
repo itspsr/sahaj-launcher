@@ -30,8 +30,8 @@ object LicenseLogic {
      *  business are rejected (and the activation is rolled back). */
     const val BUSINESS_ID = "bus_0NuuxeDCGWsfmECke8VFd"
 
-    /** Replaced with the real Dodo checkout link before release. */
-    const val CHECKOUT_URL = "https://checkout.dodopayments.com/buy/pdt_0NvDmmw6aqJfzewKWClSp?quantity=1"
+    const val PRODUCT_ID = "pdt_0NvDmmw6aqJfzewKWClSp"
+    const val CHECKOUT_URL = "https://checkout.dodopayments.com/buy/${PRODUCT_ID}?quantity=1"
 
     const val PRICE_LABEL = "₹499"
     const val API_BASE = "https://live.dodopayments.com"
@@ -64,40 +64,30 @@ object LicenseLogic {
 
     enum class ValidateOutcome { VALID, INVALID, UNKNOWN }
 
-    private fun jsonString(body: String, field: String): String? {
-        val m = Regex("\"" + Regex.escape(field) + "\"\\s*:\\s*\"([^\"]*)\"")
-            .find(body) ?: return null
-        return m.groupValues[1].ifBlank { null }
-    }
+    private fun response(body: String): org.json.JSONObject? =
+        runCatching { org.json.JSONObject(body) }.getOrNull()
 
-    /**
-     * Decide an /licenses/activate response. Fields used: `id`
-     * (activation instance id) and `business_id` (must match ours).
-     * The public endpoint does not return product/entitlement ids,
-     * so business_id is the strongest product check available; a
-     * key from another business is rejected and rolled back.
-     */
     fun parseActivate(httpCode: Int, body: String): ActivateOutcome {
         if (httpCode >= 500) return ActivateOutcome.ServerError
-        val id = jsonString(body, "id")
-        if (httpCode !in 200..299 || id == null) {
-            return ActivateOutcome.InvalidOrLimit
-        }
-        val business = jsonString(body, "business_id")
-        if (business != null && business != BUSINESS_ID) {
+        if (httpCode !in 200..299) return ActivateOutcome.InvalidOrLimit
+        val result = response(body) ?: return ActivateOutcome.InvalidOrLimit
+        val id = (result.opt("id") as? String)?.takeIf { it.isNotBlank() }
+            ?: return ActivateOutcome.InvalidOrLimit
+        // Never accept a customer ID, another product or incomplete ownership data.
+        if (result.opt("business_id") != BUSINESS_ID ||
+            result.optJSONObject("product")?.opt("product_id") != PRODUCT_ID) {
             return ActivateOutcome.WrongBusiness(id)
         }
         return ActivateOutcome.Success(id)
     }
 
-    /** Decide a /licenses/validate response (`valid` boolean).
-     *  Anything ambiguous is UNKNOWN = keep Pro (offline-friendly). */
     fun parseValidate(httpCode: Int, body: String): ValidateOutcome {
         if (httpCode !in 200..299) return ValidateOutcome.UNKNOWN
-        val m = Regex("\"valid\"\\s*:\\s*(true|false)").find(body)
-            ?: return ValidateOutcome.UNKNOWN
-        return if (m.groupValues[1] == "true") ValidateOutcome.VALID
-        else ValidateOutcome.INVALID
+        return when (response(body)?.opt("valid")) {
+            true -> ValidateOutcome.VALID
+            false -> ValidateOutcome.INVALID
+            else -> ValidateOutcome.UNKNOWN
+        }
     }
 
     fun jsonEscape(s: String): String = s
@@ -113,6 +103,7 @@ object LicenseClient {
             .openConnection() as HttpURLConnection
         try {
             conn.requestMethod = "POST"
+            conn.instanceFollowRedirects = false
             conn.connectTimeout = 12_000
             conn.readTimeout = 12_000
             conn.doOutput = true

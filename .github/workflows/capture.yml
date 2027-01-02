@@ -3,6 +3,9 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
+      - "app/src/main/**"
+      - "app/build.gradle"
+      - "app/src/standard/**"
       - '.github/workflows/capture.yml'
       - 'tools/capture.sh'
 permissions:

@@ -249,8 +249,8 @@ class SahajLogicTest {
     fun freeCatalogueMatchesPicker() {
         val themes = Studio.themes + Data100.themes
         val papers = Studio.papers + Data100.allWallpapers
-        assertEquals(109, themes.map { it.id }.distinct().size)
-        assertEquals(121, papers.map { it.id }.distinct().size)
+        assertEquals(112, themes.map { it.id }.distinct().size)
+        assertEquals(124, papers.map { it.id }.distinct().size)
         assertEquals(ProGate.themeCount(false), themes.count { ProGate.themeFree(it.id) })
         assertEquals(ProGate.wallpaperCount(false), papers.count { ProGate.wallpaperFree(it.id) })
         assertEquals(100, (0..99).count { ProGate.iconStyleIndexFree(it) })
@@ -277,8 +277,8 @@ class SahajLogicTest {
 
     @Test
     fun proGateProUnlocksEverything() {
-        assertEquals(109, ProGate.themeCount(isPro = true))
-        assertEquals(121, ProGate.wallpaperCount(isPro = true))
+        assertEquals(112, ProGate.themeCount(isPro = true))
+        assertEquals(124, ProGate.wallpaperCount(isPro = true))
         assertEquals(100, ProGate.iconStyleCount(isPro = true))
         assertEquals(10, ProGate.clockStyleCount(isPro = true))
         assertTrue((0 until 100).all { ProGate.themeAllowed(true, it) })
@@ -290,11 +290,11 @@ class SahajLogicTest {
     }
 
     @Test
-    fun proGateVelvetLockedFreeOpenPro() {
-        assertTrue(!ProGate.velvetFree())
-        assertTrue(!ProGate.velvetAllowed(isPro = false))
+    fun velvetOpensOnBothPlans() {
+        assertTrue(ProGate.velvetFree())
+        assertTrue(ProGate.velvetAllowed(isPro = false))
         assertTrue(ProGate.velvetAllowed(isPro = true))
-        assertTrue(!ProGate.doubleTapAllowed(isPro = false, "velvet"))
+        assertTrue(ProGate.doubleTapAllowed(isPro = false, "velvet"))
         assertTrue(ProGate.doubleTapAllowed(isPro = false, "search"))
         assertTrue(ProGate.doubleTapAllowed(isPro = false, "none"))
         assertTrue(ProGate.doubleTapAllowed(isPro = true, "velvet"))

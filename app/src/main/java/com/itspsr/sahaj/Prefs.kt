@@ -76,11 +76,11 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putInt("drawer_motion", v).apply()
 
     var themeId: Int
-        get() = sp.getInt("theme_id", 0)
+        get() = sp.getInt("theme_id", 209)
         set(v) = sp.edit().putInt("theme_id", v).apply()
 
     var wallpaperId: Int
-        get() = sp.getInt("wallpaper_id", 100) // v0.5 Signature default
+        get() = sp.getInt("wallpaper_id", 209)
         set(v) = sp.edit().putInt("wallpaper_id", v).apply()
 
     var iconShape: Int
@@ -93,7 +93,7 @@ class Prefs(context: Context) {
 
     /** "velvet", "search" or "none" */
     var doubleTapAction: String
-        get() = sp.getString("double_tap", "velvet") ?: "velvet"
+        get() = sp.getString("double_tap", "search") ?: "search"
         set(v) = sp.edit().putString("double_tap", v).apply()
 
     var favourites: List<String>
@@ -286,10 +286,10 @@ class Prefs(context: Context) {
     fun exportJson(): String {
         val root = org.json.JSONObject()
         root.put("app", "sahaj-launcher")
-        root.put("version", 8)
+        root.put("version", BackupSchema.VERSION)
         val values = org.json.JSONObject()
         for ((k, v) in sp.all) {
-            if (k.startsWith("launch:")) continue // counts stay on this phone
+            if (!BackupSchema.portable(k)) continue
             if (k == "pro_test_unlock" || k.startsWith("license_")) continue // Pro license never leaves this phone
             when (v) {
                 is String, is Int, is Boolean, is Long, is Float -> values.put(k, v)
@@ -303,28 +303,17 @@ class Prefs(context: Context) {
     /** Returns true when a Sahaj backup was recognised and applied. */
     fun importJson(text: String): Boolean {
         return try {
-            val root = org.json.JSONObject(text)
-            if (root.optString("app") != "sahaj-launcher") return false
-            val values = root.optJSONObject("prefs") ?: return false
+            val validated = BackupSchema.decode(text)
             val e = sp.edit()
-            val keys = values.keys()
-            while (keys.hasNext()) {
-                val k = keys.next()
-                if (k == "pro_test_unlock" || k.startsWith("license_")) continue // never restore entitlement
-                when (val v = values.get(k)) {
+            for ((k, v) in validated) {
+                when (v) {
                     is String -> e.putString(k, v)
                     is Int -> e.putInt(k, v)
-                    is Long -> e.putLong(k, v)
                     is Boolean -> e.putBoolean(k, v)
-                    is Double -> e.putFloat(k, v.toFloat())
-                    is org.json.JSONArray -> {
-                        val set = mutableSetOf<String>()
-                        for (i in 0 until v.length()) set.add(v.optString(i))
-                        e.putStringSet(k, set)
-                    }
+                    is Set<*> -> e.putStringSet(k, v.filterIsInstance<String>().toSet())
                 }
             }
-            e.apply()
+            if (!e.commit()) return false
             enforceProGate() // a restored backup cannot apply locked selections
             IconStyler.clearCache()
             true
@@ -377,7 +366,7 @@ class Prefs(context: Context) {
 
     /** Clock style 0..5, see Customise.CLOCK_STYLE_NAMES. Default flip. */
     var clockStyle: Int
-        get() = sp.getInt("clock_style", Customise.CLOCK_FLIP)
+        get() = sp.getInt("clock_style", Customise.CLOCK_THIN)
         set(v) = sp.edit().putInt("clock_style", v).apply()
 
     var clockSizePct: Int
@@ -455,12 +444,12 @@ class Prefs(context: Context) {
 
     /** Hide the swipe hint + battery line on Clean Home. */
     var hideHints: Boolean
-        get() = sp.getBoolean("hide_hints", false)
+        get() = sp.getBoolean("hide_hints", true)
         set(v) = sp.edit().putBoolean("hide_hints", v).apply()
 
     /** Built-in info card (battery/storage) in the Clean Home widget area. */
     var builtInCards: Boolean
-        get() = sp.getBoolean("builtin_cards", true)
+        get() = sp.getBoolean("builtin_cards", false)
         set(v) = sp.edit().putBoolean("builtin_cards", v).apply()
 
     /** Home widgets: list of (appWidgetId, size 0=S 1=M 2=L). */
@@ -477,6 +466,16 @@ class Prefs(context: Context) {
 
     // ---------- v0.5: favourites dock, labels, weather scene, layouts ----------
 
+    var fullScreen: Boolean
+        get() = sp.getBoolean("full_screen_home",true)
+        set(v) = sp.edit().putBoolean("full_screen_home",v).apply()
+    var homeActions: Boolean
+        get() = sp.getBoolean("home_actions",false)
+        set(v) = sp.edit().putBoolean("home_actions",v).apply()
+    var artIcons: Boolean
+        get() = sp.getBoolean("art_icons",true)
+        set(v) = sp.edit().putBoolean("art_icons",v).apply()
+
     var homeIconDp: Int
         get() = sp.getInt("home_icon_dp",0).coerceIn(0,88)
         set(v) = sp.edit().putInt("home_icon_dp",v).apply()
@@ -487,7 +486,7 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("dock_labels",false)
         set(v) = sp.edit().putBoolean("dock_labels",v).apply()
     var secondRow: Boolean
-        get() = sp.getBoolean("apps_row",true)
+        get() = sp.getBoolean("apps_row",false)
         set(v) = sp.edit().putBoolean("apps_row",v).apply()
     var homeTextSp: Int
         get() = sp.getInt("home_text_size",13).coerceIn(11,20)

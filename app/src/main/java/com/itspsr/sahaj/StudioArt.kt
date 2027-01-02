@@ -15,6 +15,69 @@ internal object StudioArt {
         c.drawRect(0f,0f,w,h,p)
         p.shader = null
         when (id) {
+            209 -> {
+                // Oblique folds of satin, separated by fine copper highlights.
+                c.save()
+                c.rotate(-18f,w*.5f,h*.47f)
+                for (i in 0..6) {
+                    val y = h*(.26f+i*.065f)
+                    val fold = Path().apply {
+                        moveTo(-w,y+h*.06f)
+                        cubicTo(w*.1f,y-h*.27f,w*.48f,y+h*.23f,w*2f,y-h*.19f)
+                        lineTo(w*2f,h*2f); lineTo(-w,h*2f); close()
+                    }
+                    p.shader = LinearGradient(0f,y-h*.085f,0f,y+h*.105f,
+                        intArrayOf(0xFF04050C.toInt(),0xFF232430.toInt(),0xFF090A14.toInt(),Color.BLACK),
+                        floatArrayOf(0f,.34f,.68f,1f),Shader.TileMode.CLAMP)
+                    p.style = Paint.Style.FILL
+                    c.drawPath(fold,p)
+                    p.style = Paint.Style.STROKE
+                    p.strokeWidth = w*(if (i==3) .009f else .003f)
+                    val x = w*(.18f+i*.11f)
+                    p.shader = LinearGradient(x-w*.6f,y,x+w*.34f,y,
+                        intArrayOf(0x00594745,0xFF8B462E.toInt(),0xFFFFDAB0.toInt(),0x00594745),
+                        floatArrayOf(0f,.34f,.61f,1f),Shader.TileMode.CLAMP)
+                    c.drawPath(fold,p)
+                }
+                c.restore()
+                p.style = Paint.Style.FILL
+            }
+            210 -> {
+                // Translucent loops with a moving focal point along the curve.
+                c.save()
+                c.translate(w*.5f,h*.49f)
+                p.style = Paint.Style.STROKE
+                p.strokeWidth = w*.004f
+                p.shader = LinearGradient(-w*.48f,0f,w*.48f,0f,
+                    intArrayOf(0x704453E0,0xFFB8F6FF.toInt(),0x675641BC,0xFAFBA9FF.toInt()),
+                    null,Shader.TileMode.CLAMP)
+                repeat(88) { i ->
+                    c.rotate(1.7f)
+                    c.drawOval(-w*.53f,-w*(.11f+i*.0018f),w*.53f,w*.24f,p)
+                }
+                c.restore()
+                p.style = Paint.Style.FILL
+            }
+            211 -> {
+                p.shader = RadialGradient(w*.66f,h*.43f,w*.54f,0xFFFFCA82.toInt(),0x00FA5777,Shader.TileMode.CLAMP)
+                c.drawRect(0f,0f,w,h,p)
+                p.shader = LinearGradient(0f,h*.32f,0f,h*.55f,0xFFFFE8A8.toInt(),0xFFFF6847.toInt(),Shader.TileMode.CLAMP)
+                c.drawCircle(w*.66f,h*.43f,w*.187f,p)
+                for (i in 0..5) {
+                    val y = h*(.45f+i*.055f)
+                    val ridge = Path().apply {
+                        moveTo(0f,y)
+                        for (j in 0..85) {
+                            val t = j/85f
+                            lineTo(w*t,y+h*(.043f*kotlin.math.sin(t*6f+i*2f)+.005f*kotlin.math.cos(t*46f+i)))
+                        }
+                        lineTo(w,h); lineTo(0f,h); close()
+                    }
+                    p.shader = LinearGradient(0f,y-h*.06f,0f,y+h*.09f,
+                        Color.rgb(175-i*31,74-i*12,101-i*13),def.bottomColor,Shader.TileMode.CLAMP)
+                    c.drawPath(ridge,p)
+                }
+            }
             200, 208 -> {
                 val palette = if (id == 200) listOf(0xFF817A,0xFE355E,0x882FC3,0x37146C)
                     else listOf(0x3CFEF1,0x0B98EE,0x3040CE,0x19175C)
